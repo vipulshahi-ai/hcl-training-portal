@@ -20,6 +20,6 @@ await fs.writeFile('scripts/google/Code.gs',combined);
 // A local, read-only editor staging page supports pasting the exact reviewed
 // bundle into Apps Script without copying credentials or private roster rows.
 const escaped=combined.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-await fs.writeFile('scripts/google/editor-source.html','<!doctype html><title>Portal backend source</title><h1>Reviewed Apps Script source</h1><textarea aria-label="Portal backend source" style="width:95vw;height:80vh">'+escaped+'</textarea>');
-await fs.writeFile('scripts/google/editor-html.html','<!doctype html><title>Portal HTML source</title><textarea aria-label="Portal HTML source" style="width:95vw;height:80vh">'+html.replace('<head>','<head><base target="_top">').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</textarea>');
+await fs.writeFile('scripts/google/editor-source.html','<!doctype html><meta charset="utf-8"><title>Portal backend source</title><h1>Reviewed Apps Script source</h1><textarea aria-label="Portal backend source" style="width:95vw;height:80vh">'+escaped+'</textarea>');
+await fs.writeFile('scripts/google/editor-html.html','<!doctype html><meta charset="utf-8"><title>Portal HTML source</title><textarea aria-label="Portal HTML source" style="width:95vw;height:80vh">'+html.replace('<head>','<head><base target="_top">').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</textarea>');
 console.log('Prepared GitHub Pages assets, Apps Script HTML and reviewed backend source.');

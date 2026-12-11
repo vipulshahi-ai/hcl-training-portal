@@ -35,7 +35,7 @@ const ctx=sandbox.context_();
 for(const [id,hcl,name] of [['a','HCLTFP9991001','Test Student A'],['b','HCLTFP9991002','Test Student B']]) {
   sandbox.put_(ctx,'students',id,{student_id:id,hcl_id:hcl,name,campus:'GU',training_batch:'Synthetic cohort'});
   sandbox.put_(ctx,'accounts',id,{student_id:id,state:'ID_ONLY'});
-  sandbox.put_(ctx,'attendance',id+':2026-12-07',{student_id:id,date:'2026-12-07',status:'PRESENT',source_status:'Present'});
+  sandbox.put_(ctx,'attendance','imported-legacy-'+id,{attendance_id:'imported-legacy-'+id,student_id:id,date:'2026-12-07',status:'PRESENT',source_status:'Present'});
 }
 sandbox.seedResources_(ctx);
 const call=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
@@ -70,6 +70,16 @@ assert.equal(call('/submissions/'+submission.data.submission_id+'/attachment','G
 props.set('HCL_ID_ONLY','false');assert.equal(call('/me/dashboard','GET',{},token).status,401);
 props.set('HCL_ID_ONLY','true');assert.equal(call('/auth/logout','POST',{},token).ok,true);
 assert.equal(call('/me/dashboard','GET',{},token).status,401);
+// Refresh must preserve imported attendance IDs (including Python UUIDs), so
+// repeated syncs cannot double attendance denominators or replace saved work.
+const registry=book, sourceBook={getSheetByName:campus=>({getSheetId:()=>campus==='GU'?1:2,getDataRange:()=>({getDisplayValues:()=>[['Name','ID','07-12-2026'],[campus==='GU'?'Test Student A':'Test Student B',campus==='GU'?'HCLTFP9991001':'HCLTFP9991002','Present']]})})};
+sandbox.SpreadsheetApp.openById=id=>id==='test-registry'?registry:sourceBook;
+const getFile=sandbox.DriveApp.getFileById;
+sandbox.DriveApp.getFileById=id=>id==='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs'?{getLastUpdated:()=>new Date()}:getFile(id);
+const attendanceCount=sheets.get('attendance').cells.length;
+sandbox.syncRoster_(sandbox.context_());sandbox.syncRoster_(sandbox.context_());
+assert.equal(sheets.get('attendance').cells.length,attendanceCount);
+assert.equal(sheets.get('submissions').cells.length,2);assert.equal(sheets.get('grades').cells.length,2);
 // All internal helper functions must stay private to google.script.run.
 const functions=[...readFileSync(new URL('../scripts/google/Portal.js',import.meta.url),'utf8').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);

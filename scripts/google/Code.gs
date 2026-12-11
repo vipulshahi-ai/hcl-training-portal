@@ -569,7 +569,12 @@ function route_(ctx,path,method,b,token) {
 function syncRoster_(ctx) {
   var sourceId='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs';
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
-  var source=SpreadsheetApp.openById(sourceId),prepared=[],seen={},stamp=now_();
+  var source=SpreadsheetApp.openById(sourceId),prepared=[],seen={},stamp=now_(),attendanceIds={};
+  records_(ctx,'attendance').forEach(function(r){
+    var key=r.student_id+':'+r.date;
+    if(attendanceIds[key]&&attendanceIds[key]!==r.attendance_id)throw new Error('Duplicate attendance needs faculty repair before refresh.');
+    attendanceIds[key]=r.attendance_id;
+  });
   ['GU','GCET'].forEach(function(campus){
     var sheet=source.getSheetByName(campus);if(!sheet)throw new Error('Missing source campus tab.');
     var rows=sheet.getDataRange().getDisplayValues(),head=rows[0];
@@ -589,7 +594,7 @@ function syncRoster_(ctx) {
       var attendance=dates.map(function(d){var raw=String(row[d.index]||'').trim(),states={'present':'PRESENT','absent':'ABSENT','':'UNMARKED','holiday':'EXCLUDED','no class':'EXCLUDED','drop':'UNMARKED'};
         if(!(raw.toLowerCase() in states))throw new Error('Unrecognized attendance status; roster was not imported.');
         if(raw.toLowerCase()==='drop')review=true;
-        return {attendance_id:id+':'+d.date,student_id:id,session_id:campus+':'+d.date,date:d.date,status:states[raw.toLowerCase()],source_status:raw,updated_at:stamp};
+        return {attendance_id:attendanceIds[id+':'+d.date]||id+':'+d.date,student_id:id,session_id:campus+':'+d.date,date:d.date,status:states[raw.toLowerCase()],source_status:raw,updated_at:stamp};
       });
       prepared.push({student_id:id,hcl_id:hcl,name:name,campus:campus,training_batch:campus+' .NET Training',updated_at:stamp,enrollment_review_required:review,
         source_ref:{spreadsheet_id:sourceId,sheet_id:sheet.getSheetId(),row:index+2},attendance:attendance});
