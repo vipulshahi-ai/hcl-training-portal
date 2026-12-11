@@ -14,6 +14,12 @@ updates that original workbook, then uses **Refresh attendance** in the portal.
 | accounts | Eligibility and temporary access mode | `student_id` |
 | resources | One selected final PDF, PPTX or ZIP | `module_id`, `lesson_id`, Drive `file_id` |
 | progress | A student's resource-view event | `student_id`, `resource_id` |
+| class_sessions | One campus class date and recorded duration | `session_id`, `campus`, `date` |
+| milestones | A planned or assigned checkpoint and rubric | `id`, `module_id` |
+| journey_state | A student's explicit start of assigned work | `student_id`, `milestone_id` |
+| journey_entries | An immutable evidence/reflection version | `entry_id`, `student_id`, `milestone_id` |
+| journey_reviews | One faculty score, outcome and feedback event | `review_id`, `entry_id`, `student_id` |
+| reports | A completed private snapshot receipt | `report_id`, `folder_id`, `generated_at` |
 | submissions | A version of submitted practical work | `submission_id`, `student_id`, `practical_id` |
 | grades | A scored practice attempt | `grade_id`, `student_id`, evidence `file_id` |
 | sessions | A short-lived login session | Hash of token; never the raw token |
@@ -37,10 +43,20 @@ HCL Training Portal/
       submission.json               explanation, repository and file references
       <attachment>                  optional, up to 2 MiB
     <student_id>/reviews/            timestamped review history JSON
+    <student_id>/Milestones/<milestone_id>/<entry_id>/
+      submission.json               evidence and structured reflection
+      <attachment>                  optional, up to 2 MiB
   03 Assessment evidence/
     <student_id>/taskboard-foundations/<attempt_id>.json
+    <student_id>/Milestone reviews/<review_id>.json
   04 Administration/
     HCL Portal Private Registry
+  05 Learning reports/
+    <timestamped snapshot>/
+      Cohort-summary.csv
+      Milestone-marks.csv
+      <HCL ID>/Learning-report.html
+      <HCL ID>/<copies of current evidence and reviews>
 ```
 
 Files and registry remain private. Students receive their own dashboard and

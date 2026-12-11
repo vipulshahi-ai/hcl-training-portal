@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
+import { FacultyAttendance } from './FacultyAttendance';
 import type {
   Attendance,
   Auth,
@@ -250,7 +251,7 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
             {mode === 'activate'
               ? 'Use the private activation code from your instructor to set your password.'
               : mode === 'faculty'
-                ? 'Manage the roster, account activation and practical reviews.'
+                ? 'Manage attendance, resources, learning milestones, reviews and reports.'
                 : 'Sign in with your HCL ID to pick up where you left off.'}
           </p>
           {error && <ErrorBox message={error} />}
@@ -356,7 +357,7 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
           <div className="login-help">
             <ShieldCheck size={19} />
             <p>
-              {health?.hcl_id_only ? 'Temporary access: enter only your HCL ID from the attendance roster. No password is required. Use only your own ID.' : 'Accounts are prepared from the approved attendance roster. For activation or password recovery, contact your instructor.'}
+              {mode === 'faculty' ? 'Faculty access uses a separate private key. Student HCL IDs do not grant access to these controls.' : health?.hcl_id_only ? 'Temporary access: enter only your HCL ID from the attendance roster. No password is required. Use only your own ID.' : 'Accounts are prepared from the approved attendance roster. For activation or password recovery, contact your instructor.'}
             </p>
           </div>
           {health?.demo_available && (
@@ -1526,7 +1527,7 @@ function PracticePage({ data, reload }: { data: Dashboard; reload: () => Promise
 function Faculty({ onLogout }: { onLogout: () => void }) {
   const [students, setStudents] = useState<Student[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [page, setPage] = useState<'roster' | 'reviews' | 'learning'>('roster'),
+    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance'>('roster'),
     [search, setSearch] = useState(''),
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
@@ -1652,6 +1653,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
             Practical reviews
           </button>
           <button className={page === 'learning' ? 'selected' : ''} onClick={() => setPage('learning')}>Learning & reports</button>
+          <button className={page === 'attendance' ? 'selected' : ''} onClick={() => setPage('attendance')}>Class attendance</button>
         </div>
         {page === 'roster' ? (
           <section className="panel">
@@ -1805,7 +1807,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
               ))
             )}
           </section>
-        ) : <FacultyJourney />}
+        ) : page === 'attendance' ? <FacultyAttendance onSaved={load} /> : <FacultyJourney />}
         <footer className="workspace-footer">
           <span>HCL Training · Faculty workspace</span>
           <span>Roster records remain private.</span>

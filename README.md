@@ -5,6 +5,11 @@ attendance, the final course resources, practical submissions/reviews and scored
 practice quizzes. Open Sans and the Galgotias red/orange/yellow/blue palette are
 used throughout.
 
+The faculty release adds date/campus attendance entry with 1, 2 or 3 hour class
+durations, managed learning resources, a Module 18–23 milestone roadmap,
+evidence and reflection submissions, rubric-based reviews and report snapshots.
+See the [student and faculty guide](docs/USER_GUIDE.md) for the complete process.
+
 The public code and browser assets are hosted on GitHub. The GitHub Pages entry
 opens the Apps Script application, whose server writes to the private Google
 registry and Drive folders. Student rows and credentials are excluded from Git.
@@ -38,8 +43,9 @@ shared course files are the real guides and exercise packs. Refreshing the page
 requires sign-in again because bearer tokens stay in memory.
 
 For the local faculty console, use **Faculty access** and the private key in
-`.private/owner-key.txt`. Do not commit or distribute this key. In production,
-this bootstrap route is disabled and faculty must use approved Google sign-in.
+`.private/owner-key.txt`. The Google release uses the separate existing
+`FACULTY_ACCESS_KEY` in Apps Script properties. Never commit or distribute either
+key to students. The alternative production Python gateway uses Google sign-in.
 
 ## Student access during the pilot
 

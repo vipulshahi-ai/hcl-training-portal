@@ -39,6 +39,7 @@ vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Portal.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Content.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/Attendance.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
   const s=sheet(name);s.cells=[['record_id',...sandbox.PORTAL_SCHEMA_[name],'record_json']];sheets.set(name,s);
 }
@@ -87,7 +88,8 @@ props.set('HCL_ID_ONLY','true');assert.equal(call('/auth/logout','POST',{},token
 assert.equal(call('/me/dashboard','GET',{},token).status,401);
 // Refresh must preserve imported attendance IDs (including Python UUIDs), so
 // repeated syncs cannot double attendance denominators or replace saved work.
-const registry=book, sourceBook={getSheetByName:campus=>({getSheetId:()=>campus==='GU'?1:2,getDataRange:()=>({getDisplayValues:()=>[['Name','ID','07-12-2026'],[campus==='GU'?'Test Student A':'Test Student B',campus==='GU'?'HCLTFP9991001':'HCLTFP9991002','Present']]})})};
+const sourceSheets=Object.fromEntries(['GU','GCET'].map(campus=>{const s=sheet(campus);s.cells=[['Name','ID','07-12-2026'],[campus==='GU'?'Test Student A':'Test Student B',campus==='GU'?'HCLTFP9991001':'HCLTFP9991002','Present']];s.getSheetId=()=>campus==='GU'?1:2;s.getMaxColumns=()=>26;s.getDataRange=()=>({getDisplayValues:()=>s.cells.map(r=>r.map(v=>String(v)))});return [campus,s];}));
+const registry=book, sourceBook={getSheetByName:campus=>sourceSheets[campus]};
 sandbox.SpreadsheetApp.openById=id=>id==='test-registry'?registry:sourceBook;
 const getFile=sandbox.DriveApp.getFileById;
 sandbox.DriveApp.getFileById=id=>id==='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs'?{getLastUpdated:()=>new Date()}:getFile(id);
@@ -147,7 +149,27 @@ assert.equal(sheets.get('reports').cells.length,2);assert.equal(files.has(snapsh
 assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Evidence and reflection')));
 assert.ok(sandbox.csv_([['=HYPERLINK("bad")']]).includes("'=HYPERLINK"),'CSV values cannot inject formulas');
 assert.equal(sandbox.htmlEscape_('<script>'),'&lt;script&gt;');
+// Faculty date/hour selection writes only one class column and rejects a stale load.
+assert.equal(call('/admin/attendance/classes','GET',{},journeyToken).status,403);
+let classView=call('/admin/attendance/load','POST',{campus:'GU',date:'2026-12-07'},faculty).data;
+const originalOtherCampus=JSON.stringify(sourceSheets.GCET.cells);
+for(const duration of [1,2,3]){
+  const saved=call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-07',duration_hours:duration,revision:classView.revision,students:classView.students},faculty);
+  assert.equal(saved.ok,true);assert.equal(saved.data.class.duration_hours,duration);classView=saved.data.class;
+  assert.equal(JSON.stringify(sourceSheets.GCET.cells),originalOtherCampus);
+  assert.equal(sourceSheets.GU.cells[1][0],'Test Student A');assert.equal(sourceSheets.GU.cells[1][1],'HCLTFP9991001');
+}
+assert.equal(call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-07',duration_hours:4,revision:classView.revision,students:classView.students},faculty).status,400);
+const stale=classView.revision;sourceSheets.GU.cells[1][2]='Absent';const writesBeforeConflict=writes;
+assert.equal(call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-07',duration_hours:2,revision:stale,students:classView.students},faculty).status,409);
+assert.equal(writes,writesBeforeConflict,'A conflict must not write source or registry');
+const previousColumn=JSON.stringify(sourceSheets.GU.cells.map(r=>r.slice(0,3)));
+classView=call('/admin/attendance/load','POST',{campus:'GU',date:'2026-12-12'},faculty).data;
+assert.equal(classView.exists,false);
+assert.equal(call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-12',duration_hours:2,revision:classView.revision,students:classView.students},faculty).ok,true);
+assert.equal(JSON.stringify(sourceSheets.GU.cells.map(r=>r.slice(0,3))),previousColumn,'New class preserves previous dates');
+assert.equal(sandbox.table_(sandbox.context_(),'class_sessions').data['GU:2026-12-12'].duration_hours,2);
 // All internal helper functions must stay private to google.script.run.
-const functions=[...['Portal.js','Journey.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+const functions=[...['Portal.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

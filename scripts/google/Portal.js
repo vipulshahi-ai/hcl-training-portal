@@ -36,9 +36,9 @@ function setupPortal_() {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var ctx = context_();
-    var result = syncRoster_(ctx);
     seedResources_(ctx);
     setupJourney_(ctx);
+    var result = syncRoster_(ctx);
     SpreadsheetApp.flush();
     console.log(JSON.stringify({registry:ctx.book.getUrl(),drive:DriveApp.getFolderById(PORTAL_FOLDERS_.root).getUrl(),imported:result}));
   } finally {lock.releaseLock();}
@@ -238,6 +238,7 @@ function route_(ctx,path,method,b,token) {
   if(path==='/practice/submit'&&method==='POST')return practiceSubmit_(ctx,s,b);
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
+  if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
   if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').map(function(student){return Object.assign(safeStudent_(student),{account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
@@ -270,10 +271,10 @@ function attendanceHeader_(text) {
   if(isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw new Error('Invalid attendance date: '+raw.slice(0,100));
   return {date:date,duration_hours:duration?Number(duration[1]):null,source_header:raw};
 }
-function syncRoster_(ctx) {
+function syncRoster_(ctx,dryRun) {
   var sourceId='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs';
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
-  var source=SpreadsheetApp.openById(sourceId),prepared=[],seen={},stamp=now_(),attendanceIds={};
+  var source=SpreadsheetApp.openById(sourceId),prepared=[],classes=[],seen={},stamp=now_(),attendanceIds={};
   records_(ctx,'attendance').forEach(function(r){
     var key=r.student_id+':'+r.date;
     if(attendanceIds[key]&&attendanceIds[key]!==r.attendance_id)throw new Error('Duplicate attendance needs faculty repair before refresh.');
@@ -288,6 +289,7 @@ function syncRoster_(ctx) {
       if(dates.some(function(d){return d.date===parsed.date;}))throw new Error('Duplicate attendance date in '+campus+'.');
       dates.push(Object.assign({index:i+2},parsed));
     });
+    dates.forEach(function(d){classes.push({session_id:campus+':'+d.date,campus:campus,date:d.date,duration_hours:d.duration_hours,source_column:d.index+1,source_header:d.source_header,updated_at:stamp});});
     rows.slice(1).forEach(function(row,index){
       if(!row.some(function(v){return String(v).trim();}))return;
       var name=String(row[0]||'').trim(),hcl=String(row[1]||'').trim().toUpperCase();
@@ -303,6 +305,8 @@ function syncRoster_(ctx) {
     });
   });
   if(!prepared.length)throw new Error('The roster contains no students.');
+  if(dryRun)return {students:prepared.length};
+  if(ctx.book.getSheetByName('class_sessions'))classes.forEach(function(c){put_(ctx,'class_sessions',c.session_id,c);});
   var count=0;prepared.forEach(function(p){var attendance=p.attendance;delete p.attendance;put_(ctx,'students',p.student_id,p);
     if(!table_(ctx,'accounts').data[p.student_id])put_(ctx,'accounts',p.student_id,{student_id:p.student_id,state:'ID_ONLY',identity_verified:false});
     attendance.forEach(function(a){put_(ctx,'attendance',a.attendance_id,a);count++;});

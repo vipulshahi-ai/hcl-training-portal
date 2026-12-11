@@ -26,10 +26,12 @@ Faculty entry: <https://vipulshahi-ai.github.io/hcl-training-portal/?view=facult
 
 ## Faculty: attendance
 
-1. In **Student roster**, open the linked original attendance workbook and update the appropriate **GU** or **GCET** student/date using the existing source conventions.
-2. Return and choose **Refresh attendance roster**. Check the updated totals. Refresh preserves student IDs, submitted work, marks and resource publication settings.
-3. Blank means unmarked; Holiday/No Class is excluded from eligible sessions. Drop flags enrollment for review. Attendance remains provisional while eligible sessions are unmarked.
-4. Edit attendance in its source, not the private registry's display columns. Hidden JSON columns contain the service records.
+1. Open **Class attendance**. Select **GU** or **GCET** and a class date, or choose a date from **Existing class**. Choose **Load class**.
+2. Select the class duration: **1 hour**, **2 hours** or **3 hours**. Mark each student Present, Absent, Unmarked, or excluded as appropriate. Review the summary, then choose **Save class attendance** and wait for confirmation. A new date creates one class column; an existing date updates that column. The source workbook and student dashboards are refreshed together.
+3. If another edit changed the source roster/class after you loaded it, reload before saving. Changing the date or campus clears the loaded form. Unchanged source marks are preserved; nothing is marked present automatically.
+4. As an alternative, edit the linked original attendance workbook in **Student roster**, then use **Refresh attendance roster**. Refresh preserves student IDs, submitted work, marks and resource publication settings.
+5. Blank means unmarked; Holiday/No Class is excluded from eligible sessions. Drop flags enrollment for review. Attendance remains provisional while eligible sessions are unmarked. The original header's duration annotation is retained with each attendance record; manually edited slash dates use month/day/year, and hyphen dates use day-month-year.
+6. Do not edit the private registry's display columns. Hidden JSON columns contain the service records. Class dates/durations also have separate `class_sessions` records.
 
 ## Faculty: milestones, assignments and projects
 

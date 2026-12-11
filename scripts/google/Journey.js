@@ -20,6 +20,7 @@ Object.assign(PORTAL_SCHEMA_, {
     'attachment_name',
   ],
   journey_state: ['student_id', 'milestone_id', 'started_at'],
+  class_sessions: ['session_id', 'campus', 'date', 'duration_hours', 'source_column', 'updated_at'],
   journey_reviews: [
     'review_id',
     'entry_id',
@@ -148,7 +149,7 @@ var JOURNEY_SEED_ = [
   ],
 ];
 function setupJourney_(ctx) {
-  ['milestones', 'journey_entries', 'journey_state', 'journey_reviews', 'reports'].forEach(
+  ['milestones', 'journey_entries', 'journey_state', 'journey_reviews', 'reports', 'class_sessions'].forEach(
     function (name) {
       if (ctx.book.getSheetByName(name)) return;
       var sh = ctx.book.insertSheet(name),
