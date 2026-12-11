@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, post, setBearer, downloadAttachment } from './api';
+import { StudentJourney, FacultyJourney } from './Journey';
 import type {
   Attendance,
   Auth,
@@ -60,6 +61,7 @@ const initials = (name: string) =>
 const label = (s: string) => s.replaceAll('_', ' ').toLowerCase();
 const nav: { id: Page; title: string; icon: typeof BookOpen }[] = [
   { id: 'overview', title: 'My dashboard', icon: LayoutDashboard },
+  { id: 'journey', title: 'My learning journey', icon: CheckCircle2 },
   { id: 'learning', title: 'Learning library', icon: BookOpen },
   { id: 'practice', title: 'Practice & tests', icon: Code2 },
   { id: 'attendance', title: 'My attendance', icon: CalendarDays },
@@ -111,7 +113,7 @@ function Pill({ children, tone = '' }: { children: ReactNode; tone?: string }) {
 }
 
 function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
-  const [mode, setMode] = useState<'login' | 'activate' | 'faculty'>('login');
+  const [mode, setMode] = useState<'login' | 'activate' | 'faculty'>(document.querySelector('meta[name="portal-start-mode"]')?.getAttribute('content') === 'faculty' ? 'faculty' : 'login');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [success, setSuccess] = useState('');
@@ -704,6 +706,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
                     {
                       {
                         overview: 'Your learning, your work and your next step — all in one place.',
+                        journey: 'Your milestones, evidence, feedback and reflection from Module 18 onward.',
                         learning:
                           'Understand the concepts. Follow the guide. Build something that works.',
                         practice: 'Check your understanding before you take the next step.',
@@ -722,6 +725,8 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
                 )}
               </div>
               {page === 'overview' && <Overview data={data} go={go} openResource={resource} />}
+              {page === 'overview' && <button className="button outline" onClick={() => go('journey')}>View my learning milestones</button>}
+              {page === 'journey' && <StudentJourney />}
               {page === 'learning' && (
                 <Library
                   data={data}
@@ -1521,7 +1526,7 @@ function PracticePage({ data, reload }: { data: Dashboard; reload: () => Promise
 function Faculty({ onLogout }: { onLogout: () => void }) {
   const [students, setStudents] = useState<Student[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [page, setPage] = useState<'roster' | 'reviews'>('roster'),
+    [page, setPage] = useState<'roster' | 'reviews' | 'learning'>('roster'),
     [search, setSearch] = useState(''),
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
@@ -1594,7 +1599,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
           <div>
             <span className="eyebrow">SUPPORT EVERY NEXT STEP</span>
             <h1>Your training cohort.</h1>
-            <p>Roster-backed profiles, attendance and practical reviews.</p>
+            <p>Attendance, learning resources, milestones, evidence, marks and reports.</p>
           </div>
         </div>
         <div className="environment-banner local">
@@ -1646,13 +1651,14 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
           >
             Practical reviews
           </button>
+          <button className={page === 'learning' ? 'selected' : ''} onClick={() => setPage('learning')}>Learning & reports</button>
         </div>
         {page === 'roster' ? (
           <section className="panel">
             <div className="panel-heading">
               <div>
                 <h2>Student profiles</h2>
-                <p>Verify identity in person before issuing an activation or recovery code.</p>
+                <p>Students currently use HCL ID-only access. Update attendance in the <a href="https://docs.google.com/spreadsheets/d/1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs/edit" target="_blank" rel="noreferrer">source attendance workbook</a>, then refresh the roster here.</p>
               </div>
               {storage === 'google-sheets-drive' && (
                 <button
@@ -1732,7 +1738,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
               </table>
             </div>
           </section>
-        ) : (
+        ) : page === 'reviews' ? (
           <section className="panel">
             <div className="panel-heading">
               <h2>Practical reviews</h2>
@@ -1799,7 +1805,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
               ))
             )}
           </section>
-        )}
+        ) : <FacultyJourney />}
         <footer className="workspace-footer">
           <span>HCL Training · Faculty workspace</span>
           <span>Roster records remain private.</span>

@@ -15,7 +15,7 @@ await fs.mkdir('docs/assets',{recursive:true});
 await fs.cp('dist/assets','docs/assets',{recursive:true});
 await fs.writeFile('docs/.nojekyll','');
 try {await fs.access('docs/portal-config.json');}catch{await fs.writeFile('docs/portal-config.json',JSON.stringify({web_app_url:null,release:'0.2.0'},null,2));}
-const combined=(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'));
+const combined=(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'));
 await fs.writeFile('scripts/google/Code.gs',combined);
 // A local, read-only editor staging page supports pasting the exact reviewed
 // bundle into Apps Script without copying credentials or private roster rows.

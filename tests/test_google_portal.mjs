@@ -15,9 +15,18 @@ const range = (sheet,row,col,rows,cols) => ({
 const sheet = name => ({cells:[],getLastRow(){return this.cells.length;},getMaxRows:()=>10000,getRange(row,col,rows,cols){return range(this,row,col,rows,cols);}});
 const book = {getSheetByName:name=>sheets.get(name),getId:()=> 'test-registry'};
 const makeBlob = (value,mime,name)=>({value: typeof value==='string'?Buffer.from(value):Buffer.from(value),mime,name,getBytes(){return [...this.value];},getDataAsString(){return this.value.toString();}});
-function folder(id) {return {getFoldersByName:()=>({hasNext:()=>false}),createFolder:name=>folder(id+'/'+name),createFile:blob=>{
-  driveWrites++;const key=randomUUID(), file={getId:()=>key,getMimeType:()=>blob.mime,getBlob:()=>blob};files.set(key,file);return file;
-}};}
+const folders = new Map();
+const iterator = values => {let i=0;return {hasNext:()=>i<values.length,next:()=>values[i++]};};
+function folder(id) {
+  if(folders.has(id))return folders.get(id);
+  const children=new Map(), f={getId:()=>id,getUrl:()=>`https://drive.google.com/drive/folders/${id}`,
+    getFoldersByName:name=>iterator(children.has(name)?[children.get(name)]:[]),
+    createFolder:name=>{const child=folder(id+'/'+name);children.set(name,child);return child;},
+    getParents:()=>iterator([]),createFile:blob=>{
+      driveWrites++;const key=randomUUID(), file={getId:()=>key,getMimeType:()=>blob.mime,getBlob:()=>blob,getSize:()=>blob.value.length,
+        getParents:()=>iterator([f]),makeCopy:(name,destination)=>destination.createFile(makeBlob(blob.value,blob.mime,name))};files.set(key,file);return file;
+    }};folders.set(id,f);return f;
+}
 const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)})},
   Session:{getActiveUser:()=>({getEmail:()=>''}),getEffectiveUser:()=>({getEmail:()=>'owner@example.test'})},
   Utilities:{getUuid:randomUUID,DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_,s)=>[...createHash('sha256').update(typeof s==='string'?s:Buffer.from(s)).digest()],
@@ -29,6 +38,7 @@ const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Portal.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Content.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
   const s=sheet(name);s.cells=[['record_id',...sandbox.PORTAL_SCHEMA_[name],'record_json']];sheets.set(name,s);
 }
@@ -39,6 +49,7 @@ for(const [id,hcl,name] of [['a','HCLTFP9991001','Test Student A'],['b','HCLTFP9
   sandbox.put_(ctx,'attendance','imported-legacy-'+id,{attendance_id:'imported-legacy-'+id,student_id:id,date:'2026-12-07',status:'PRESENT',source_status:'Present'});
 }
 sandbox.seedResources_(ctx);
+sandbox.setupJourney_(ctx);
 const call=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
 assert.equal(call('/me/dashboard').status,401);
 assert.equal(call('/admin/students').status,401);
@@ -84,7 +95,55 @@ const attendanceCount=sheets.get('attendance').cells.length;
 sandbox.syncRoster_(sandbox.context_());sandbox.syncRoster_(sandbox.context_());
 assert.equal(sheets.get('attendance').cells.length,attendanceCount);
 assert.equal(sheets.get('submissions').cells.length,2);assert.equal(sheets.get('grades').cells.length,2);
+// Milestones are planned until faculty publishes them; students cannot grade or
+// access another student's work. Completion is based on a reviewed latest version.
+props.set('FACULTY_KEY_HASH',sandbox.hash_('test-faculty-only-key'));
+const faculty=call('/auth/admin','POST',{key:'test-faculty-only-key'}).data.access_token;
+const journeyToken=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991001'}).data.access_token;
+let journey=call('/me/journey','GET',{},journeyToken).data;
+assert.equal(journey.items.length,10);assert.equal(journey.assigned,0);
+assert.equal(journey.items.reduce((n,i)=>n+i.milestone.maximum,0),100);
+assert.equal(call('/admin/learning/cohort','GET',{},journeyToken).status,403);
+assert.equal(call('/me/journey/start','POST',{milestone_id:'m18-docker'},journeyToken).status,400);
+const milestone={...journey.items[0].milestone,published:true};
+assert.equal(call('/admin/learning/milestones','POST',milestone,faculty).ok,true);
+assert.equal(call('/me/journey/start','POST',{milestone_id:milestone.id},journeyToken).ok,true);
+call('/me/journey/start','POST',{milestone_id:milestone.id},journeyToken);
+assert.equal(sheets.get('journey_state').cells.length,2,'Start is idempotent');
+assert.equal(call('/me/journey','GET',{},journeyToken).data.items[0].state,'IN_PROGRESS');
+let tick=0; sandbox.now_=()=>new Date(Date.now()+ ++tick).toISOString();
+const body={milestone_id:milestone.id,explanation:'I built and checked the container using the documented commands.',learned:'I learned how a container port maps to the host and verified the response.',challenge:'I corrected a mismatched port mapping.',next_step:'I will add a failing-path test and explain the result.',file:{name:'proof.txt',content:Buffer.from('synthetic proof').toString('base64')}};
+const entry=call('/me/journey/submit','POST',body,journeyToken);assert.equal(entry.ok,true);
+assert.equal(call('/journey/entries/'+entry.data.entry_id+'/attachment','GET',{},bToken).status,404);
+assert.equal(call('/journey/entries/'+entry.data.entry_id+'/attachment','GET',{},journeyToken).data.__blob,true);
+assert.equal(call('/admin/learning/review','POST',{entry_id:entry.data.entry_id,score:8,state:'ACCEPTED',feedback:'Verified against the rubric.'},journeyToken).status,403);
+assert.equal(call('/admin/learning/review','POST',{entry_id:entry.data.entry_id,score:11,state:'ACCEPTED',feedback:'Verified against the rubric.'},faculty).status,400);
+assert.equal(call('/admin/learning/review','POST',{entry_id:entry.data.entry_id,score:3,state:'ACCEPTED',feedback:'Verified against the rubric.'},faculty).status,400);
+assert.equal(call('/admin/learning/review','POST',{entry_id:entry.data.entry_id,score:8,state:'ACCEPTED',feedback:'Verified the build, commands and explanation.'},faculty).ok,true);
+journey=call('/me/journey','GET',{},journeyToken).data;
+assert.equal(journey.completed,1);assert.equal(journey.score,8);assert.equal(journey.assessed_maximum,10);
+assert.equal(call('/me/journey','GET',{},bToken).data.completed,0);
+assert.equal(call('/admin/learning/milestones','POST',{...milestone,maximum:20},faculty).status,409,'No mark-scale changes after submissions');
+const improved=call('/me/journey/submit','POST',body,journeyToken);
+assert.equal(call('/me/journey','GET',{},journeyToken).data.items[0].state,'SUBMITTED','A new version needs review');
+assert.equal(call('/admin/learning/review','POST',{entry_id:improved.data.entry_id,score:7,state:'CHANGES_REQUESTED',feedback:'Please add the missing failure-path evidence.'},faculty).ok,true);
+assert.equal(call('/me/journey','GET',{},journeyToken).data.items[0].state,'CHANGES_REQUESTED');
+assert.equal(call('/admin/learning/review','POST',{entry_id:improved.data.entry_id,score:9,state:'ACCEPTED',feedback:'The improved evidence now meets the criteria.'},faculty).ok,true);
+const privatePdf=folder(sandbox.PORTAL_FOLDERS_.learning).createFile(makeBlob('test PDF','application/pdf','guide.pdf'));
+const resourceBody={module_id:'m19',drive_file:privatePdf.getId(),title:'Test cloud guide',description:'Synthetic guide for a resource registration check.',kind:'Guide',session_order:1,published:true};
+assert.equal(call('/admin/learning/resources','POST',resourceBody,faculty).ok,true);
+const foreignFile=folder('outside-course').createFile(makeBlob('private unrelated','application/pdf','foreign.pdf'));
+assert.equal(call('/admin/learning/resources','POST',{...resourceBody,drive_file:foreignFile.getId()},faculty).status,400,'Only files in the course folder may be published');
+const originalResource=sandbox.records_(sandbox.context_(),'resources').find(r=>r.id==='m21-ai-guide');
+originalResource.published=false;sandbox.put_(sandbox.context_(),'resources',originalResource.id,originalResource);
+sandbox.seedResources_(sandbox.context_());assert.equal(sandbox.table_(sandbox.context_(),'resources').data[originalResource.id].published,false,'Initialization preserves faculty publication settings');
+const snapshot=call('/admin/learning/reports','POST',{},faculty);
+assert.equal(snapshot.ok,true);assert.equal(snapshot.data.report.student_count,2);
+assert.equal(sheets.get('reports').cells.length,2);assert.equal(files.has(snapshot.data.report.summary_file_id),true);
+assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Evidence and reflection')));
+assert.ok(sandbox.csv_([['=HYPERLINK("bad")']]).includes("'=HYPERLINK"),'CSV values cannot inject formulas');
+assert.equal(sandbox.htmlEscape_('<script>'),'&lt;script&gt;');
 // All internal helper functions must stay private to google.script.run.
-const functions=[...readFileSync(new URL('../scripts/google/Portal.js',import.meta.url),'utf8').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+const functions=[...['Portal.js','Journey.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

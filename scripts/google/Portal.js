@@ -38,13 +38,16 @@ function setupPortal_() {
     var ctx = context_();
     var result = syncRoster_(ctx);
     seedResources_(ctx);
+    setupJourney_(ctx);
     SpreadsheetApp.flush();
     console.log(JSON.stringify({registry:ctx.book.getUrl(),drive:DriveApp.getFolderById(PORTAL_FOLDERS_.root).getUrl(),imported:result}));
   } finally {lock.releaseLock();}
 }
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Portal').setTitle('HCL Training | Galgotias University')
+function doGet(event) {
+  var view=event&&event.parameter&&event.parameter.view==='faculty'?'faculty':'login';
+  var html=HtmlService.createHtmlOutputFromFile('Portal').getContent().replace('<head>','<head><meta name="portal-start-mode" content="'+view+'">');
+  return HtmlService.createHtmlOutput(html).setTitle('HCL Training | Galgotias University')
     .addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 
@@ -233,6 +236,8 @@ function route_(ctx,path,method,b,token) {
   }
   if(path==='/practice'&&method==='GET')return {title:'TaskBoard foundations',graded:false,questions:PORTAL_CONTENT_.practice.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,options:q.options};})};
   if(path==='/practice/submit'&&method==='POST')return practiceSubmit_(ctx,s,b);
+  var journeyResult=journeyRoute_(ctx,s,path,method,b);
+  if(journeyResult!==undefined)return journeyResult;
   facultyOnly_(s);
   if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').map(function(student){return Object.assign(safeStudent_(student),{account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
@@ -299,8 +304,8 @@ function syncRoster_(ctx) {
   return finishWrite_(ctx,'faculty','sync_roster','attendance-source',{students:prepared.length,attendance_records:count});
 }
 function seedResources_(ctx) {
-  PORTAL_CONTENT_.modules.forEach(function(r){put_(ctx,'modules',r.id,r);});
-  PORTAL_CONTENT_.practicals.forEach(function(r){put_(ctx,'practicals',r.id,r);});
+  PORTAL_CONTENT_.modules.forEach(function(r){if(!table_(ctx,'modules').data[r.id])put_(ctx,'modules',r.id,r);});
+  PORTAL_CONTENT_.practicals.forEach(function(r){if(!table_(ctx,'practicals').data[r.id])put_(ctx,'practicals',r.id,r);});
   [
     {id:'m18-foundations',module_id:'m18',title:'Web foundations and Docker setup',session_order:1},
     {id:'m18-containers',module_id:'m18',title:'First Docker container',session_order:2},
@@ -308,5 +313,5 @@ function seedResources_(ctx) {
     {id:'m18-cicd',module_id:'m18',title:'CI/CD and Kubernetes',session_order:4},
     {id:'m21-ai',module_id:'m21',title:'AI-augmented development',session_order:5}
   ].forEach(function(r){put_(ctx,'lessons',r.id,r);});
-  PORTAL_CONTENT_.resources.forEach(function(r){if(r.file_id&&r.published)put_(ctx,'resources',r.id,r);});
+  PORTAL_CONTENT_.resources.forEach(function(r){if(r.file_id&&r.published&&!table_(ctx,'resources').data[r.id])put_(ctx,'resources',r.id,r);});
 }

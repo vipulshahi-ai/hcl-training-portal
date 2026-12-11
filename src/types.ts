@@ -1,4 +1,4 @@
-export type Page = 'overview' | 'learning' | 'practice' | 'attendance' | 'submissions' | 'projects';
+export type Page = 'overview' | 'learning' | 'practice' | 'attendance' | 'submissions' | 'projects' | 'journey';
 export type Resource = {
   id: string;
   module_id: string;
