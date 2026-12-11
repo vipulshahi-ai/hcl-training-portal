@@ -639,7 +639,11 @@ label small {
   padding: 28px 18px 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   z-index: 30;
+}
+.sidebar > * {
+  flex-shrink: 0;
 }
 .sidebar > .brand {
   margin: 0 10px 31px;
