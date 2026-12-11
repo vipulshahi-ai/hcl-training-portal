@@ -51,6 +51,15 @@ function doGet() {
 function portalApi(request) {
   var locked = false, lock = LockService.getScriptLock();
   try {
+    // Editor initialization: the Run dropdown excludes private (_) functions.
+    // Only the authenticated Google owner may initialize by running portalApi
+    // without arguments. Anonymous/other users cannot reach this path.
+    if (request === undefined) {
+      var active = Session.getActiveUser().getEmail(), owner = Session.getEffectiveUser().getEmail();
+      if (!active || active !== owner) fail_(403,'Only the Google owner can initialize the portal.');
+      setupPortal_();
+      return {ok:true,data:{initialized:true}};
+    }
     if (!request || typeof request.path !== 'string' || request.path.length > 250) fail_(400,'Invalid request.');
     if (JSON.stringify(request).length > 3 * 1024 * 1024) fail_(413,'Request is too large.');
     var method = request.method || 'GET';

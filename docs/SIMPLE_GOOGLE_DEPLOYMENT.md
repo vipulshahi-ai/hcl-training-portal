@@ -9,8 +9,9 @@ React/CSS/PDF worker assets over HTTPS from GitHub Pages and uses
 2. Paste the generated `scripts/google/Code.gs` into the project's `Code.gs`.
    Add an HTML file named **Portal**, using `scripts/google/Portal.html`.
    The backend bundle combines reviewed backend code and course metadata only.
-3. Run **setupPortal_** in the Apps Script editor. The account owner must approve
-   the requested Google Sheets/Drive permissions. This validates and refreshes
+3. Run **portalApi** without arguments in the Apps Script editor. A server-side
+   Google owner check allows it to call the private initializer. The owner must approve
+   the requested Google Sheets/Drive and account-email permissions. This validates and refreshes
    the roster and seeds the resource catalogue in the existing private registry.
    It generates a faculty key in private Script Properties; it is never logged.
 4. Deploy a **Web app**, executing as the owner. Student access requires **Anyone**

@@ -19,6 +19,7 @@ function folder(id) {return {getFoldersByName:()=>({hasNext:()=>false}),createFo
   driveWrites++;const key=randomUUID(), file={getId:()=>key,getMimeType:()=>blob.mime,getBlob:()=>blob};files.set(key,file);return file;
 }};}
 const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)})},
+  Session:{getActiveUser:()=>({getEmail:()=>''}),getEffectiveUser:()=>({getEmail:()=>'owner@example.test'})},
   Utilities:{getUuid:randomUUID,DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_,s)=>[...createHash('sha256').update(typeof s==='string'?s:Buffer.from(s)).digest()],
     newBlob:makeBlob,base64Decode:s=>[...Buffer.from(s,'base64')],base64Encode:s=>Buffer.from(s).toString('base64')},
   LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
@@ -41,6 +42,9 @@ sandbox.seedResources_(ctx);
 const call=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
 assert.equal(call('/me/dashboard').status,401);
 assert.equal(call('/admin/students').status,401);
+assert.equal(sandbox.portalApi(undefined).status,403,'An anonymous caller cannot initialize the registry');
+sandbox.Session.getActiveUser=()=>({getEmail:()=>'different-user@example.test'});
+assert.equal(sandbox.portalApi(undefined).status,403,'A different Google user cannot initialize the registry');
 assert.equal(call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP0000'}).status,401);
 const login=call('/auth/hcl/id-login','POST',{hcl_id:' hcltfp9991001 '});assert.equal(login.ok,true);
 const token=login.data.access_token;
