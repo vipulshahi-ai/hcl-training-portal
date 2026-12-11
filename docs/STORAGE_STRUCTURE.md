@@ -1,0 +1,60 @@
+# Google storage structure
+
+The private registry lives in **HCL Training Portal / 04 Administration**.
+The existing GU/GCET attendance workbook is read only to the portal. Faculty
+updates that original workbook, then uses **Refresh attendance** in the portal.
+
+| Registry tab | One record represents | Stable relationship |
+|---|---|---|
+| modules | A course module | `id` |
+| lessons | A teaching session/lesson in the course sequence | `module_id` |
+| practicals | A published practical assignment | `module_id` |
+| students | A roster student | Unique HCL ID mapped to `student_id` |
+| attendance | A student's attendance on one source date | `student_id`, `session_id` |
+| accounts | Eligibility and temporary access mode | `student_id` |
+| resources | One selected final PDF, PPTX or ZIP | `module_id`, `lesson_id`, Drive `file_id` |
+| progress | A student's resource-view event | `student_id`, `resource_id` |
+| submissions | A version of submitted practical work | `submission_id`, `student_id`, `practical_id` |
+| grades | A scored practice attempt | `grade_id`, `student_id`, evidence `file_id` |
+| sessions | A short-lived login session | Hash of token; never the raw token |
+| audit | A server-recorded change | Actor, operation, entity, server timestamp |
+| settings | Source and import metadata | Key |
+
+Visible columns support review. The hidden `record_json` column is the service
+record. Edit attendance in its source workbook and work/reviews through the
+portal; changing a display column alone does not change the service record.
+Course lessons are ordered learning units, not invented calendar meeting dates.
+
+Drive organization:
+
+```text
+HCL Training Portal/
+  01 Learning resources/
+    Module 18 — DevOps/              final PDFs, PPTX and source ZIPs
+    Module 21 — AI development/      guide and hands-on ZIP
+  02 Student submissions/
+    <student_id>/<practical_id>/<submission_id>/
+      submission.json               explanation, repository and file references
+      <attachment>                  optional, up to 2 MiB
+    <student_id>/reviews/            timestamped review history JSON
+  03 Assessment evidence/
+    <student_id>/taskboard-foundations/<attempt_id>.json
+  04 Administration/
+    HCL Portal Private Registry
+```
+
+Files and registry remain private. Students receive their own dashboard and
+authorized file bytes through Apps Script. The public GitHub source and assets
+contain no student roster, marks, submissions, faculty key or raw login tokens.
+Resource file IDs identify private files and do not grant direct Drive access.
+
+Temporary HCL ID-only access is explicitly **unverified identity**. Anyone who
+knows another student's ID could impersonate them. Practice marks remain
+`PRACTICE_ONLY`; formal exams, official grading and browser-lockdown claims are
+not enabled in this release. Faculty uses a separate private access key.
+
+Drive evidence is written before the corresponding Sheet record. A successful
+save means the Sheet receipt exists. Interrupted uploads can leave an orphan
+Drive file; they cannot create a Sheet receipt pointing to an unwritten file.
+Apps Script locks serialize writes for this pilot cohort. This is intended for
+the current class, not a high-volume assessment service.

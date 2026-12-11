@@ -1,0 +1,25 @@
+import fs from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require=createRequire(import.meta.url);
+const base='https://vipulshahi-ai.github.io/hcl-training-portal/';
+for(const [module,args] of [['typescript/bin/tsc',['-b']],['vite/bin/vite.js',['build']]]) {
+  const command=module.startsWith('vite') ? fileURLToPath(new URL('../node_modules/vite/bin/vite.js',import.meta.url)) : require.resolve(module);
+  const result=spawnSync(process.execPath,[command,...args],{stdio:'inherit',env:{...process.env,GITHUB_PAGES_BASE:base}});
+  if(result.status!==0)process.exit(result.status||1);
+}
+const html=await fs.readFile('dist/index.html','utf8');
+await fs.writeFile('scripts/google/Portal.html',html.replace('<head>','<head><base target="_top">'));
+await fs.mkdir('docs/assets',{recursive:true});
+await fs.cp('dist/assets','docs/assets',{recursive:true});
+await fs.writeFile('docs/.nojekyll','');
+try {await fs.access('docs/portal-config.json');}catch{await fs.writeFile('docs/portal-config.json',JSON.stringify({web_app_url:null,release:'0.2.0'},null,2));}
+const combined=(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'));
+await fs.writeFile('scripts/google/Code.gs',combined);
+// A local, read-only editor staging page supports pasting the exact reviewed
+// bundle into Apps Script without copying credentials or private roster rows.
+const escaped=combined.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+await fs.writeFile('scripts/google/editor-source.html','<!doctype html><title>Portal backend source</title><h1>Reviewed Apps Script source</h1><textarea aria-label="Portal backend source" style="width:95vw;height:80vh">'+escaped+'</textarea>');
+await fs.writeFile('scripts/google/editor-html.html','<!doctype html><title>Portal HTML source</title><textarea aria-label="Portal HTML source" style="width:95vw;height:80vh">'+html.replace('<head>','<head><base target="_top">').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</textarea>');
+console.log('Prepared GitHub Pages assets, Apps Script HTML and reviewed backend source.');

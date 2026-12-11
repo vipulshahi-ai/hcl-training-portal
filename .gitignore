@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.private/
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+coverage/
+test-results/
+*.tsbuildinfo
+scripts/google/editor-source.html
+scripts/google/editor-html.html

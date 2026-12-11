@@ -1,2 +1,111 @@
-# hcl-training-portal
-Galgotias University HCL training portal — learning resources, attendance and student progress.
+# HCL Training Portal | Galgotias University
+
+The simple Google release uses HCL ID-only student access, personal dashboards,
+attendance, the final course resources, practical submissions/reviews and scored
+practice quizzes. Open Sans and the Galgotias red/orange/yellow/blue palette are
+used throughout.
+
+The public code and browser assets are hosted on GitHub. The GitHub Pages entry
+opens the Apps Script application, whose server writes to the private Google
+registry and Drive folders. Student rows and credentials are excluded from Git.
+
+See [storage structure](docs/STORAGE_STRUCTURE.md) and
+[simple Google deployment](docs/SIMPLE_GOOGLE_DEPLOYMENT.md).
+
+## Run locally
+
+From this directory:
+
+```powershell
+python -m pip install -r requirements.txt
+npm ci
+python -m uvicorn services.gateway.main:app --host 127.0.0.1 --port 8010
+```
+
+In a second terminal:
+
+```powershell
+npm run dev
+```
+
+Open <http://127.0.0.1:5173/>. The sample dashboard uses synthetic student data;
+shared course files are the real guides and exercise packs. Refreshing the page
+requires sign-in again because bearer tokens stay in memory.
+
+For the local faculty console, use **Faculty access** and the private key in
+`.private/owner-key.txt`. Do not commit or distribute this key. In production,
+this bootstrap route is disabled and faculty must use approved Google sign-in.
+
+## Student access during the pilot
+
+Set `ALLOW_HCL_ID_ONLY=true` for the local gateway. In Apps Script, the private
+`HCL_ID_ONLY` property controls this mode. Students enter a known HCL ID from the
+approved attendance roster and use no password. Sessions expire in 30 minutes
+and stay in browser memory. Faculty access requires a separate private key.
+
+This mode does not verify identity: anyone knowing another ID could impersonate
+that student. Practice marks are labelled `PRACTICE_ONLY`. Formal tests and
+browser lockdown are not enabled. The existing password/activation flow remains
+available in the Python gateway when ID-only mode is disabled.
+
+## Storage modes
+
+- **Google release:** `scripts/google/Portal.js` and `Content.js` run inside Apps
+  Script. `google.script.run` transports calls without exposing service secrets.
+- **Local development:** the Python gateway uses `.private/` and clearly labels
+  that it is not writing to Google.
+- **Alternative gateway deployment:** the signed Sheets/Drive bridge in
+  `scripts/writer` remains available for a separately hosted FastAPI backend.
+
+## Import and resources
+
+```powershell
+# Import an authorized export, kept outside version control:
+python -m services.gateway.cli import-roster .private/roster-source.json
+# With the configured Google bridge, reread the source sheet:
+python -m services.gateway.cli sync-roster
+python -m services.gateway.cli publish-resources
+python -m services.gateway.cli status
+```
+
+The importer validates both configured campus tabs and all HCL IDs before any
+change. Duplicate IDs or unknown statuses reject the import. Blank means unmarked;
+Holiday/No Class are excluded. Drop flags enrollment for review. Reimporting keeps
+the same student IDs, password hashes, submissions and historical records.
+
+The six published resources are two Module 18 guide/pack pairs and the Module 21
+AI development guide/pack. No PPT files were found/published in this workspace.
+Additional assets can be added to `services/gateway/content.py` after verification.
+
+## Checks
+
+```powershell
+python -m pytest tests -q
+node tests/test_bridge.mjs
+npm run typecheck
+npm run build
+```
+
+Tests use synthetic students and isolated temporary storage. They cover account
+activation/recovery, no plaintext secrets, scoped dashboards/files, roster import
+and invalid data, attendance denominators, immutable evidence, practical review,
+practice-only scores, session expiry/logout and concurrent/idempotent writes.
+
+## What is not released yet
+
+Formal scheduled tests, Safe Exam Browser verification, the restricted local C#
+runner, proctor dashboard, group allocation and GitHub project sync remain in the
+implementation plan. No strict exam is published, no server executes student code,
+and practice results do not count as official marks. The project page states that
+allocation is not open; it does not simulate a working group workflow.
+
+## Planning references
+
+- [Updated implementation specification](https://chatgpt.com/space/page_919fe7c9f3988191b7a466048074b347)
+- [Implementation work packages](https://chatgpt.com/space/page_a17e940fab548191bcd63482a2d97a16)
+- [Implementation todo](https://chatgpt.com/space/page_6ac7f8c33c648191b98f74d25627b108)
+
+Application source is prepared for GitHub. Never publish `.private`, `.env`, source
+attendance exports, activation codes or real student test artifacts. GitHub Pages
+hosts only the static frontend; a configured HTTPS gateway is required for real
+login and protected records.
