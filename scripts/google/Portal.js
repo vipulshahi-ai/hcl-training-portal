@@ -148,7 +148,7 @@ function dashboard_(ctx,s) {
   var submissions=records_(ctx,'submissions').filter(own), meta=metadata_(ctx);
   var accepted={};submissions.forEach(function(r){if(r.state==='ACCEPTED')accepted[r.practical_id]=true;});
   return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own)),
-    modules:records_(ctx,'modules'),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
+    modules:records_(ctx,'modules').sort(function(a,b){return Number(a.number)-Number(b.number);}),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
     project:null,upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
@@ -306,10 +306,10 @@ function syncRoster_(ctx,dryRun) {
   });
   if(!prepared.length)throw new Error('The roster contains no students.');
   if(dryRun)return {students:prepared.length};
-  if(ctx.book.getSheetByName('class_sessions'))classes.forEach(function(c){put_(ctx,'class_sessions',c.session_id,c);});
+  if(ctx.book.getSheetByName('class_sessions'))classes.forEach(function(c){var old=table_(ctx,'class_sessions').data[c.session_id];if(!old||old.origin!=='PORTAL')put_(ctx,'class_sessions',c.session_id,c);});
   var count=0;prepared.forEach(function(p){var attendance=p.attendance;delete p.attendance;put_(ctx,'students',p.student_id,p);
     if(!table_(ctx,'accounts').data[p.student_id])put_(ctx,'accounts',p.student_id,{student_id:p.student_id,state:'ID_ONLY',identity_verified:false});
-    attendance.forEach(function(a){put_(ctx,'attendance',a.attendance_id,a);count++;});
+    attendance.forEach(function(a){var old=table_(ctx,'attendance').data[a.attendance_id];if(!old||old.origin!=='PORTAL')put_(ctx,'attendance',a.attendance_id,a);count++;});
   });
   var meta={key:'roster',value:stamp,roster_imported_at:stamp,source_modified_at:DriveApp.getFileById(sourceId).getLastUpdated().toISOString(),imported_students:prepared.length};
   put_(ctx,'settings','roster',meta);

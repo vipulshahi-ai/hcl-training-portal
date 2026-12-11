@@ -468,7 +468,7 @@ function dashboard_(ctx,s) {
   var submissions=records_(ctx,'submissions').filter(own), meta=metadata_(ctx);
   var accepted={};submissions.forEach(function(r){if(r.state==='ACCEPTED')accepted[r.practical_id]=true;});
   return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own)),
-    modules:records_(ctx,'modules'),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
+    modules:records_(ctx,'modules').sort(function(a,b){return Number(a.number)-Number(b.number);}),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
     project:null,upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
@@ -626,10 +626,10 @@ function syncRoster_(ctx,dryRun) {
   });
   if(!prepared.length)throw new Error('The roster contains no students.');
   if(dryRun)return {students:prepared.length};
-  if(ctx.book.getSheetByName('class_sessions'))classes.forEach(function(c){put_(ctx,'class_sessions',c.session_id,c);});
+  if(ctx.book.getSheetByName('class_sessions'))classes.forEach(function(c){var old=table_(ctx,'class_sessions').data[c.session_id];if(!old||old.origin!=='PORTAL')put_(ctx,'class_sessions',c.session_id,c);});
   var count=0;prepared.forEach(function(p){var attendance=p.attendance;delete p.attendance;put_(ctx,'students',p.student_id,p);
     if(!table_(ctx,'accounts').data[p.student_id])put_(ctx,'accounts',p.student_id,{student_id:p.student_id,state:'ID_ONLY',identity_verified:false});
-    attendance.forEach(function(a){put_(ctx,'attendance',a.attendance_id,a);count++;});
+    attendance.forEach(function(a){var old=table_(ctx,'attendance').data[a.attendance_id];if(!old||old.origin!=='PORTAL')put_(ctx,'attendance',a.attendance_id,a);count++;});
   });
   var meta={key:'roster',value:stamp,roster_imported_at:stamp,source_modified_at:DriveApp.getFileById(sourceId).getLastUpdated().toISOString(),imported_students:prepared.length};
   put_(ctx,'settings','roster',meta);
@@ -799,25 +799,30 @@ var JOURNEY_SEED_ = [
   ],
 ];
 function setupJourney_(ctx) {
-  ['milestones', 'journey_entries', 'journey_state', 'journey_reviews', 'reports', 'class_sessions'].forEach(
-    function (name) {
-      if (ctx.book.getSheetByName(name)) return;
-      var sh = ctx.book.insertSheet(name),
-        headers = ['record_id'].concat(PORTAL_SCHEMA_[name], ['record_json']);
-      sh.getRange(1, 1, 1, headers.length)
-        .setValues([headers])
-        .setFontFamily('Open Sans')
-        .setFontWeight('bold')
-        .setBackground('#B0322C')
-        .setFontColor('#FFFFFF');
-      sh.setFrozenRows(1);
-      sh.setFrozenColumns(2);
-      sh.setHiddenGridlines(true);
-      sh.setColumnWidths(2, headers.length - 2, 155);
-      sh.hideColumns(1);
-      sh.hideColumns(headers.length);
-    },
-  );
+  [
+    'milestones',
+    'journey_entries',
+    'journey_state',
+    'journey_reviews',
+    'reports',
+    'class_sessions',
+  ].forEach(function (name) {
+    if (ctx.book.getSheetByName(name)) return;
+    var sh = ctx.book.insertSheet(name),
+      headers = ['record_id'].concat(PORTAL_SCHEMA_[name], ['record_json']);
+    sh.getRange(1, 1, 1, headers.length)
+      .setValues([headers])
+      .setFontFamily('Open Sans')
+      .setFontWeight('bold')
+      .setBackground('#B0322C')
+      .setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+    sh.setFrozenColumns(2);
+    sh.setHiddenGridlines(true);
+    sh.setColumnWidths(2, headers.length - 2, 155);
+    sh.hideColumns(1);
+    sh.hideColumns(headers.length);
+  });
   JOURNEY_MODULES_.forEach(function (m) {
     if (!table_(ctx, 'modules').data[m[0]])
       put_(ctx, 'modules', m[0], {
@@ -1259,8 +1264,8 @@ function reportsGenerate_(ctx) {
       a.percentage,
       j.completed,
       j.assigned,
-      j.score,
-      j.assessed_maximum,
+      j.assessed_maximum ? j.score : '',
+      j.assessed_maximum || '',
       j.assigned_maximum,
       stamp,
     ]);
@@ -1395,9 +1400,7 @@ function reportsGenerate_(ctx) {
       '/' +
       j.assigned +
       '. Assessed marks: ' +
-      j.score +
-      '/' +
-      j.assessed_maximum +
+      (j.assessed_maximum ? j.score + '/' + j.assessed_maximum : 'Not assessed') +
       '.</p><small>HCL ID-only access does not verify student identity. These records describe submitted evidence and faculty reviews. Practice marks are excluded from milestone totals. Not assessed is not a zero mark. Planned checkpoints are not assigned work. Attendance is provisional when sessions are unmarked.</small>' +
       items +
       '<h2>Practice history</h2><ul>' +
@@ -1454,7 +1457,9 @@ function journeyRoute_(ctx, s, path, method, b) {
   facultyOnly_(s);
   if (path === '/admin/learning/config' && method === 'GET')
     return {
-      modules: records_(ctx, 'modules'),
+      modules: records_(ctx, 'modules').sort(function (a, b) {
+        return Number(a.number) - Number(b.number);
+      }),
       milestones: records_(ctx, 'milestones').sort(function (a, b) {
         return a.sequence - b.sequence;
       }),
@@ -1484,11 +1489,11 @@ function journeyRoute_(ctx, s, path, method, b) {
   fail_(404, 'Learning action not found.');
 }
 
-/* Faculty-entered class attendance. Only the selected source column is written. */
+/* The original workbook is read-only. Faculty class entries use the private registry. */
 function attendanceSource_() {
   return SpreadsheetApp.openById('1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs');
 }
-function attendanceClass_(b) {
+function attendanceClass_(ctx, b) {
   if (['GU', 'GCET'].indexOf(b.campus) < 0) fail_(400, 'Select GU or GCET.');
   var date = String(b.date || '');
   if (
@@ -1497,8 +1502,7 @@ function attendanceClass_(b) {
     new Date(date).toISOString().slice(0, 10) !== date
   )
     fail_(400, 'Select a valid class date.');
-  var sheet = attendanceSource_().getSheetByName(b.campus),
-    rows = sheet.getDataRange().getDisplayValues(),
+  var rows = attendanceSource_().getSheetByName(b.campus).getDataRange().getDisplayValues(),
     head = rows[0],
     index = -1,
     duration = null;
@@ -1506,16 +1510,21 @@ function attendanceClass_(b) {
     fail_(409, 'The source roster headings changed. Review the original workbook.');
   head.slice(2).forEach(function (h, i) {
     if (!h) return;
-    var parsed = attendanceHeader_(h);
-    if (parsed.date === date) {
+    var p = attendanceHeader_(h);
+    if (p.date === date) {
       if (index >= 0) fail_(409, 'Duplicate class dates in the source.');
       index = i + 2;
-      duration = parsed.duration_hours;
+      duration = p.duration_hours;
     }
   });
-  var seen = {},
+  var current = table_(ctx, 'class_sessions').data[b.campus + ':' + date],
+    manual = current && current.origin === 'PORTAL',
+    profiles = records_(ctx, 'students'),
+    ledger = records_(ctx, 'attendance'),
+    seen = {},
     students = [];
-  rows.slice(1).forEach(function (row, i) {
+  if (manual) duration = current.duration_hours;
+  rows.slice(1).forEach(function (row) {
     if (
       !row.some(function (v) {
         return String(v).trim();
@@ -1529,82 +1538,85 @@ function attendanceClass_(b) {
     if (!name || !/^HCLTFP[0-9]+$/.test(hcl) || seen[hcl])
       fail_(409, 'Review the missing or duplicate source student ID.');
     seen[hcl] = true;
-    var raw = index < 0 ? '' : String(row[index] || '').trim(),
-      states = {
-        present: 'PRESENT',
-        absent: 'ABSENT',
-        '': 'UNMARKED',
-        holiday: 'EXCLUDED',
-        'no class': 'EXCLUDED',
-        drop: 'DROP',
-      };
-    if (!(raw.toLowerCase() in states))
-      fail_(409, 'Review an unrecognized source attendance status.');
+    var profile = profiles.find(function (p) {
+      return p.hcl_id === hcl;
+    });
+    if (!profile) fail_(409, 'Refresh the attendance roster before marking a newly added student.');
+    var saved =
+        manual &&
+        ledger.find(function (r) {
+          return r.student_id === profile.student_id && r.date === date;
+        }),
+      raw = saved ? saved.source_status : index < 0 ? '' : String(row[index] || '').trim();
+    var states = {
+      present: 'PRESENT',
+      absent: 'ABSENT',
+      '': 'UNMARKED',
+      holiday: 'EXCLUDED',
+      'no class': 'EXCLUDED',
+      drop: 'DROP',
+    };
+    if (!(raw.toLowerCase() in states)) fail_(409, 'Review an unrecognized attendance status.');
     students.push({
+      student_id: profile.student_id,
       hcl_id: hcl,
       name: name,
       state: states[raw.toLowerCase()],
       source_status: raw,
-      row: i + 2,
     });
   });
   if (!students.length) fail_(409, 'No source students were found.');
   return {
-    sheet: sheet,
-    rows: rows,
-    column: index < 0 ? null : index + 1,
     date: date,
     campus: b.campus,
+    column: index < 0 ? null : index + 1,
+    exists: index >= 0 || !!manual,
     duration_hours: duration,
     students: students,
-    revision: hash_(JSON.stringify({ head: head, students: students })),
+    revision: hash_(
+      JSON.stringify({
+        head: head,
+        source_cells: rows.map(function (r) {
+          return index < 0 ? '' : r[index];
+        }),
+        manual_revision: manual ? current.updated_at : null,
+        students: students,
+      }),
+    ),
   };
 }
-function attendanceClassPublic_(view) {
+function attendanceClassPublic_(v) {
   return {
-    date: view.date,
-    campus: view.campus,
-    duration_hours: view.duration_hours,
-    exists: view.column !== null,
-    revision: view.revision,
-    students: view.students.map(function (s) {
+    date: v.date,
+    campus: v.campus,
+    duration_hours: v.duration_hours,
+    exists: v.exists,
+    revision: v.revision,
+    students: v.students.map(function (s) {
       return { hcl_id: s.hcl_id, name: s.name, state: s.state, source_status: s.source_status };
     }),
   };
 }
 function attendanceRoute_(ctx, path, method, b) {
-  if (path === '/admin/attendance/classes' && method === 'GET') {
-    var book = attendanceSource_(),
-      classes = [];
-    ['GU', 'GCET'].forEach(function (campus) {
-      var sheet = book.getSheetByName(campus),
-        head = sheet.getDataRange().getDisplayValues()[0];
-      head.slice(2).forEach(function (h) {
-        if (h) {
-          var parsed = attendanceHeader_(h);
-          classes.push({
-            campus: campus,
-            date: parsed.date,
-            duration_hours: parsed.duration_hours,
-          });
-        }
-      });
-    });
+  if (path === '/admin/attendance/classes' && method === 'GET')
     return {
-      classes: classes.sort(function (a, b) {
-        return b.date.localeCompare(a.date);
-      }),
+      classes: records_(ctx, 'class_sessions')
+        .map(function (c) {
+          return { campus: c.campus, date: c.date, duration_hours: c.duration_hours };
+        })
+        .sort(function (a, b) {
+          return b.date.localeCompare(a.date);
+        }),
     };
-  }
   if (path === '/admin/attendance/load' && method === 'POST')
-    return attendanceClassPublic_(attendanceClass_(b));
+    return attendanceClassPublic_(attendanceClass_(ctx, b));
   if (path === '/admin/attendance/save' && method === 'POST') {
     var hours = Number(b.duration_hours);
     if ([1, 2, 3].indexOf(hours) < 0) fail_(400, 'Select a class duration of 1, 2 or 3 hours.');
     syncRoster_(ctx, true);
-    var view = attendanceClass_(b);
+    var view = attendanceClass_(ctx, b);
     if (!b.revision || b.revision !== view.revision)
-      fail_(409, 'The source roster or this class changed. Reload the class before saving.');
+      fail_(409, 'The roster or class changed. Reload the class before saving.');
     var input = b.students;
     if (!Array.isArray(input) || input.length !== view.students.length)
       fail_(400, 'Attendance must include every loaded student.');
@@ -1617,7 +1629,10 @@ function attendanceRoute_(ctx, path, method, b) {
         DROP: 'Drop',
       };
     input.forEach(function (s) {
-      if (states[s.hcl_id] || !Object.prototype.hasOwnProperty.call(values, s.state))
+      if (
+        Object.prototype.hasOwnProperty.call(states, s.hcl_id) ||
+        !Object.prototype.hasOwnProperty.call(values, s.state)
+      )
         fail_(400, 'Use one valid attendance status per student.');
       states[s.hcl_id] = s.state;
     });
@@ -1627,62 +1642,63 @@ function attendanceRoute_(ctx, path, method, b) {
       })
     )
       fail_(409, 'The student list changed. Reload the class.');
-    var column = view.column || view.rows[0].length + 1,
-      sheet = view.sheet;
-    if (column > sheet.getMaxColumns())
-      sheet.insertColumnsAfter(sheet.getMaxColumns(), column - sheet.getMaxColumns());
-    var parts = view.date.split('-'),
-      header =
-        parts[2] +
-        '-' +
-        parts[1] +
-        '-' +
-        parts[0] +
-        ' (' +
-        hours +
-        (hours === 1 ? ' Hr.)' : ' Hrs.)');
-    var byRow = {};
-    view.students.forEach(function (s) {
-      byRow[s.row] = s;
-    });
-    var cells = Array.from({ length: view.rows.length }, function (_, i) {
-      var s = byRow[i + 1];
-      return [
-        i === 0
-          ? header
-          : s
-            ? states[s.hcl_id] === s.state
-              ? s.source_status
-              : values[states[s.hcl_id]]
-            : view.column
-              ? view.rows[i][view.column - 1] || ''
-              : '',
-      ];
-    });
-    sheet.getRange(1, column, cells.length, 1).setValues(cells);
-    SpreadsheetApp.flush();
-    var imported;
-    try {
-      imported = syncRoster_(ctx);
-    } catch (e) {
-      fail_(
-        503,
-        'The source class was saved, but the dashboard refresh did not finish. Use Refresh attendance roster before retrying.',
+    var stamp = now_(),
+      id = view.campus + ':' + view.date,
+      folder = folderChild_(
+        folderChild_(
+          folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),
+          view.campus,
+        ),
+        view.date,
       );
-    }
-    var id = view.campus + ':' + view.date;
+    var artifact = jsonFile_(folder, Utilities.getUuid() + '.json', {
+      session_id: id,
+      campus: view.campus,
+      date: view.date,
+      duration_hours: hours,
+      students: input,
+      saved_at: stamp,
+      actor: 'faculty',
+    });
+    var existing = records_(ctx, 'attendance');
+    view.students.forEach(function (s) {
+      var old = existing.find(function (r) {
+          return r.student_id === s.student_id && r.date === view.date;
+        }),
+        key = old ? old.attendance_id : s.student_id + ':' + view.date,
+        raw = states[s.hcl_id] === s.state ? s.source_status : values[states[s.hcl_id]];
+      put_(ctx, 'attendance', key, {
+        attendance_id: key,
+        student_id: s.student_id,
+        session_id: id,
+        date: view.date,
+        status: states[s.hcl_id] === 'DROP' ? 'UNMARKED' : states[s.hcl_id],
+        source_status: raw,
+        duration_hours: hours,
+        origin: 'PORTAL',
+        updated_at: stamp,
+      });
+      if (states[s.hcl_id] === 'DROP') {
+        var p = table_(ctx, 'students').data[s.student_id];
+        p.enrollment_review_required = true;
+        put_(ctx, 'students', s.student_id, p);
+      }
+    });
     put_(ctx, 'class_sessions', id, {
       session_id: id,
       campus: view.campus,
       date: view.date,
       duration_hours: hours,
-      source_column: column,
-      updated_at: now_(),
+      source_column: view.column,
+      origin: 'PORTAL',
+      updated_at: stamp,
+      file_id: artifact.file_id,
+      artifact: artifact,
     });
     return finishWrite_(ctx, 'faculty', 'save_class_attendance', id, {
-      message: 'Class attendance saved and dashboards refreshed.',
-      class: attendanceClassPublic_(attendanceClass_(b)),
-      imported: imported,
+      message:
+        'Class attendance saved in the portal Sheet and Drive. Student dashboards are updated.',
+      class: attendanceClassPublic_(attendanceClass_(ctx, b)),
     });
   }
   fail_(404, 'Attendance action not found.');

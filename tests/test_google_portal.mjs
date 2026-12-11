@@ -149,20 +149,25 @@ assert.equal(sheets.get('reports').cells.length,2);assert.equal(files.has(snapsh
 assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Evidence and reflection')));
 assert.ok(sandbox.csv_([['=HYPERLINK("bad")']]).includes("'=HYPERLINK"),'CSV values cannot inject formulas');
 assert.equal(sandbox.htmlEscape_('<script>'),'&lt;script&gt;');
-// Faculty date/hour selection writes only one class column and rejects a stale load.
+// Faculty classes persist privately, protect imports and never write the source workbook.
 assert.equal(call('/admin/attendance/classes','GET',{},journeyToken).status,403);
 let classView=call('/admin/attendance/load','POST',{campus:'GU',date:'2026-12-07'},faculty).data;
 const originalOtherCampus=JSON.stringify(sourceSheets.GCET.cells);
+const originalSourceCampus=JSON.stringify(sourceSheets.GU.cells);
 for(const duration of [1,2,3]){
   const saved=call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-07',duration_hours:duration,revision:classView.revision,students:classView.students},faculty);
   assert.equal(saved.ok,true);assert.equal(saved.data.class.duration_hours,duration);classView=saved.data.class;
   assert.equal(JSON.stringify(sourceSheets.GCET.cells),originalOtherCampus);
+  assert.equal(JSON.stringify(sourceSheets.GU.cells),originalSourceCampus,'The read-only source must remain untouched');
   assert.equal(sourceSheets.GU.cells[1][0],'Test Student A');assert.equal(sourceSheets.GU.cells[1][1],'HCLTFP9991001');
 }
 assert.equal(call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-07',duration_hours:4,revision:classView.revision,students:classView.students},faculty).status,400);
 const stale=classView.revision;sourceSheets.GU.cells[1][2]='Absent';const writesBeforeConflict=writes;
 assert.equal(call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-07',duration_hours:2,revision:stale,students:classView.students},faculty).status,409);
 assert.equal(writes,writesBeforeConflict,'A conflict must not write source or registry');
+sandbox.syncRoster_(sandbox.context_());
+assert.equal(sandbox.records_(sandbox.context_(),'attendance').find(r=>r.student_id==='a'&&r.date==='2026-12-07').status,'PRESENT','An import cannot erase faculty attendance');
+assert.equal(sandbox.table_(sandbox.context_(),'class_sessions').data['GU:2026-12-07'].duration_hours,3,'An import cannot erase faculty class duration');
 const previousColumn=JSON.stringify(sourceSheets.GU.cells.map(r=>r.slice(0,3)));
 classView=call('/admin/attendance/load','POST',{campus:'GU',date:'2026-12-12'},faculty).data;
 assert.equal(classView.exists,false);

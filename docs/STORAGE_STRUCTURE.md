@@ -2,7 +2,8 @@
 
 The private registry lives in **HCL Training Portal / 04 Administration**.
 The existing GU/GCET attendance workbook is read only to the portal. Faculty
-updates that original workbook, then uses **Refresh attendance** in the portal.
+enters classes through **Class attendance**. Imported dates can also be refreshed
+from the original workbook; this preserves classes already saved in the portal.
 
 | Registry tab | One record represents | Stable relationship |
 |---|---|---|
@@ -10,7 +11,7 @@ updates that original workbook, then uses **Refresh attendance** in the portal.
 | lessons | A teaching session/lesson in the course sequence | `module_id` |
 | practicals | A published practical assignment | `module_id` |
 | students | A roster student | Unique HCL ID mapped to `student_id` |
-| attendance | A student's attendance on one source date | `student_id`, `session_id` |
+| attendance | A student's attendance on one imported or faculty-entered class date | `student_id`, `session_id` |
 | accounts | Eligibility and temporary access mode | `student_id` |
 | resources | One selected final PDF, PPTX or ZIP | `module_id`, `lesson_id`, Drive `file_id` |
 | progress | A student's resource-view event | `student_id`, `resource_id` |
@@ -27,8 +28,10 @@ updates that original workbook, then uses **Refresh attendance** in the portal.
 | settings | Source and import metadata | Key |
 
 Visible columns support review. The hidden `record_json` column is the service
-record. Edit attendance in its source workbook and work/reviews through the
-portal; changing a display column alone does not change the service record.
+record. Enter class attendance and reviews through the portal; changing a display
+column alone does not change the service record. The original attendance workbook
+is read-only to the portal account. Faculty class records take precedence over
+later source imports and keep their own Drive evidence versions.
 Course lessons are ordered learning units, not invented calendar meeting dates.
 
 Drive organization:
@@ -51,6 +54,7 @@ HCL Training Portal/
     <student_id>/Milestone reviews/<review_id>.json
   04 Administration/
     HCL Portal Private Registry
+    Class attendance/<campus>/<date>/<version>.json
   05 Learning reports/
     <timestamped snapshot>/
       Cohort-summary.csv

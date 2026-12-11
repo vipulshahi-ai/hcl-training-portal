@@ -1,8 +1,8 @@
-/* Faculty-entered class attendance. Only the selected source column is written. */
+/* The original workbook is read-only. Faculty class entries use the private registry. */
 function attendanceSource_() {
   return SpreadsheetApp.openById('1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs');
 }
-function attendanceClass_(b) {
+function attendanceClass_(ctx, b) {
   if (['GU', 'GCET'].indexOf(b.campus) < 0) fail_(400, 'Select GU or GCET.');
   var date = String(b.date || '');
   if (
@@ -11,8 +11,7 @@ function attendanceClass_(b) {
     new Date(date).toISOString().slice(0, 10) !== date
   )
     fail_(400, 'Select a valid class date.');
-  var sheet = attendanceSource_().getSheetByName(b.campus),
-    rows = sheet.getDataRange().getDisplayValues(),
+  var rows = attendanceSource_().getSheetByName(b.campus).getDataRange().getDisplayValues(),
     head = rows[0],
     index = -1,
     duration = null;
@@ -20,16 +19,21 @@ function attendanceClass_(b) {
     fail_(409, 'The source roster headings changed. Review the original workbook.');
   head.slice(2).forEach(function (h, i) {
     if (!h) return;
-    var parsed = attendanceHeader_(h);
-    if (parsed.date === date) {
+    var p = attendanceHeader_(h);
+    if (p.date === date) {
       if (index >= 0) fail_(409, 'Duplicate class dates in the source.');
       index = i + 2;
-      duration = parsed.duration_hours;
+      duration = p.duration_hours;
     }
   });
-  var seen = {},
+  var current = table_(ctx, 'class_sessions').data[b.campus + ':' + date],
+    manual = current && current.origin === 'PORTAL',
+    profiles = records_(ctx, 'students'),
+    ledger = records_(ctx, 'attendance'),
+    seen = {},
     students = [];
-  rows.slice(1).forEach(function (row, i) {
+  if (manual) duration = current.duration_hours;
+  rows.slice(1).forEach(function (row) {
     if (
       !row.some(function (v) {
         return String(v).trim();
@@ -43,82 +47,85 @@ function attendanceClass_(b) {
     if (!name || !/^HCLTFP[0-9]+$/.test(hcl) || seen[hcl])
       fail_(409, 'Review the missing or duplicate source student ID.');
     seen[hcl] = true;
-    var raw = index < 0 ? '' : String(row[index] || '').trim(),
-      states = {
-        present: 'PRESENT',
-        absent: 'ABSENT',
-        '': 'UNMARKED',
-        holiday: 'EXCLUDED',
-        'no class': 'EXCLUDED',
-        drop: 'DROP',
-      };
-    if (!(raw.toLowerCase() in states))
-      fail_(409, 'Review an unrecognized source attendance status.');
+    var profile = profiles.find(function (p) {
+      return p.hcl_id === hcl;
+    });
+    if (!profile) fail_(409, 'Refresh the attendance roster before marking a newly added student.');
+    var saved =
+        manual &&
+        ledger.find(function (r) {
+          return r.student_id === profile.student_id && r.date === date;
+        }),
+      raw = saved ? saved.source_status : index < 0 ? '' : String(row[index] || '').trim();
+    var states = {
+      present: 'PRESENT',
+      absent: 'ABSENT',
+      '': 'UNMARKED',
+      holiday: 'EXCLUDED',
+      'no class': 'EXCLUDED',
+      drop: 'DROP',
+    };
+    if (!(raw.toLowerCase() in states)) fail_(409, 'Review an unrecognized attendance status.');
     students.push({
+      student_id: profile.student_id,
       hcl_id: hcl,
       name: name,
       state: states[raw.toLowerCase()],
       source_status: raw,
-      row: i + 2,
     });
   });
   if (!students.length) fail_(409, 'No source students were found.');
   return {
-    sheet: sheet,
-    rows: rows,
-    column: index < 0 ? null : index + 1,
     date: date,
     campus: b.campus,
+    column: index < 0 ? null : index + 1,
+    exists: index >= 0 || !!manual,
     duration_hours: duration,
     students: students,
-    revision: hash_(JSON.stringify({ head: head, students: students })),
+    revision: hash_(
+      JSON.stringify({
+        head: head,
+        source_cells: rows.map(function (r) {
+          return index < 0 ? '' : r[index];
+        }),
+        manual_revision: manual ? current.updated_at : null,
+        students: students,
+      }),
+    ),
   };
 }
-function attendanceClassPublic_(view) {
+function attendanceClassPublic_(v) {
   return {
-    date: view.date,
-    campus: view.campus,
-    duration_hours: view.duration_hours,
-    exists: view.column !== null,
-    revision: view.revision,
-    students: view.students.map(function (s) {
+    date: v.date,
+    campus: v.campus,
+    duration_hours: v.duration_hours,
+    exists: v.exists,
+    revision: v.revision,
+    students: v.students.map(function (s) {
       return { hcl_id: s.hcl_id, name: s.name, state: s.state, source_status: s.source_status };
     }),
   };
 }
 function attendanceRoute_(ctx, path, method, b) {
-  if (path === '/admin/attendance/classes' && method === 'GET') {
-    var book = attendanceSource_(),
-      classes = [];
-    ['GU', 'GCET'].forEach(function (campus) {
-      var sheet = book.getSheetByName(campus),
-        head = sheet.getDataRange().getDisplayValues()[0];
-      head.slice(2).forEach(function (h) {
-        if (h) {
-          var parsed = attendanceHeader_(h);
-          classes.push({
-            campus: campus,
-            date: parsed.date,
-            duration_hours: parsed.duration_hours,
-          });
-        }
-      });
-    });
+  if (path === '/admin/attendance/classes' && method === 'GET')
     return {
-      classes: classes.sort(function (a, b) {
-        return b.date.localeCompare(a.date);
-      }),
+      classes: records_(ctx, 'class_sessions')
+        .map(function (c) {
+          return { campus: c.campus, date: c.date, duration_hours: c.duration_hours };
+        })
+        .sort(function (a, b) {
+          return b.date.localeCompare(a.date);
+        }),
     };
-  }
   if (path === '/admin/attendance/load' && method === 'POST')
-    return attendanceClassPublic_(attendanceClass_(b));
+    return attendanceClassPublic_(attendanceClass_(ctx, b));
   if (path === '/admin/attendance/save' && method === 'POST') {
     var hours = Number(b.duration_hours);
     if ([1, 2, 3].indexOf(hours) < 0) fail_(400, 'Select a class duration of 1, 2 or 3 hours.');
     syncRoster_(ctx, true);
-    var view = attendanceClass_(b);
+    var view = attendanceClass_(ctx, b);
     if (!b.revision || b.revision !== view.revision)
-      fail_(409, 'The source roster or this class changed. Reload the class before saving.');
+      fail_(409, 'The roster or class changed. Reload the class before saving.');
     var input = b.students;
     if (!Array.isArray(input) || input.length !== view.students.length)
       fail_(400, 'Attendance must include every loaded student.');
@@ -131,7 +138,10 @@ function attendanceRoute_(ctx, path, method, b) {
         DROP: 'Drop',
       };
     input.forEach(function (s) {
-      if (states[s.hcl_id] || !Object.prototype.hasOwnProperty.call(values, s.state))
+      if (
+        Object.prototype.hasOwnProperty.call(states, s.hcl_id) ||
+        !Object.prototype.hasOwnProperty.call(values, s.state)
+      )
         fail_(400, 'Use one valid attendance status per student.');
       states[s.hcl_id] = s.state;
     });
@@ -141,62 +151,63 @@ function attendanceRoute_(ctx, path, method, b) {
       })
     )
       fail_(409, 'The student list changed. Reload the class.');
-    var column = view.column || view.rows[0].length + 1,
-      sheet = view.sheet;
-    if (column > sheet.getMaxColumns())
-      sheet.insertColumnsAfter(sheet.getMaxColumns(), column - sheet.getMaxColumns());
-    var parts = view.date.split('-'),
-      header =
-        parts[2] +
-        '-' +
-        parts[1] +
-        '-' +
-        parts[0] +
-        ' (' +
-        hours +
-        (hours === 1 ? ' Hr.)' : ' Hrs.)');
-    var byRow = {};
-    view.students.forEach(function (s) {
-      byRow[s.row] = s;
-    });
-    var cells = Array.from({ length: view.rows.length }, function (_, i) {
-      var s = byRow[i + 1];
-      return [
-        i === 0
-          ? header
-          : s
-            ? states[s.hcl_id] === s.state
-              ? s.source_status
-              : values[states[s.hcl_id]]
-            : view.column
-              ? view.rows[i][view.column - 1] || ''
-              : '',
-      ];
-    });
-    sheet.getRange(1, column, cells.length, 1).setValues(cells);
-    SpreadsheetApp.flush();
-    var imported;
-    try {
-      imported = syncRoster_(ctx);
-    } catch (e) {
-      fail_(
-        503,
-        'The source class was saved, but the dashboard refresh did not finish. Use Refresh attendance roster before retrying.',
+    var stamp = now_(),
+      id = view.campus + ':' + view.date,
+      folder = folderChild_(
+        folderChild_(
+          folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),
+          view.campus,
+        ),
+        view.date,
       );
-    }
-    var id = view.campus + ':' + view.date;
+    var artifact = jsonFile_(folder, Utilities.getUuid() + '.json', {
+      session_id: id,
+      campus: view.campus,
+      date: view.date,
+      duration_hours: hours,
+      students: input,
+      saved_at: stamp,
+      actor: 'faculty',
+    });
+    var existing = records_(ctx, 'attendance');
+    view.students.forEach(function (s) {
+      var old = existing.find(function (r) {
+          return r.student_id === s.student_id && r.date === view.date;
+        }),
+        key = old ? old.attendance_id : s.student_id + ':' + view.date,
+        raw = states[s.hcl_id] === s.state ? s.source_status : values[states[s.hcl_id]];
+      put_(ctx, 'attendance', key, {
+        attendance_id: key,
+        student_id: s.student_id,
+        session_id: id,
+        date: view.date,
+        status: states[s.hcl_id] === 'DROP' ? 'UNMARKED' : states[s.hcl_id],
+        source_status: raw,
+        duration_hours: hours,
+        origin: 'PORTAL',
+        updated_at: stamp,
+      });
+      if (states[s.hcl_id] === 'DROP') {
+        var p = table_(ctx, 'students').data[s.student_id];
+        p.enrollment_review_required = true;
+        put_(ctx, 'students', s.student_id, p);
+      }
+    });
     put_(ctx, 'class_sessions', id, {
       session_id: id,
       campus: view.campus,
       date: view.date,
       duration_hours: hours,
-      source_column: column,
-      updated_at: now_(),
+      source_column: view.column,
+      origin: 'PORTAL',
+      updated_at: stamp,
+      file_id: artifact.file_id,
+      artifact: artifact,
     });
     return finishWrite_(ctx, 'faculty', 'save_class_attendance', id, {
-      message: 'Class attendance saved and dashboards refreshed.',
-      class: attendanceClassPublic_(attendanceClass_(b)),
-      imported: imported,
+      message:
+        'Class attendance saved in the portal Sheet and Drive. Student dashboards are updated.',
+      class: attendanceClassPublic_(attendanceClass_(ctx, b)),
     });
   }
   fail_(404, 'Attendance action not found.');

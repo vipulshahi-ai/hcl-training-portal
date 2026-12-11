@@ -149,25 +149,30 @@ var JOURNEY_SEED_ = [
   ],
 ];
 function setupJourney_(ctx) {
-  ['milestones', 'journey_entries', 'journey_state', 'journey_reviews', 'reports', 'class_sessions'].forEach(
-    function (name) {
-      if (ctx.book.getSheetByName(name)) return;
-      var sh = ctx.book.insertSheet(name),
-        headers = ['record_id'].concat(PORTAL_SCHEMA_[name], ['record_json']);
-      sh.getRange(1, 1, 1, headers.length)
-        .setValues([headers])
-        .setFontFamily('Open Sans')
-        .setFontWeight('bold')
-        .setBackground('#B0322C')
-        .setFontColor('#FFFFFF');
-      sh.setFrozenRows(1);
-      sh.setFrozenColumns(2);
-      sh.setHiddenGridlines(true);
-      sh.setColumnWidths(2, headers.length - 2, 155);
-      sh.hideColumns(1);
-      sh.hideColumns(headers.length);
-    },
-  );
+  [
+    'milestones',
+    'journey_entries',
+    'journey_state',
+    'journey_reviews',
+    'reports',
+    'class_sessions',
+  ].forEach(function (name) {
+    if (ctx.book.getSheetByName(name)) return;
+    var sh = ctx.book.insertSheet(name),
+      headers = ['record_id'].concat(PORTAL_SCHEMA_[name], ['record_json']);
+    sh.getRange(1, 1, 1, headers.length)
+      .setValues([headers])
+      .setFontFamily('Open Sans')
+      .setFontWeight('bold')
+      .setBackground('#B0322C')
+      .setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+    sh.setFrozenColumns(2);
+    sh.setHiddenGridlines(true);
+    sh.setColumnWidths(2, headers.length - 2, 155);
+    sh.hideColumns(1);
+    sh.hideColumns(headers.length);
+  });
   JOURNEY_MODULES_.forEach(function (m) {
     if (!table_(ctx, 'modules').data[m[0]])
       put_(ctx, 'modules', m[0], {
@@ -609,8 +614,8 @@ function reportsGenerate_(ctx) {
       a.percentage,
       j.completed,
       j.assigned,
-      j.score,
-      j.assessed_maximum,
+      j.assessed_maximum ? j.score : '',
+      j.assessed_maximum || '',
       j.assigned_maximum,
       stamp,
     ]);
@@ -745,9 +750,7 @@ function reportsGenerate_(ctx) {
       '/' +
       j.assigned +
       '. Assessed marks: ' +
-      j.score +
-      '/' +
-      j.assessed_maximum +
+      (j.assessed_maximum ? j.score + '/' + j.assessed_maximum : 'Not assessed') +
       '.</p><small>HCL ID-only access does not verify student identity. These records describe submitted evidence and faculty reviews. Practice marks are excluded from milestone totals. Not assessed is not a zero mark. Planned checkpoints are not assigned work. Attendance is provisional when sessions are unmarked.</small>' +
       items +
       '<h2>Practice history</h2><ul>' +
@@ -804,7 +807,9 @@ function journeyRoute_(ctx, s, path, method, b) {
   facultyOnly_(s);
   if (path === '/admin/learning/config' && method === 'GET')
     return {
-      modules: records_(ctx, 'modules'),
+      modules: records_(ctx, 'modules').sort(function (a, b) {
+        return Number(a.number) - Number(b.number);
+      }),
       milestones: records_(ctx, 'milestones').sort(function (a, b) {
         return a.sequence - b.sequence;
       }),

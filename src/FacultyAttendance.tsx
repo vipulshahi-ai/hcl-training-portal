@@ -79,8 +79,9 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
       <h2>Class attendance</h2>
       <p>
         Select a campus and date, load the class, then choose a duration of 1, 2 or 3 hours. Save
-        updates only that class column in the original attendance workbook and refreshes student
-        dashboards.
+        saves the class in the private portal Sheet and Drive, and updates student dashboards. The
+        original attendance workbook is a read-only roster source. Portal-saved classes are
+        preserved when that source is refreshed.
       </p>
       {error && (
         <p role="alert" className="journey-error">
