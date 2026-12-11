@@ -18,10 +18,14 @@ React/CSS/PDF worker assets over HTTPS from GitHub Pages and uses
    (subject to university admin policy). This makes the application reachable;
    the master spreadsheet and Drive folder sharing stays private. HCL ID-only
    mode has the impersonation limitation documented in STORAGE_STRUCTURE.md.
-5. Put the returned `/exec` URL in `docs/portal-config.json` under `web_app_url`,
+5. Put the returned `/exec?authuser=0` URL in `docs/portal-config.json` under `web_app_url`,
    commit and publish `docs/` with GitHub Pages. Verify a student login, a practice
    submission and an attachment against the actual Sheet rows and Drive files
    before telling students that the portal is ready.
+
+The `authuser=0` parameter avoids Google's incorrect account selection when
+several Google accounts are open. Students still use only their HCL ID;
+the public web app also works with no Google account signed in.
 
 The original source workbook and the private registry have different IDs.
 Never share the registry with students, paste a faculty key into source code or

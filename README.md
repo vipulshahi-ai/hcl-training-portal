@@ -12,6 +12,11 @@ registry and Drive folders. Student rows and credentials are excluded from Git.
 See [storage structure](docs/STORAGE_STRUCTURE.md) and
 [simple Google deployment](docs/SIMPLE_GOOGLE_DEPLOYMENT.md).
 
+Student entry: <https://vipulshahi-ai.github.io/hcl-training-portal/>.
+The Google pilot was verified on 11 December 2026 with 52 roster profiles,
+260 attendance records and 13 final learning resources. See the
+[release verification](docs/RELEASE_VERIFICATION.md) for the tested scope.
+
 ## Run locally
 
 From this directory:
@@ -73,9 +78,11 @@ change. Duplicate IDs or unknown statuses reject the import. Blank means unmarke
 Holiday/No Class are excluded. Drop flags enrollment for review. Reimporting keeps
 the same student IDs, password hashes, submissions and historical records.
 
-The six published resources are two Module 18 guide/pack pairs and the Module 21
-AI development guide/pack. No PPT files were found/published in this workspace.
-Additional assets can be added to `services/gateway/content.py` after verification.
+The Google release publishes 13 selected final resources: Module 18 conceptual
+and hands-on PDFs, both classroom PPTX decks, a PDF deck preview, the C# API
+source, Docker and CI/CD packs, and the Module 21 AI guide and exercise pack.
+The live catalogue is generated into `scripts/google/Content.js`; raw course
+files remain in private Drive folders.
 
 ## Checks
 
