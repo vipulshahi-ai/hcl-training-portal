@@ -105,7 +105,7 @@ allocation is not open; it does not simulate a working group workflow.
 - [Implementation work packages](https://chatgpt.com/space/page_a17e940fab548191bcd63482a2d97a16)
 - [Implementation todo](https://chatgpt.com/space/page_6ac7f8c33c648191b98f74d25627b108)
 
-Application source is prepared for GitHub. Never publish `.private`, `.env`, source
-attendance exports, activation codes or real student test artifacts. GitHub Pages
-hosts only the static frontend; a configured HTTPS gateway is required for real
-login and protected records.
+Application source and static assets are published on GitHub. Never publish
+`.private`, `.env`, attendance exports, activation codes or real student artifacts.
+GitHub Pages serves the entry and browser assets; the Google release uses the
+Apps Script web app for login and private Sheets/Drive access.
