@@ -27,3 +27,27 @@ reviews and practice quizzes. Practice scores are explicitly unofficial.
 Formal exams, browser lockdown/proctor enforcement, project groups and GitHub
 project synchronization remain planned work. HCL ID-only access is temporary
 and does not verify a student's identity.
+
+## Faculty and learning journey release
+
+Apps Script version 5 adds faculty attendance entry with date, campus and
+1/2/3-hour duration; managed course resources; ten planned Module 18–23
+checkpoints totaling 100 marks; evidence/reflection submissions; faculty
+rubric reviews; and private learning report snapshots.
+
+The live faculty key login, student roadmap, resource controls, marks view,
+attendance save and fresh class reload were verified. The attendance check
+retained every student's existing status. Its private Drive JSON checksum
+matched the class receipt in Sheets. The source attendance column was read
+before and after and remained identical.
+
+The original attendance workbook is view-only to the deployment owner.
+Faculty entries therefore save in the portal registry and private Drive;
+source refresh preserves those entries. Automated contracts cover all three
+durations, stale edits, protected imports, student isolation, immutable
+versions, review thresholds, resource-folder scope and reports.
+
+The initial report snapshot completed with 52 student folders, a cohort CSV
+and a milestone-marks CSV. Folder metadata confirmed private access. Reports
+are snapshots of the records available when generated. Milestones start as
+planned; faculty must explicitly open them before students can submit.
