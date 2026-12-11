@@ -13,6 +13,12 @@ def normalize_hcl_id(value):
     return str(value).strip().upper()
 
 
+def attendance_date(header):
+    value = re.sub(r'\s*\(\d+(?:\.\d+)?\s*Hrs?\.?\)\s*$', '', str(header).strip(), flags=re.I)
+    pattern = '%m/%d/%Y' if '/' in value else '%Y-%m-%d' if re.match(r'^\d{4}-', value) else '%d-%m-%Y'
+    return datetime.strptime(value, pattern).date().isoformat()
+
+
 def import_roster(state, source):
     prepared, seen = [], set()
     for tab in source.get('sheets', []):
@@ -26,7 +32,10 @@ def import_roster(state, source):
             if not header:
                 continue
             try:
-                dates.append((column, datetime.strptime(header, '%d-%m-%Y').date().isoformat()))
+                parsed = attendance_date(header)
+                if any(date == parsed for _, date in dates):
+                    raise ValueError('Duplicate attendance date')
+                dates.append((column, parsed))
             except ValueError:
                 raise ValueError(f'Unrecognized attendance date: {header}')
         for row_number, row in enumerate(rows[1:], 2):

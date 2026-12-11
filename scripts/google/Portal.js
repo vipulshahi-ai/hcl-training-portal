@@ -260,6 +260,16 @@ function route_(ctx,path,method,b,token) {
   fail_(404,'This feature is not available in the current release.');
 }
 
+function attendanceHeader_(text) {
+  var raw=String(text||'').trim(),duration=raw.match(/\s*\((\d+(?:\.\d+)?)\s*Hrs?\.?\)\s*$/i);
+  var value=raw.replace(/\s*\(\d+(?:\.\d+)?\s*Hrs?\.?\)\s*$/i,'').trim(),p,date;
+  if((p=value.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/)))date=p[3]+'-'+('0'+p[2]).slice(-2)+'-'+('0'+p[1]).slice(-2);
+  else if((p=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)))date=p[3]+'-'+('0'+p[1]).slice(-2)+'-'+('0'+p[2]).slice(-2);
+  else if(/^\d{4}-\d{2}-\d{2}$/.test(value))date=value;
+  else throw new Error('Unrecognized attendance date: '+raw.slice(0,100));
+  if(isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw new Error('Invalid attendance date: '+raw.slice(0,100));
+  return {date:date,duration_hours:duration?Number(duration[1]):null,source_header:raw};
+}
 function syncRoster_(ctx) {
   var sourceId='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs';
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
@@ -274,11 +284,9 @@ function syncRoster_(ctx) {
     var rows=sheet.getDataRange().getDisplayValues(),head=rows[0];
     if(head[0]!=='Name'||head[1]!=='ID')throw new Error('Attendance headers have changed.');
     var dates=[];head.slice(2).forEach(function(text,i){
-      if(!text)return;var parts=text.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-      if(!parts)throw new Error('Unrecognized attendance date.');
-      var date=parts[3]+'-'+parts[2]+'-'+parts[1];
-      if(isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw new Error('Invalid attendance date.');
-      dates.push({index:i+2,date:date});
+      if(!text)return;var parsed=attendanceHeader_(text);
+      if(dates.some(function(d){return d.date===parsed.date;}))throw new Error('Duplicate attendance date in '+campus+'.');
+      dates.push(Object.assign({index:i+2},parsed));
     });
     rows.slice(1).forEach(function(row,index){
       if(!row.some(function(v){return String(v).trim();}))return;
@@ -288,7 +296,7 @@ function syncRoster_(ctx) {
       var attendance=dates.map(function(d){var raw=String(row[d.index]||'').trim(),states={'present':'PRESENT','absent':'ABSENT','':'UNMARKED','holiday':'EXCLUDED','no class':'EXCLUDED','drop':'UNMARKED'};
         if(!(raw.toLowerCase() in states))throw new Error('Unrecognized attendance status; roster was not imported.');
         if(raw.toLowerCase()==='drop')review=true;
-        return {attendance_id:attendanceIds[id+':'+d.date]||id+':'+d.date,student_id:id,session_id:campus+':'+d.date,date:d.date,status:states[raw.toLowerCase()],source_status:raw,updated_at:stamp};
+        return {attendance_id:attendanceIds[id+':'+d.date]||id+':'+d.date,student_id:id,session_id:campus+':'+d.date,date:d.date,status:states[raw.toLowerCase()],source_status:raw,source_header:d.source_header,duration_hours:d.duration_hours,updated_at:stamp};
       });
       prepared.push({student_id:id,hcl_id:hcl,name:name,campus:campus,training_batch:campus+' .NET Training',updated_at:stamp,enrollment_review_required:review,
         source_ref:{spreadsheet_id:sourceId,sheet_id:sheet.getSheetId(),row:index+2},attendance:attendance});
