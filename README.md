@@ -11,7 +11,7 @@ evidence and reflection submissions, rubric-based reviews and report snapshots.
 See the [student and faculty guide](docs/USER_GUIDE.md) for the complete process.
 
 The public code and browser assets are hosted on GitHub. The GitHub Pages entry
-opens the Apps Script application, whose server writes to the private Google
+serves `/students/` and `/faculty/` workspace pages that embed the Apps Script application, whose server writes to the private Google
 registry and Drive folders. Student rows and credentials are excluded from Git.
 
 See [storage structure](docs/STORAGE_STRUCTURE.md) and

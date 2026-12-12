@@ -1,5 +1,27 @@
 # Google pilot release verification
 
+## GitHub workspaces and Module 18 release — 12 December 2026
+
+Apps Script version 6 uses the existing deployment URL. The student
+`/students/` and faculty `/faculty/` GitHub pages keep the GitHub address while
+embedding the Google application. Student HCL ID login and faculty key login
+were verified live. The Google backend and HTML matched source commit
+`fe0ac26c1853652147082d6e085925993ae6613b` before deployment.
+
+Module 18 now has four open activities: Docker hands-on 7 marks, reflection 3,
+ungraded practice participation 0, and pipeline 10. Eight later checkpoints
+remain planned; the complete reviewed course maximum remains 100. All twelve
+configuration records were read back. No deadlines were invented.
+
+The student view showed all four assigned activities, 20 assigned marks and
+Not assessed. The Docker evidence form and all five practice questions opened.
+No fake work or marks were submitted under a real student profile. Both sessions
+were signed out after verification. See MODULE18_ASSIGNMENTS.md for instructions.
+
+Local checks passed: 18 Python tests, bridge HMAC contracts, Google portal
+contracts, embedding checks and TypeScript. Historical verification below
+describes the earlier baseline and its initial report snapshot.
+
 Verified on 11 December 2026. Student entry:
 <https://vipulshahi-ai.github.io/hcl-training-portal/>.
 
