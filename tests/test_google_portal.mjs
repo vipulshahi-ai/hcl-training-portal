@@ -229,6 +229,8 @@ const interruptedFiles=driveWrites;
 assert.equal(sandbox.portalApi(interrupted).status,409);
 assert.equal(driveWrites,interruptedFiles,'An ambiguous interrupted save cannot create another artifact on retry');
 assert.ok(call('/admin/learning/config','GET',{},faculty).data.save_receipts.some(r=>r.key==='command:'+interrupted.command_id));
+assert.equal(call('/admin/learning/reports','POST',{},faculty).ok,true);
+assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Late submission')&&f.getBlob().getDataAsString().includes('Original saved assessment rubric.')),'Reports preserve late status and the submitted rubric');
 // All internal helper functions must stay private to google.script.run.
 const functions=[...['Portal.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
