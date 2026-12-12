@@ -1,4 +1,5 @@
 let bearer = '';
+const pendingSaves = new Map<string,string>();
 type ScriptReply = { ok: boolean; data?: unknown; status?: number; detail?: string };
 type ScriptRunner = {
   withSuccessHandler(callback: (reply: ScriptReply) => void): ScriptRunner;
@@ -26,18 +27,27 @@ async function scriptBody(body: RequestInit['body']) {
 }
 export const setBearer = (token: string) => {
   bearer = token;
+  if (!token) pendingSaves.clear();
 };
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const runner = window.google?.script?.run;
   if (runner) {
     const body = await scriptBody(options.body);
+    const method=options.method || 'GET';
+    const writes=method==='POST' && !path.startsWith('/auth/') && path!=='/admin/attendance/load';
+    const digest=writes ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(path+'\n'+JSON.stringify(body))))).map(n=>n.toString(16).padStart(2,'0')).join('') : '';
+    const saveKey=writes ? bearer+':'+digest : '';
+    const commandId=writes ? (pendingSaves.get(saveKey) || crypto.randomUUID()) : undefined;
+    if(commandId) pendingSaves.set(saveKey,commandId);
     const reply = await new Promise<ScriptReply>((resolve, reject) => {
-      runner.withSuccessHandler(resolve).withFailureHandler(reject).portalApi({path, method:options.method || 'GET', token:bearer, body});
+      runner.withSuccessHandler(resolve).withFailureHandler(reject).portalApi({path, method, token:bearer, body, ...(commandId ? {command_id:commandId} : {})});
     });
     if (!reply.ok) {
+      if(reply.status && reply.status<500 && reply.status!==409) pendingSaves.delete(saveKey);
       if (reply.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-expired'));
       throw new Error(reply.detail || 'This request could not be completed.');
     }
+    pendingSaves.delete(saveKey);
     const data = reply.data as {__blob?: boolean; content: string; mime: string};
     if (data?.__blob) {
       const decoded = atob(data.content), bytes = new Uint8Array(decoded.length);

@@ -53,7 +53,7 @@ function doGet(event) {
 }
 
 function portalApi(request) {
-  var locked = false, lock = LockService.getScriptLock();
+  var locked = false, lock = LockService.getScriptLock(), ctx;
   try {
     // Editor initialization: the Run dropdown excludes private (_) functions.
     // Only the authenticated Google owner may initialize by running portalApi
@@ -69,10 +69,28 @@ function portalApi(request) {
     var method = request.method || 'GET';
     if (['GET','POST'].indexOf(method) < 0) fail_(405,'Unsupported method.');
     if (method === 'POST') { locked = lock.tryLock(20000); if (!locked) fail_(503,'The workspace is busy. Please retry.'); }
-    var result = route_(context_(), request.path, method, request.body || {}, String(request.token || ''));
+    ctx = context_();
+    var body=request.body||{},token=String(request.token||''), command=request.command_id;
+    if (command && method==='POST' && request.path.indexOf('/auth/')!==0 && request.path!=='/admin/attendance/load') {
+      if(!/^[a-zA-Z0-9-]{16,100}$/.test(command)) fail_(400,'Invalid save identifier.');
+      var session=session_(ctx,token), key='command:'+command, actor=session.role+':'+(session.student_id||'faculty'), fingerprint=hash_(request.path+'\n'+JSON.stringify(body)), prior=table_(ctx,'settings').data[key];
+      if(prior) {
+        if(prior.actor!==actor||prior.fingerprint!==fingerprint) fail_(409,'This save identifier belongs to a different request.');
+        if(prior.state==='COMPLETED') return {ok:true,data:prior.result};
+        if(prior.state==='REJECTED') fail_(prior.status,prior.detail);
+        fail_(409,'The previous save was interrupted. Ask faculty to check its save receipt before submitting again.');
+      }
+      ctx.command={key:key,value:'save-receipt',actor:actor,path:request.path,fingerprint:fingerprint,state:'PENDING',started_at:now_()};
+      put_(ctx,'settings',key,ctx.command);
+    }
+    var result = route_(ctx, request.path, method, body, token);
+    completeCommand_(ctx,result);
     if (method === 'POST') SpreadsheetApp.flush();
     return {ok:true,data:result};
   } catch(e) {
+    if(ctx&&ctx.command&&ctx.command.state!=='COMPLETED') {
+      try {ctx.command.state=e.status&&e.status<500?'REJECTED':'REVIEW_REQUIRED';ctx.command.status=e.status||503;ctx.command.detail=e.status?e.message:'Interrupted save; check evidence before retrying.';put_(ctx,'settings',ctx.command.key,ctx.command);}catch(receiptError){console.error('Save receipt requires review.');}
+    }
     if (!e.status) console.error('Portal request failed: ' + String(e.message).slice(0,300));
     return {ok:false,status:e.status || 503,detail:e.status ? e.message : 'Google storage is temporarily unavailable. Please retry.'};
   } finally {if (locked) lock.releaseLock();}
@@ -114,8 +132,14 @@ function audit_(ctx,actor,operation,entity) {
 function finishWrite_(ctx,actor,operation,entity,result) {
   // The data row is the save receipt. An audit failure must not report a saved
   // submission as failed and encourage an accidental duplicate resubmission.
+  completeCommand_(ctx,result);
   try {audit_(ctx,actor,operation,entity);} catch(e) {console.error('Audit append failed for '+operation);}
   return result;
+}
+function completeCommand_(ctx,result) {
+  if(!ctx.command||ctx.command.state==='COMPLETED') return;
+  var receipt=Object.assign({},ctx.command,{state:'COMPLETED',result:result,completed_at:now_()});
+  put_(ctx,'settings',receipt.key,receipt);ctx.command=receipt;
 }
 function session_(ctx,token) {
   var s=table_(ctx,'sessions').data[hash_(token)], props=PropertiesService.getScriptProperties();
@@ -136,7 +160,7 @@ function newSession_(ctx,role,student) {
 function studentOnly_(s) {if(s.role!=='student') fail_(403,'Use a student account for this action.');}
 function facultyOnly_(s) {if(s.role!=='faculty') fail_(403,'Faculty access is required.');}
 function safeStudent_(s) {return {student_id:s.student_id,hcl_id:s.hcl_id,name:s.name,campus:s.campus,training_batch:s.training_batch};}
-function safeResource_(r) {var out={};['id','module_id','title','kind','format','description','byte_length','session_order'].forEach(function(k){out[k]=r[k];});return out;}
+function safeResource_(r) {var out={};['id','module_id','title','kind','format','description','byte_length','session_order','version'].forEach(function(k){out[k]=r[k];});out.view_revision=hash_(r.file_id+':'+(r.version||''));return out;}
 function attendance_(rows) {
   var eligible=rows.filter(function(r){return r.status!=='EXCLUDED';}), present=eligible.filter(function(r){return r.status==='PRESENT';}).length;
   var absent=eligible.filter(function(r){return r.status==='ABSENT';}).length, unmarked=eligible.length-present-absent;
@@ -151,7 +175,7 @@ function dashboard_(ctx,s) {
   return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own)),
     modules:records_(ctx,'modules').sort(function(a,b){return Number(a.number)-Number(b.number);}),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
-    progress:records_(ctx,'progress').filter(own),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
+    progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
     project:null,upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
     source_updated_at:meta.source_modified_at||null,imported_at:meta.roster_imported_at||null};
 }
@@ -182,21 +206,29 @@ function submit_(ctx,s,b) {
   put_(ctx,'submissions',id,row);
   return finishWrite_(ctx,s.student_id,'submit_practical',id,safeSubmission_(row));
 }
+function quizDefinition_(id) {
+  var quizzes = { 'taskboard-foundations': {id:'taskboard-foundations',version:'1',title:'TaskBoard foundations',questions:PORTAL_CONTENT_.practice} };
+  var quiz = quizzes[id || 'taskboard-foundations'];
+  if (!quiz) fail_(400,'Select an available practice quiz.');
+  return quiz;
+}
 function practiceSubmit_(ctx,s,b) {
   studentOnly_(s);
-  var q=PORTAL_CONTENT_.practice,answers=b.answers;
+  var quiz=quizDefinition_(b.quiz_id),q=quiz.questions,answers=b.answers;
+  if(b.quiz_version && String(b.quiz_version)!==quiz.version) fail_(409,'This quiz changed. Reload it before submitting.');
   if(!answers||Object.keys(answers).length!==q.length||q.some(function(item){return !Number.isInteger(answers[item.id])||answers[item.id]<0||answers[item.id]>=item.options.length;})) fail_(400,'Answer every practice question.');
   var checks=q.map(function(item){return {question_id:item.id,correct:answers[item.id]===item.answer,answer:item.answer,explanation:item.explanation};});
-  var result={score:checks.filter(function(c){return c.correct;}).length,maximum:q.length,official:false,checks:checks,submitted_at:now_(),saved:true};
-  var id=Utilities.getUuid(), folder=folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.assessments),s.student_id),'taskboard-foundations');
+  var result={score:checks.filter(function(c){return c.correct;}).length,maximum:q.length,official:false,checks:checks,submitted_at:now_(),saved:true,quiz_id:quiz.id,quiz_version:quiz.version};
+  var id=Utilities.getUuid(), folder=folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.assessments),s.student_id),quiz.id);
   var artifact=jsonFile_(folder,id+'.json',{attempt_id:id,student_id:s.student_id,answers:answers,result:result,identity_verified:false});
-  put_(ctx,'grades',id,{grade_id:id,student_id:s.student_id,title:'TaskBoard foundations',kind:'PRACTICE',score:result.score,maximum:result.maximum,
+  put_(ctx,'grades',id,{grade_id:id,student_id:s.student_id,title:quiz.title,quiz_id:quiz.id,quiz_version:quiz.version,kind:'PRACTICE',score:result.score,maximum:result.maximum,
     status:'PRACTICE_ONLY',submitted_at:result.submitted_at,artifact:artifact,file_id:artifact.file_id,identity_verified:false});
   return finishWrite_(ctx,s.student_id,'practice_submission',id,result);
 }
 function route_(ctx,path,method,b,token) {
   var props=PropertiesService.getScriptProperties(), idOnly=props.getProperty('HCL_ID_ONLY')==='true';
   if(path==='/health'&&method==='GET')return {status:'ok',storage_mode:'google-sheets-drive',demo_available:false,local_faculty_access:true,
+    release:typeof PORTAL_RELEASE_ === 'undefined'?'development':PORTAL_RELEASE_,
     faculty_google_client_id:'',hcl_id_only:idOnly,strict_exams_enabled:false};
   if(path==='/auth/hcl/id-login'&&method==='POST') {
     if(!idOnly) fail_(404,'HCL ID-only access is unavailable.');
@@ -226,7 +258,8 @@ function route_(ctx,path,method,b,token) {
   if((match=path.match(/^\/me\/resources\/([a-z0-9-]+)\/viewed$/))&&method==='POST') {
     studentOnly_(s);var r=table_(ctx,'resources').data[match[1]];
     if(!r||!r.published)fail_(404,'Resource not found.');
-    var id=s.student_id+':'+r.id;put_(ctx,'progress',id,{student_id:s.student_id,resource_id:r.id,state:'VIEWED',viewed_at:now_()});
+    if(b.view_revision && b.view_revision!==safeResource_(r).view_revision) fail_(409,'This resource changed. Reload the library before recording its view.');
+    var id=s.student_id+':'+r.id;put_(ctx,'progress',id,{student_id:s.student_id,resource_id:r.id,state:'VIEWED',viewed_at:now_(),resource_version:r.version||'',file_id:r.file_id});
     return finishWrite_(ctx,s.student_id,'view_resource',r.id,{state:'VIEWED'});
   }
   if(path==='/me/practicals'&&method==='POST')return submit_(ctx,s,b);
@@ -235,7 +268,7 @@ function route_(ctx,path,method,b,token) {
     if(!row||(s.role!=='faculty'&&row.student_id!==s.student_id)||!row.attachment)fail_(404,'Attachment not found.');
     return blob_(DriveApp.getFileById(row.attachment.file_id));
   }
-  if(path==='/practice'&&method==='GET')return {title:'TaskBoard foundations',graded:false,questions:PORTAL_CONTENT_.practice.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,options:q.options};})};
+  if((path==='/practice'||/^\/practice\/[a-z0-9-]+$/.test(path))&&method==='GET') {var quiz=quizDefinition_(path==='/practice'?'taskboard-foundations':path.split('/')[2]);return {id:quiz.id,version:quiz.version,title:quiz.title,graded:false,questions:quiz.questions.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,options:q.options};})};}
   if(path==='/practice/submit'&&method==='POST')return practiceSubmit_(ctx,s,b);
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;

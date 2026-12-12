@@ -22,6 +22,7 @@ GitHub hosts these workspace pages and keeps their address in the browser. A Goo
 6. Complete coding work on your own laptop. Keep the code/commit reference and test output or screenshots as evidence.
 7. Expand **Submit evidence and reflection**. Explain what you built/verified, what you learned, a challenge, and your next improvement. Add a GitHub repository/commit link and an optional file of up to 2 MiB. Choose **Save submission** and wait for confirmation.
 8. Status becomes **Awaiting review**. Read the faculty marks and feedback. If improvements are requested, submit a new version; it needs a new review.
+   New entries preserve their assessment instructions/rubric. Submissions after a specified due date ends in India time are accepted and labelled **Late**. Activities without a due date remain open.
 9. **Completed** means faculty accepted the latest version and its score met the checkpoint threshold. Unassessed work is not presented as a zero mark.
 10. **Practice & tests** contains the existing self-check quiz. Its unofficial marks are separate from milestone totals. **My submissions** contains the original standalone practicals.
 11. Sign out after use. Sessions last 30 minutes and remain in browser memory. Prepare long notes offline; refreshing requires a new sign-in.
@@ -40,6 +41,7 @@ GitHub hosts these workspace pages and keeps their address in the browser. A Goo
 1. Open **Learning & reports → Milestones & assignments**.
 2. Review the twelve checkpoints. Module 18 Docker hands-on (7 marks), reflection (3), practice quiz (ungraded) and pipeline (10) are assigned. The remaining modules remain planned. No deadlines have been invented. Select **Edit**, adjust the instructions, rubric and mark scale, check **Open for submissions**, then **Save checkpoint** when ready. See [Module 18 instructions](MODULE18_ASSIGNMENTS.md).
 3. Use **Add a checkpoint** for an assignment, assessment, project task or reflection. Assessment checkpoints support written answers/local code evidence and faculty marking. This release does not include a custom auto-marked quiz builder or proctored browser lockdown.
+   For QUIZ checkpoints, explicitly select an available practice quiz. Results match that quiz and version. Switching back to a graded type restores the previous positive mark scale. Late work is always allowed and labelled; a due date is not a hard cutoff.
 4. Once submissions exist, the module, assessment type and mark scale are locked. Create a new checkpoint for a different assessment. Closing submissions retains existing work and reviews.
 5. Use capstone checkpoints for proposal, implementation, demo and reflection, with GitHub issues/commits/PRs as evidence. Automated group allocation and GitHub project synchronization remain planned.
 
@@ -70,6 +72,7 @@ Recommended routine: short diagnostic/self-check → hands-on task → individua
 2. Upload a final PDF, PPTX or ZIP into the appropriate module folder. Keep Drive sharing private. Current recovered/published materials cover Modules 18 and 21; folders for 19, 20, 22 and 23 are ready for additional materials.
 3. Register the Drive file link/ID with its module, title, description, kind, session order and version. Check **Published to students** and save.
 4. Select **Edit** to update a resource or uncheck publication to withdraw it. Only files inside the course materials tree can be registered. Refreshing the roster does not overwrite these edits.
+   Resource cards show the current version and whether that version was viewed. Earlier/unversioned activity does not claim the replacement file was viewed.
 
 ## Reports and Drive directory
 
@@ -101,5 +104,7 @@ HCL Training Portal/
 3. Snapshots do not update automatically. Generate a fresh snapshot after later assessments.
 4. Share a reviewed snapshot or selected student folder with intended named recipients through Drive. Generation does not change permissions. Keep the master registry, keys, session logs and administration folders private.
 5. Reports state the limitations of HCL ID-only identity, provisional attendance and unofficial practice. They record evidence and faculty reviews; the portal does not rank students or make employment decisions.
+
+If a save response is lost, retry the same unchanged form in the same signed-in page. The updated Google frontend reuses its save identifier. Completed saves return the earlier receipt. If an interrupted save requires review, stop and ask the maintainer to check the receipt/evidence. Faculty can see these notices under **Reports & storage → Saves requiring review**. Refreshing/signing out clears the browser's retry identifiers, so check existing records before repeating a save after re-login.
 
 The registry separates milestone definitions, starts, submissions, reviews and report receipts. Original evidence and all review versions remain in private operational folders even when a snapshot includes only the latest milestone evidence.

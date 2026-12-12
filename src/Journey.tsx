@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, post } from './api';
+import { changeAssessmentType } from './assessmentForm';
 import type { Resource, Student } from './types';
 import './journey.css';
 
@@ -16,6 +17,8 @@ type Milestone = {
   rubric: string;
   published: boolean;
   due_date: string;
+  quiz_id?: string;
+  quiz_version?: string;
 };
 type Entry = {
   entry_id: string;
@@ -26,6 +29,8 @@ type Entry = {
   next_step: string;
   repository_url: string;
   attachment_name: string | null;
+  late?: boolean;
+  assessment_snapshot?: Milestone;
 };
 type Review = {
   review_id: string;
@@ -65,6 +70,8 @@ type Config = {
   reports_url: string;
   materials_url: string;
   source_url: string;
+  save_receipts?: { key: string; state: string; path: string; started_at: string }[];
+  quizzes: { id: string; version: string; title: string }[];
 };
 type Cohort = {
   students: { student: Student; journey: Journey }[];
@@ -123,6 +130,7 @@ function Evidence({ item }: { item: Item }) {
         <div className="journey-evidence">
           <p>
             <strong>Latest submission:</strong> {date(e.submitted_at)} · {item.attempts} version(s)
+            {e.late && <strong> · Late</strong>}
           </p>
           <p>{e.explanation}</p>
           <dl>
@@ -133,6 +141,14 @@ function Evidence({ item }: { item: Item }) {
             <dt>Next step</dt>
             <dd>{e.next_step}</dd>
           </dl>
+          {e.assessment_snapshot && (
+            <details>
+              <summary>Instructions and rubric when submitted</summary>
+              <p>{e.assessment_snapshot.instructions}</p>
+              <p>Rubric: {e.assessment_snapshot.rubric}</p>
+              <p>Maximum {e.assessment_snapshot.maximum} · Completion threshold {e.assessment_snapshot.pass_score}</p>
+            </details>
+          )}
           {e.repository_url && external(e.repository_url, 'Open repository / commit')}{' '}
           {e.attachment_name && (
             <button
@@ -183,7 +199,7 @@ function Summary({ data }: { data: Journey }) {
     </div>
   );
 }
-export function StudentJourney({ onPractice }: { onPractice: () => void }) {
+export function StudentJourney({ onPractice }: { onPractice: (quizId: string) => void }) {
   const [data, setData] = useState<Journey | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
@@ -260,7 +276,7 @@ export function StudentJourney({ onPractice }: { onPractice: () => void }) {
                       ? `Recorded practice result: ${item.practice.score}/${item.practice.maximum}. This score is unofficial.`
                       : 'Complete the five-question self-check. Your saved attempt will update this activity automatically.'}
                   </p>
-                  <button className="button primary" onClick={onPractice}>
+                  <button className="button primary" onClick={() => onPractice(item.milestone.quiz_id || 'taskboard-foundations')}>
                     {item.practice ? 'Practise again' : 'Open practice quiz'}
                   </button>
                 </>
@@ -499,15 +515,7 @@ export function FacultyJourney() {
                   <select
                     name="kind"
                     defaultValue={editMilestone?.kind || 'ASSIGNMENT'}
-                    onChange={(event) => {
-                      if (event.currentTarget.value === 'QUIZ') {
-                        const form = event.currentTarget.form;
-                        for (const field of ['maximum', 'pass_score']) {
-                          const input = form?.elements.namedItem(field) as HTMLInputElement | null;
-                          if (input) input.value = '0';
-                        }
-                      }
-                    }}
+                    onChange={(event) => changeAssessmentType(event.currentTarget.form!, event.currentTarget.value)}
                   >
                     {['ASSIGNMENT', 'ASSESSMENT', 'PROJECT', 'REFLECTION', 'QUIZ'].map((t) => (
                       <option key={t}>{t}</option>
@@ -536,6 +544,7 @@ export function FacultyJourney() {
                       step="0.5"
                       required
                       defaultValue={editMilestone?.maximum ?? 10}
+                      readOnly={editMilestone?.kind === 'QUIZ'}
                     />
                   </label>
                   <label>
@@ -548,6 +557,7 @@ export function FacultyJourney() {
                       step="0.5"
                       required
                       defaultValue={editMilestone?.pass_score ?? 6}
+                      readOnly={editMilestone?.kind === 'QUIZ'}
                     />
                   </label>
                 </div>
@@ -576,6 +586,15 @@ export function FacultyJourney() {
                 <label>
                   Due date (optional)
                   <input name="due_date" type="date" defaultValue={editMilestone?.due_date} />
+                </label>
+                <p className="journey-note">Late submissions are allowed. Work saved after the due date ends in India time is labelled Late.</p>
+                <label>
+                  Practice quiz (used for QUIZ checkpoints only)
+                  <select name="quiz_id" defaultValue={editMilestone?.quiz_id || 'taskboard-foundations'}>
+                    {(config.quizzes || [{ id: 'taskboard-foundations', version: '1', title: 'TaskBoard foundations' }]).map(q => (
+                      <option key={q.id} value={q.id}>{q.title} · version {q.version}</option>
+                    ))}
+                  </select>
                 </label>
                 <label className="journey-checkbox">
                   <input
@@ -882,6 +901,13 @@ export function FacultyJourney() {
               >
                 {busy ? 'Generating reports…' : 'Generate report snapshot'}
               </button>
+              {!!config.save_receipts?.length && (
+                <div role="alert" className="journey-error">
+                  <h3>Saves requiring review</h3>
+                  <p>Check the saved records and Drive evidence before repeating an interrupted operation. Ask the portal maintainer to reconcile the receipt.</p>
+                  {config.save_receipts.map(r => <p key={r.key}>{r.state} · {r.path} · {date(r.started_at)} · Receipt {r.key.replace('command:', '')}</p>)}
+                </div>
+              )}
               <div className="journey-list">
                 {[...config.reports]
                   .sort((a, b) => b.generated_at.localeCompare(a.generated_at))

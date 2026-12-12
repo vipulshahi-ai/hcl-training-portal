@@ -516,6 +516,7 @@ function App() {
 
 function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
   const [page, setPage] = useState<Page>('overview'),
+    [practiceId, setPracticeId] = useState('taskboard-foundations'),
     [data, setData] = useState<Dashboard | null>(null),
     [error, setError] = useState('');
   const [mobile, setMobile] = useState(false),
@@ -558,7 +559,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
         setToast('Your resource is ready.');
       }
       if (!data?.demo) {
-        await post(`/me/resources/${r.id}/viewed`, {});
+        await post(`/me/resources/${r.id}/viewed`, r.view_revision ? {view_revision:r.view_revision} : {});
         await load();
       }
     } catch (e) {
@@ -607,7 +608,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
             <MessageSquare size={20} />
           </div>
           <strong>A question is a good start.</strong>
-          <p>Need an activation code or help with your work? Talk to your instructor.</p>
+          <p>Need help signing in or submitting your work? Talk to your instructor.</p>
         </div>
         <div className="sidebar-profile">
           <span className="avatar">{initials(data?.student.name || '…')}</span>
@@ -727,7 +728,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
               </div>
               {page === 'overview' && <Overview data={data} go={go} openResource={resource} />}
               {page === 'overview' && <button className="button outline" onClick={() => go('journey')}>View my learning milestones</button>}
-              {page === 'journey' && <StudentJourney onPractice={()=>go('practice')} />}
+              {page === 'journey' && <StudentJourney onPractice={(id)=>{setPracticeId(id);go('practice');}} />}
               {page === 'learning' && (
                 <Library
                   data={data}
@@ -740,7 +741,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
               {page === 'submissions' && (
                 <SubmissionsPage data={data} reload={load} notify={setToast} />
               )}
-              {page === 'practice' && <PracticePage data={data} reload={load} />}
+              {page === 'practice' && <PracticePage key={practiceId} quizId={practiceId} data={data} reload={load} />}
               {page === 'projects' && (
                 <section className="panel">
                   <div className="panel-heading">
@@ -1106,6 +1107,10 @@ function Library({
                   </div>
                   <h3>{r.title}</h3>
                   <p>{r.description}</p>
+                  {r.version && <small>Version {r.version}</small>}
+                  {data.progress.some(p => p.resource_id === r.id) && (
+                    <small>{data.progress.find(p => p.resource_id === r.id)?.current_version ? 'Viewed current version' : 'Earlier view recorded · open this version to update'}</small>
+                  )}
                   <div className="resource-bottom">
                     <span>
                       {r.format} <i />
@@ -1368,8 +1373,10 @@ function SubmissionsPage({
   );
 }
 
-function PracticePage({ data, reload }: { data: Dashboard; reload: () => Promise<void> }) {
+function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () => Promise<void>; quizId: string }) {
   const [questions, setQuestions] = useState<Question[] | null>(null),
+    [quizVersion, setQuizVersion] = useState('1'),
+    [quizTitle, setQuizTitle] = useState('TaskBoard foundations'),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<PracticeResult | null>(null),
     [error, setError] = useState(''),
@@ -1378,8 +1385,10 @@ function PracticePage({ data, reload }: { data: Dashboard; reload: () => Promise
     setBusy(true);
     setError('');
     try {
-      const r = await api<{ questions: Question[] }>('/practice');
+      const r = await api<{ questions: Question[]; version?: string; title: string }>(quizId === 'taskboard-foundations' ? '/practice' : `/practice/${quizId}`);
       setQuestions(r.questions);
+      setQuizVersion(r.version || '1');
+      setQuizTitle(r.title);
       setAnswers({});
       setResult(null);
     } catch (e) {
@@ -1393,7 +1402,7 @@ function PracticePage({ data, reload }: { data: Dashboard; reload: () => Promise
     setBusy(true);
     setError('');
     try {
-      setResult(await post('/practice/submit', { answers }));
+      setResult(await post('/practice/submit', { answers, quiz_id: quizId, quiz_version: quizVersion }));
       await reload();
     } catch (e) {
       setError((e as Error).message);
@@ -1410,7 +1419,7 @@ function PracticePage({ data, reload }: { data: Dashboard; reload: () => Promise
         </span>
         <div>
           <Pill tone="teal">Ungraded practice</Pill>
-          <h2>TaskBoard foundations</h2>
+          <h2>{quizTitle}</h2>
           <p>
             Five quick questions on Docker, C# logic and behavior checks. Learn from the explanation
             after every answer.

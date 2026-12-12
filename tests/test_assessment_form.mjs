@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+const exports={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/assessmentForm.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports});
+const fields={maximum:{value:'7'},pass_score:{value:'4.5'}};
+const form={elements:{namedItem:k=>fields[k]},dataset:{}};
+exports.changeAssessmentType(form,'QUIZ');
+assert.equal(fields.maximum.value,'0');assert.equal(fields.maximum.readOnly,true);
+exports.changeAssessmentType(form,'QUIZ');
+exports.changeAssessmentType(form,'ASSIGNMENT');
+assert.equal(fields.maximum.value,'7');assert.equal(fields.pass_score.value,'4.5');
+assert.equal(fields.maximum.readOnly,false);
+fields.maximum.value='0';form.dataset={};
+exports.changeAssessmentType(form,'REFLECTION');
+assert.equal(fields.maximum.value,'10');assert.equal(fields.pass_score.value,'6');
+console.log('Assessment type transitions preserve valid graded scales through practice mode.');

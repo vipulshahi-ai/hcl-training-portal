@@ -21,4 +21,5 @@ jobs:
       - run: node tests/test_bridge.mjs
       - run: node tests/test_google_portal.mjs
       - run: node tests/test_embed.mjs
+      - run: node tests/test_assessment_form.mjs
       - run: npm run build

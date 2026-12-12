@@ -7,6 +7,8 @@ export type Resource = {
   format: string;
   description: string;
   byte_length: number;
+  version?: string;
+  view_revision?: string;
 };
 export type Practical = { id: string; module_id: string; title: string; description: string };
 export type Submission = {
@@ -65,7 +67,7 @@ export type Dashboard = {
     submitted_at: string;
     status: string;
   }[];
-  progress: { resource_id: string; state: string }[];
+  progress: { resource_id: string; state: string; resource_version?: string; current_version?: boolean }[];
   learning: { completed: number; required: number };
   project: null;
   upcoming_tests: unknown[];
