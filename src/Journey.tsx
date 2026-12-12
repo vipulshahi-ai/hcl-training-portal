@@ -41,6 +41,7 @@ type Item = {
   latest: Entry | null;
   review: Review | null;
   attempts: number;
+  practice?: { score: number; maximum: number; submitted_at: string } | null;
 };
 type Journey = {
   items: Item[];
@@ -182,7 +183,7 @@ function Summary({ data }: { data: Journey }) {
     </div>
   );
 }
-export function StudentJourney() {
+export function StudentJourney({ onPractice }: { onPractice: () => void }) {
   const [data, setData] = useState<Journey | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
@@ -243,12 +244,29 @@ export function StudentJourney() {
               <p>
                 <strong>Rubric:</strong> {item.milestone.rubric}
               </p>
-              <p>
-                Maximum {item.milestone.maximum} · Completion threshold {item.milestone.pass_score}
-                {item.milestone.due_date ? ` · Due ${date(item.milestone.due_date)}` : ''}
-              </p>
+              {item.milestone.kind === 'QUIZ' ? (
+                <p>Practice activity · no marks towards the reviewed milestone total.</p>
+              ) : (
+                <p>
+                  Maximum {item.milestone.maximum} · Completion threshold{' '}
+                  {item.milestone.pass_score}
+                  {item.milestone.due_date ? ` · Due ${date(item.milestone.due_date)}` : ''}
+                </p>
+              )}
+              {item.milestone.kind === 'QUIZ' && (
+                <>
+                  <p>
+                    {item.practice
+                      ? `Recorded practice result: ${item.practice.score}/${item.practice.maximum}. This score is unofficial.`
+                      : 'Complete the five-question self-check. Your saved attempt will update this activity automatically.'}
+                  </p>
+                  <button className="button primary" onClick={onPractice}>
+                    {item.practice ? 'Practise again' : 'Open practice quiz'}
+                  </button>
+                </>
+              )}
               <Evidence item={item} />
-              {item.state === 'NOT_STARTED' && (
+              {item.state === 'NOT_STARTED' && item.milestone.kind !== 'QUIZ' && (
                 <button
                   className="button outline"
                   disabled={busy}
@@ -267,7 +285,7 @@ export function StudentJourney() {
                   Start milestone
                 </button>
               )}
-              {item.milestone.published && (
+              {item.milestone.published && item.milestone.kind !== 'QUIZ' && (
                 <details>
                   <summary>
                     {item.latest ? 'Submit an improved version' : 'Submit evidence and reflection'}
@@ -478,8 +496,20 @@ export function FacultyJourney() {
                 </label>
                 <label>
                   Type
-                  <select name="kind" defaultValue={editMilestone?.kind || 'ASSIGNMENT'}>
-                    {['ASSIGNMENT', 'ASSESSMENT', 'PROJECT', 'REFLECTION'].map((t) => (
+                  <select
+                    name="kind"
+                    defaultValue={editMilestone?.kind || 'ASSIGNMENT'}
+                    onChange={(event) => {
+                      if (event.currentTarget.value === 'QUIZ') {
+                        const form = event.currentTarget.form;
+                        for (const field of ['maximum', 'pass_score']) {
+                          const input = form?.elements.namedItem(field) as HTMLInputElement | null;
+                          if (input) input.value = '0';
+                        }
+                      }
+                    }}
+                  >
+                    {['ASSIGNMENT', 'ASSESSMENT', 'PROJECT', 'REFLECTION', 'QUIZ'].map((t) => (
                       <option key={t}>{t}</option>
                     ))}
                   </select>
@@ -501,11 +531,11 @@ export function FacultyJourney() {
                     <input
                       name="maximum"
                       type="number"
-                      min="1"
+                      min="0"
                       max="1000"
                       step="0.5"
                       required
-                      defaultValue={editMilestone?.maximum || 10}
+                      defaultValue={editMilestone?.maximum ?? 10}
                     />
                   </label>
                   <label>

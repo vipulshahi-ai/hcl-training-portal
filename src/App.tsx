@@ -727,7 +727,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
               </div>
               {page === 'overview' && <Overview data={data} go={go} openResource={resource} />}
               {page === 'overview' && <button className="button outline" onClick={() => go('journey')}>View my learning milestones</button>}
-              {page === 'journey' && <StudentJourney />}
+              {page === 'journey' && <StudentJourney onPractice={()=>go('practice')} />}
               {page === 'learning' && (
                 <Library
                   data={data}
@@ -1660,7 +1660,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
             <div className="panel-heading">
               <div>
                 <h2>Student profiles</h2>
-                <p>Students currently use HCL ID-only access. Update attendance in the <a href="https://docs.google.com/spreadsheets/d/1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs/edit" target="_blank" rel="noreferrer">source attendance workbook</a>, then refresh the roster here.</p>
+                <p>Use Class attendance to record dates, durations and marks. Refresh imports from the <a href="https://docs.google.com/spreadsheets/d/1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs/edit" target="_blank" rel="noreferrer">read-only roster source</a> while preserving portal-saved classes.</p>
               </div>
               {storage === 'google-sheets-drive' && (
                 <button

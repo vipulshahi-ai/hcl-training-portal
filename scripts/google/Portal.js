@@ -48,6 +48,7 @@ function doGet(event) {
   var view=event&&event.parameter&&event.parameter.view==='faculty'?'faculty':'login';
   var html=HtmlService.createHtmlOutputFromFile('Portal').getContent().replace('<head>','<head><meta name="portal-start-mode" content="'+view+'">');
   return HtmlService.createHtmlOutput(html).setTitle('HCL Training | Galgotias University')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 

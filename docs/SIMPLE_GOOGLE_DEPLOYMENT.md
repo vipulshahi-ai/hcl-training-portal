@@ -1,7 +1,7 @@
 # Simple Google release
 
 The code and compiled browser assets are in this GitHub repository. GitHub Pages
-serves `docs/`. Its entry button opens the Apps Script web app. The app loads its
+serves `docs/`, including `/students/` and `/faculty/` workspace pages that embed the Apps Script web app. The app loads its
 React/CSS/PDF worker assets over HTTPS from GitHub Pages and uses
 `google.script.run` for its private backend. No Cloud Run account is required.
 
@@ -38,6 +38,12 @@ The checked-in Google resource catalogue refers only to selected final files.
 help stage updates; raw guides are kept in Drive and outside Git.
 
 Tests: `python -m pytest tests -q`, `node tests/test_bridge.mjs`,
-`node tests/test_google_portal.mjs`, and `npm run build:google`.
+`node tests/test_google_portal.mjs`, `node tests/test_embed.mjs`, and `npm run build:google`.
+
+The Google HTML output permits framing. Before mounting sign-in controls, the
+frontend validates the exact GitHub/Google ancestor origins. The GitHub wrapper
+also refuses to run inside another frame. Keep `src/parentGuard.ts` and
+`docs/workspace.js` in sync if changing the GitHub account/domain. Test both
+workspace URLs after updating the existing Apps Script deployment to a new version.
 Node contract tests use Google-service fakes. They do not prove live Google
 authorization or persistence; those require the deployment verification above.

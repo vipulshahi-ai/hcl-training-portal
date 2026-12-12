@@ -220,7 +220,27 @@ function journeyData_(ctx, id) {
   var started = records_(ctx, 'journey_state').filter(function (e) {
     return e.student_id === id;
   });
+  var practice = records_(ctx, 'grades')
+    .filter(function (g) {
+      return g.student_id === id && g.kind === 'PRACTICE' && g.title === 'TaskBoard foundations';
+    })
+    .sort(function (a, b) {
+      return b.submitted_at.localeCompare(a.submitted_at);
+    });
   var items = milestones.map(function (m) {
+    if (m.kind === 'QUIZ') {
+      var attempt = practice[0] || null;
+      return {
+        milestone: m,
+        state: m.published ? (attempt ? 'COMPLETED' : 'NOT_STARTED') : 'PLANNED',
+        latest: null,
+        review: null,
+        attempts: practice.length,
+        practice: attempt
+          ? { score: attempt.score, maximum: attempt.maximum, submitted_at: attempt.submitted_at }
+          : null,
+      };
+    }
     var attempts = entries
       .filter(function (e) {
         return e.milestone_id === m.id;
@@ -309,7 +329,8 @@ function saveMilestone_(ctx, b) {
     sequence = Number(b.sequence);
   if (
     !Number.isFinite(maximum) ||
-    maximum <= 0 ||
+    maximum < 0 ||
+    (b.kind !== 'QUIZ' && maximum === 0) ||
     maximum > 1000 ||
     !Number.isFinite(pass) ||
     pass < 0 ||
@@ -319,8 +340,10 @@ function saveMilestone_(ctx, b) {
     sequence > 1000
   )
     fail_(400, 'Check the marks, pass score and sequence.');
-  if (['ASSIGNMENT', 'ASSESSMENT', 'PROJECT', 'REFLECTION'].indexOf(b.kind) < 0)
+  if (['ASSIGNMENT', 'ASSESSMENT', 'PROJECT', 'REFLECTION', 'QUIZ'].indexOf(b.kind) < 0)
     fail_(400, 'Select an assessment type.');
+  if (b.kind === 'QUIZ' && (maximum !== 0 || pass !== 0))
+    fail_(400, 'The practice quiz is ungraded. Set maximum and completion threshold to zero.');
   var due = String(b.due_date || '');
   if (
     due &&
@@ -366,6 +389,8 @@ function submitJourney_(ctx, s, b) {
   studentOnly_(s);
   var m = table_(ctx, 'milestones').data[b.milestone_id];
   if (!m || !m.published) fail_(400, 'This milestone is not open for submission.');
+  if (m.kind === 'QUIZ')
+    fail_(400, 'Complete this activity using Practice & tests. Its result is saved automatically.');
   var id = Utilities.getUuid(),
     row = {
       entry_id: id,

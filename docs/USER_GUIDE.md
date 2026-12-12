@@ -1,8 +1,10 @@
 # Student and faculty guide
 
-Student entry: <https://vipulshahi-ai.github.io/hcl-training-portal/>
+Student entry: <https://vipulshahi-ai.github.io/hcl-training-portal/students/>
 
-Faculty entry: <https://vipulshahi-ai.github.io/hcl-training-portal/?view=faculty>
+Faculty entry: <https://vipulshahi-ai.github.io/hcl-training-portal/faculty/>
+
+GitHub hosts these workspace pages and keeps their address in the browser. A Google Apps Script frame supplies the authenticated application and private storage connection.
 
 ## Faculty sign-in
 
@@ -36,7 +38,7 @@ Faculty entry: <https://vipulshahi-ai.github.io/hcl-training-portal/?view=facult
 ## Faculty: milestones, assignments and projects
 
 1. Open **Learning & reports → Milestones & assignments**.
-2. Review the ten suggested checkpoints below. They start as planned work with no invented deadlines. Select **Edit**, adjust the instructions, rubric and mark scale, check **Open for submissions**, then **Save checkpoint** when ready.
+2. Review the twelve checkpoints. Module 18 Docker hands-on (7 marks), reflection (3), practice quiz (ungraded) and pipeline (10) are assigned. The remaining modules remain planned. No deadlines have been invented. Select **Edit**, adjust the instructions, rubric and mark scale, check **Open for submissions**, then **Save checkpoint** when ready. See [Module 18 instructions](MODULE18_ASSIGNMENTS.md).
 3. Use **Add a checkpoint** for an assignment, assessment, project task or reflection. Assessment checkpoints support written answers/local code evidence and faculty marking. This release does not include a custom auto-marked quiz builder or proctored browser lockdown.
 4. Once submissions exist, the module, assessment type and mark scale are locked. Create a new checkpoint for a different assessment. Closing submissions retains existing work and reviews.
 5. Use capstone checkpoints for proposal, implementation, demo and reflection, with GitHub issues/commits/PRs as evidence. Automated group allocation and GitHub project synchronization remain planned.
@@ -50,7 +52,7 @@ Faculty entry: <https://vipulshahi-ai.github.io/hcl-training-portal/?view=facult
 | 22 Agile & Project Readiness | Stories, acceptance criteria, peer review and retrospective | 10 |
 | 23 Full-Stack Capstone | Proposal 5; implementation 20; demo 10; reflection 5 | 40 |
 
-All ten together total 100 marks. Suggested completion thresholds are 60% per checkpoint, editable before submissions. These are teaching assessments, not a certification or hiring decision. Practice quiz scores are separate.
+Reviewed checkpoints together total 100 marks. Docker hands-on requires 4.5/7 and its separate reflection 2/3; other seeded thresholds are 60%, editable before submissions. The practice participation checkpoint has zero marks and completes after a saved TaskBoard foundations quiz attempt. These are teaching assessments, not a certification or hiring decision. Practice quiz scores are separate. A QUIZ checkpoint reuses this existing self-check; it is not a custom question builder.
 
 Recommended routine: short diagnostic/self-check → hands-on task → individual explanation and test evidence → rubric review → improvement → reflection.
 

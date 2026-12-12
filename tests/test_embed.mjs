@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+const exports = {};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/parentGuard.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports});
+const allowed=exports.trustedPortalAncestors;
+const google='https://script.google.com',content='https://n-example-script.googleusercontent.com',github='https://vipulshahi-ai.github.io';
+assert.equal(allowed([content,google]),true);
+assert.equal(allowed([content,google,github]),true);
+assert.equal(allowed([content,google,github,'https://untrusted.example']),false);
+assert.equal(allowed([content,google,content,google]),false);
+assert.equal(allowed(['https://untrusted.example',google,github]),false);
+assert.equal(allowed(['https://vipulshahi-ai.github.io.untrusted.example']),false);
+assert.equal(allowed([]),false);
+console.log('Portal embedding checks passed: trusted GitHub/Google containers and hostile nested frames.');

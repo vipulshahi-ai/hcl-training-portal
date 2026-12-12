@@ -149,6 +149,14 @@ assert.equal(sheets.get('reports').cells.length,2);assert.equal(files.has(snapsh
 assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Evidence and reflection')));
 assert.ok(sandbox.csv_([['=HYPERLINK("bad")']]).includes("'=HYPERLINK"),'CSV values cannot inject formulas');
 assert.equal(sandbox.htmlEscape_('<script>'),'&lt;script&gt;');
+const quiz={module_id:'m18',sequence:3,title:'Module 18 practice quiz',kind:'QUIZ',maximum:0,pass_score:0,instructions:'Complete the five-question TaskBoard foundations self-check using Practice & tests.',rubric:'Practice only. A saved attempt completes this activity without adding assessed marks.',published:true};
+const savedQuiz=call('/admin/learning/milestones','POST',quiz,faculty);assert.equal(savedQuiz.ok,true);
+let quizJourney=call('/me/journey','GET',{},journeyToken).data;
+assert.equal(quizJourney.items.find(i=>i.milestone.id===savedQuiz.data.id).state,'COMPLETED');
+assert.equal(quizJourney.assessed_maximum,10,'Practice activity cannot inflate assessed marks');
+assert.equal(call('/me/journey','GET',{},bToken).data.items.find(i=>i.milestone.id===savedQuiz.data.id).state,'NOT_STARTED');
+assert.equal(call('/me/journey/submit','POST',{...body,milestone_id:savedQuiz.data.id},journeyToken).status,400);
+assert.equal(call('/admin/learning/milestones','POST',{...quiz,maximum:5},faculty).status,400);
 // Faculty classes persist privately, protect imports and never write the source workbook.
 assert.equal(call('/admin/attendance/classes','GET',{},journeyToken).status,403);
 let classView=call('/admin/attendance/load','POST',{campus:'GU',date:'2026-12-07'},faculty).data;
