@@ -197,7 +197,7 @@ def test_viewing_is_not_completing_and_download_is_protected(workspace):
     c, _, _, _ = workspace
     assert c.get('/v1/resources/m21-ai-guide/download').status_code == 401
     a, _ = activate(workspace)
-    assert c.post('/v1/me/resources/m21-ai-guide/viewed',headers=a,json={}).status_code == 200
+    assert c.post('/v1/me/resources/m18-docker-guide/viewed',headers=a,json={}).status_code == 200
     assert c.get('/v1/me/dashboard',headers=a).json()['learning']['completed'] == 0
     assert c.get('/v1/resources/no-such-resource/download',headers=a).status_code == 404
     assert c.get('/.private/state.json').status_code == 404

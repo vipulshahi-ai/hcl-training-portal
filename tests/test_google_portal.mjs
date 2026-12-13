@@ -145,7 +145,7 @@ const resourceBody={module_id:'m19',drive_file:privatePdf.getId(),title:'Test cl
 assert.equal(call('/admin/learning/resources','POST',resourceBody,faculty).ok,true);
 const foreignFile=folder('outside-course').createFile(makeBlob('private unrelated','application/pdf','foreign.pdf'));
 assert.equal(call('/admin/learning/resources','POST',{...resourceBody,drive_file:foreignFile.getId()},faculty).status,400,'Only files in the course folder may be published');
-const originalResource=sandbox.records_(sandbox.context_(),'resources').find(r=>r.id==='m21-ai-guide');
+const originalResource=sandbox.records_(sandbox.context_(),'resources').find(r=>r.id==='m18-docker-guide');
 originalResource.published=false;sandbox.put_(sandbox.context_(),'resources',originalResource.id,originalResource);
 sandbox.seedResources_(sandbox.context_());assert.equal(sandbox.table_(sandbox.context_(),'resources').data[originalResource.id].published,false,'Initialization preserves faculty publication settings');
 const snapshot=call('/admin/learning/reports','POST',{},faculty);

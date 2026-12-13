@@ -19,7 +19,9 @@ See [storage structure](docs/STORAGE_STRUCTURE.md) and
 
 Student entry: <https://vipulshahi-ai.github.io/hcl-training-portal/>.
 The Google pilot was verified on 11 December 2026 with 52 roster profiles,
-260 attendance records and 13 final learning resources. See the
+260 attendance records and an initial 13-resource catalogue. The current student
+library publishes only the ten finalized Docker files approved on 13 December 2026,
+organized into PPTs, Hands-on, PDF Guides and Books (currently empty). See the
 [release verification](docs/RELEASE_VERIFICATION.md) for the tested scope.
 
 ## Run locally
@@ -84,9 +86,11 @@ change. Duplicate IDs or unknown statuses reject the import. Blank means unmarke
 Holiday/No Class are excluded. Drop flags enrollment for review. Reimporting keeps
 the same student IDs, password hashes, submissions and historical records.
 
-The Google release publishes 13 selected final resources: Module 18 conceptual
-and hands-on PDFs, both classroom PPTX decks, a PDF deck preview, the C# API
-source, Docker and CI/CD packs, and the Module 21 AI guide and exercise pack.
+The Google release publishes ten final Docker files: two conceptual PDF guides,
+two editable classroom decks, both slide PDFs and Hands-on Parts 1–4. Part 5,
+source ZIPs, old drafts and other-module resources are unpublished. Student
+filenames have no version suffixes and the library labels each file Final.
+See [current resource register](docs/DOCKER_RESOURCES.md).
 The live catalogue is generated into `scripts/google/Content.js`; raw course
 files remain in private Drive folders.
 

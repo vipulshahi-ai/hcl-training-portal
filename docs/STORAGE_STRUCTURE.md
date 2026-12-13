@@ -39,8 +39,11 @@ Drive organization:
 ```text
 HCL Training Portal/
   01 Learning resources/
-    Module 18 — DevOps/              final PDFs, PPTX and source ZIPs
-    Module 21 — AI development/      guide and hands-on ZIP
+    Module 18 — DevOps/
+      PPTs/                         two PPTX decks and two slide PDFs
+      Hands-on/                     finalized Parts 1–4 PDFs
+      PDF Guides/                   two conceptual PDF guides
+      Books/                        empty, reserved for finalized books
   02 Student submissions/
     <student_id>/<practical_id>/<submission_id>/
       submission.json               explanation, repository and file references
@@ -53,6 +56,7 @@ HCL Training Portal/
     <student_id>/taskboard-foundations/<attempt_id>.json
     <student_id>/Milestone reviews/<review_id>.json
   04 Administration/
+    Archived learning resources/2026-12-13/   superseded and unlisted files
     HCL Portal Private Registry
     Class attendance/<campus>/<date>/<version>.json
   05 Learning reports/

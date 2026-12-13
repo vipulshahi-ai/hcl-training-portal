@@ -22,4 +22,5 @@ jobs:
       - run: node tests/test_google_portal.mjs
       - run: node tests/test_embed.mjs
       - run: node tests/test_assessment_form.mjs
+      - run: node tests/test_resource_library.mjs
       - run: npm run build

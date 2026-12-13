@@ -160,7 +160,7 @@ function newSession_(ctx,role,student) {
 function studentOnly_(s) {if(s.role!=='student') fail_(403,'Use a student account for this action.');}
 function facultyOnly_(s) {if(s.role!=='faculty') fail_(403,'Faculty access is required.');}
 function safeStudent_(s) {return {student_id:s.student_id,hcl_id:s.hcl_id,name:s.name,campus:s.campus,training_batch:s.training_batch};}
-function safeResource_(r) {var out={};['id','module_id','title','kind','format','description','byte_length','session_order','version'].forEach(function(k){out[k]=r[k];});out.view_revision=hash_(r.file_id+':'+(r.version||''));return out;}
+function safeResource_(r) {var out={};['id','module_id','title','kind','format','description','byte_length','session_order','version','category','release_label','download_name'].forEach(function(k){out[k]=r[k];});out.view_revision=hash_(r.file_id+':'+(r.version||''));return out;}
 function attendance_(rows) {
   var eligible=rows.filter(function(r){return r.status!=='EXCLUDED';}), present=eligible.filter(function(r){return r.status==='PRESENT';}).length;
   var absent=eligible.filter(function(r){return r.status==='ABSENT';}).length, unmarked=eligible.length-present-absent;

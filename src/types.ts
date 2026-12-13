@@ -9,6 +9,9 @@ export type Resource = {
   byte_length: number;
   version?: string;
   view_revision?: string;
+  category?: string;
+  release_label?: string;
+  download_name?: string;
 };
 export type Practical = { id: string; module_id: string; title: string; description: string };
 export type Submission = {

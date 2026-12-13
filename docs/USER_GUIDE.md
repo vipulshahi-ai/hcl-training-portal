@@ -17,6 +17,7 @@ GitHub hosts these workspace pages and keeps their address in the browser. A Goo
 1. Open the student entry, choose **Student workspace**, and sign in with your own HCL ID from the attendance roster. No password is required during the pilot.
 2. Check **My dashboard** and **My attendance**. Ask the instructor to correct an attendance discrepancy.
 3. Use **Learning library** to open/download published guides, presentations and hands-on packs. Opening a guide records a view, not mastery.
+   Current folders are **PPTs**, **Hands-on**, **PDF Guides** and **Books**. Only the ten approved Docker files are published; Books is empty and Part 5 remains unpublished. Student filenames use clean names with a Final label.
 4. Open **My learning journey** to see the Module 18–23 roadmap. **Planned** work cannot be submitted until the instructor opens it.
 5. Read an assigned checkpoint's instructions, rubric, maximum marks, completion threshold and optional due date. Choose **Start milestone** to record **In progress**.
 6. Complete coding work on your own laptop. Keep the code/commit reference and test output or screenshots as evidence.

@@ -29,6 +29,7 @@ import {
 import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
 import { FacultyAttendance } from './FacultyAttendance';
+import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
 import type {
   Attendance,
   Auth,
@@ -553,7 +554,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
       else {
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${r.title}.${r.format.toLowerCase()}`;
+        a.download = r.download_name || `${r.title}.${r.format.toLowerCase()}`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 15000);
         setToast('Your resource is ready.');
@@ -917,7 +918,7 @@ function Overview({
         <Metric
           title="Learning resources"
           value={d.resources.length}
-          detail={`${d.modules.length} modules · guides & hands-on packs`}
+          detail={`${new Set(d.resources.map(r=>r.module_id)).size} published module(s) · final materials`}
           icon={<BookOpen size={20} />}
           tone="blue"
         />
@@ -945,7 +946,7 @@ function Overview({
                 View library
               </button>
             </div>
-            {d.modules.map((m) => (
+            {d.modules.filter(m=>d.resources.some(r=>r.module_id===m.id)).map((m) => (
               <article className="module-row" key={m.id}>
                 <span className={`module-icon ${m.color}`}>
                   <Code2 size={25} />
@@ -959,10 +960,10 @@ function Overview({
                       <FileText size={13} />
                       {d.resources.filter((r) => r.module_id === m.id).length} resources
                     </span>
-                    <span>
+                    {d.resources.some(r=>r.module_id===m.id&&resourceFolder(r)==='Hands-on') && <span>
                       <ClipboardCheck size={13} />
                       Hands-on included
-                    </span>
+                    </span>}
                   </div>
                 </div>
                 <button
@@ -1060,16 +1061,16 @@ function Library({
   const [filter, setFilter] = useState('All resources');
   const resources = data.resources.filter(
     (r) =>
-      (filter === 'All resources' || r.kind === filter) &&
+      (filter === 'All resources' || resourceFolder(r) === filter) &&
       `${r.title} ${r.description}`.toLowerCase().includes(search.toLowerCase()),
   );
   return (
     <>
       <div className="library-toolbar">
         <div className="filter-tabs">
-          {['All resources', 'Guide', 'Hands-on', 'Presentation'].map((f) => (
+          {['All resources', ...RESOURCE_FOLDERS].map((f) => (
             <button key={f} onClick={() => setFilter(f)} className={filter === f ? 'selected' : ''}>
-              {f}
+              {f !== 'All resources' && <FolderOpen size={14} aria-hidden="true" />} {f} ({f==='All resources'?data.resources.length:data.resources.filter(r=>resourceFolder(r)===f).length})
             </button>
           ))}
         </div>
@@ -1103,11 +1104,11 @@ function Library({
                     <div className={`resource-icon ${r.format === 'ZIP' ? 'violet' : 'teal'}`}>
                       {r.format === 'ZIP' ? <Code2 size={25} /> : <FileText size={25} />}
                     </div>
-                    <Pill>{r.kind}</Pill>
+                    <Pill>{resourceFolder(r)}</Pill>
                   </div>
                   <h3>{r.title}</h3>
                   <p>{r.description}</p>
-                  {r.version && <small>Version {r.version}</small>}
+                  {(r.release_label || r.version) && <small>{r.release_label || `Version ${r.version}`}</small>}
                   {data.progress.some(p => p.resource_id === r.id) && (
                     <small>{data.progress.find(p => p.resource_id === r.id)?.current_version ? 'Viewed current version' : 'Earlier view recorded · open this version to update'}</small>
                   )}
@@ -1129,8 +1130,8 @@ function Library({
       })}
       {!resources.length && (
         <section className="panel">
-          <Empty icon={<Search size={30} />} title="No matching resources">
-            Try a different topic or clear your search.
+          <Empty icon={<FolderOpen size={30} />} title={filter==='Books'&&!search?'No books published yet':'No matching resources'}>
+            {filter==='Books'&&!search?'This directory is ready for finalized books when they are added.':'Try a different directory or clear your search.'}
           </Empty>
         </section>
       )}

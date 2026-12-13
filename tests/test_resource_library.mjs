@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+const exports={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/resourceLibrary.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{exports});
+const source={};vm.runInNewContext(fs.readFileSync('scripts/google/Content.js','utf8'),source);
+const rows=source.PORTAL_CONTENT_.resources;
+assert.equal(rows.length,10);
+assert.equal(rows.every(r=>r.module_id==='m18'&&r.published&&r.release_label==='Final'),true);
+assert.equal(rows.some(r=>r.id.includes('hands-5')||r.format==='ZIP'),false);
+assert.equal(rows.some(r=>/_v\d/i.test(r.download_name)||/\bv\d/i.test(r.title)),false);
+assert.equal(rows.some(r=>'local_path' in r||'source_name' in r||'drive_before' in r),false,'Publication source contains only the public seed metadata');
+const counts=Object.fromEntries(exports.RESOURCE_FOLDERS.map(f=>[f,rows.filter(r=>exports.resourceFolder(r)===f).length]));
+assert.deepEqual(counts,{'PPTs':4,'Hands-on':4,'PDF Guides':2,'Books':0});
+assert.equal(exports.resourceFolder({kind:'Book'}),'Books');
+assert.equal(exports.resourceFolder({kind:'Presentation'}),'PPTs');
+console.log('Final Docker library: ten files, correct folders, clean names, no drafts or other modules.');
