@@ -10,6 +10,7 @@ assert.equal(rows.length,10);
 assert.equal(rows.every(r=>r.module_id==='m18'&&r.published&&r.release_label==='Final'),true);
 assert.equal(rows.some(r=>r.id.includes('hands-5')||r.format==='ZIP'),false);
 assert.equal(rows.some(r=>/_v\d/i.test(r.download_name)||/\bv\d/i.test(r.title)),false);
+assert.equal(rows.some(r=>r.title.includes('\uFFFD')),false,'Resource titles must not contain encoding replacement characters');
 assert.equal(rows.some(r=>'local_path' in r||'source_name' in r||'drive_before' in r),false,'Publication source contains only the public seed metadata');
 const counts=Object.fromEntries(exports.RESOURCE_FOLDERS.map(f=>[f,rows.filter(r=>exports.resourceFolder(r)===f).length]));
 assert.deepEqual(counts,{'PPTs':4,'Hands-on':4,'PDF Guides':2,'Books':0});
