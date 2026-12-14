@@ -46,66 +46,12 @@ var JOURNEY_MODULES_ = [
   ],
 ];
 // Versioned fresh-course defaults. Populated registries are never overwritten.
-var JOURNEY_SEED_VERSION_ = '2026-12-12.2';
-var JOURNEY_SEED_ = [
-  {
-    "id": "m18-docker",
-    "module_id": "m18",
-    "sequence": 1,
-    "title": "Docker hands-on: build, run and verify",
-    "kind": "ASSIGNMENT",
-    "maximum": 7,
-    "pass_score": 4.5,
-    "instructions": "Use Module 18 Hands-on Part 1 (Web foundations & Docker setup), Part 2 (First Docker container) and Part 3 (Custom images & C# API), with the supplied API source/exercise pack. Run the application on your own laptop. Submit a repository/commit link or source ZIP, Dockerfile/Compose configuration, build/run commands, port mappings, successful HTTP response and one failure you diagnosed. Explain what you built and verified; never submit passwords, tokens or secrets. Use the separate Docker reflection checkpoint for your fuller reflection.",
-    "rubric": "Working build and behavior 4; reproducible commands and supporting evidence 3.",
-    "published": true,
-    "due_date": ""
-  },
-  {
-    "id": "m18-reflection",
-    "module_id": "m18",
-    "sequence": 2,
-    "title": "Docker learning reflection",
-    "kind": "REFLECTION",
-    "maximum": 3,
-    "pass_score": 2,
-    "published": true,
-    "due_date": "",
-    "instructions": "Explain images versus containers and host versus container ports using your own Docker run. Describe one challenge, how you diagnosed it, the fix, what changed in your understanding, and one specific improvement you will make next. Cite your own command output, commit or screenshot. Complete the evidence, learning, challenge and next-improvement fields in this checkpoint.",
-    "rubric": "Conceptual explanation 1; evidence-backed debugging reflection 1; specific next improvement 1."
-  },
-  {
-    "id": "m18-practice-quiz",
-    "module_id": "m18",
-    "sequence": 3,
-    "title": "Module 18 practice quiz",
-    "kind": "QUIZ",
-    "maximum": 0,
-    "pass_score": 0,
-    "published": true,
-    "due_date": "",
-    "instructions": "Choose Open practice quiz, or Practice & tests > Start practising. Answer all five TaskBoard foundations questions and submit. Your attempt and practice score are saved automatically and update this participation checkpoint. Retry to learn from the explanations. This activity adds no marks to the reviewed course total and does not certify mastery.",
-    "rubric": "Practice participation only: a saved quiz attempt completes this activity. No contribution to reviewed course marks.",
-    "quiz_id": "taskboard-foundations",
-    "quiz_version": "1"
-  },
-  {
-    "id": "m18-pipeline",
-    "module_id": "m18",
-    "sequence": 4,
-    "title": "Build, test and release pipeline",
-    "kind": "ASSESSMENT",
-    "maximum": 10,
-    "pass_score": 6,
-    "instructions": "Create a GitHub Actions pipeline for the supplied .NET/Angular application. Show a successful build/test run and an intentional failure. Explain scan and deploy stages, and Kubernetes pods, services and deployments at concept level.",
-    "rubric": "Build/test evidence 4; failure diagnosis 3; pipeline and Kubernetes explanation 3.",
-    "published": true,
-    "due_date": ""
-  },
+var JOURNEY_SEED_VERSION_ = '2026-12-14.1';
+var JOURNEY_SEED_ = PORTAL_CONTENT_.module18_milestones.concat([
   {
     "id": "m19-cloud",
     "module_id": "m19",
-    "sequence": 5,
+    "sequence": 8,
     "title": "Explain a cloud deployment choice",
     "kind": "ASSIGNMENT",
     "maximum": 10,
@@ -118,7 +64,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m20-security",
     "module_id": "m20",
-    "sequence": 6,
+    "sequence": 9,
     "title": "Find, fix and verify security issues",
     "kind": "ASSESSMENT",
     "maximum": 10,
@@ -131,7 +77,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m21-ai",
     "module_id": "m21",
-    "sequence": 7,
+    "sequence": 10,
     "title": "Use AI and verify the result",
     "kind": "ASSIGNMENT",
     "maximum": 10,
@@ -144,7 +90,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m22-agile",
     "module_id": "m22",
-    "sequence": 8,
+    "sequence": 11,
     "title": "Plan and review a small sprint",
     "kind": "ASSIGNMENT",
     "maximum": 10,
@@ -157,7 +103,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-proposal",
     "module_id": "m23",
-    "sequence": 9,
+    "sequence": 12,
     "title": "Capstone proposal and individual contribution plan",
     "kind": "PROJECT",
     "maximum": 5,
@@ -170,7 +116,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-build",
     "module_id": "m23",
-    "sequence": 10,
+    "sequence": 13,
     "title": "Capstone implementation and verification",
     "kind": "PROJECT",
     "maximum": 20,
@@ -183,7 +129,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-demo",
     "module_id": "m23",
-    "sequence": 11,
+    "sequence": 14,
     "title": "Capstone demonstration and code walkthrough",
     "kind": "ASSESSMENT",
     "maximum": 10,
@@ -196,7 +142,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-reflection",
     "module_id": "m23",
-    "sequence": 12,
+    "sequence": 15,
     "title": "Learning journey reflection",
     "kind": "REFLECTION",
     "maximum": 5,
@@ -206,7 +152,7 @@ var JOURNEY_SEED_ = [
     "published": false,
     "due_date": ""
   }
-];
+]);
 function setupJourney_(ctx) {
   [
     'milestones',
@@ -287,15 +233,19 @@ function journeyData_(ctx, id) {
           if (g.quiz_id) return g.quiz_id === quizId && String(g.quiz_version) === quizVersion;
           return quizId === 'taskboard-foundations' && quizVersion === '1' && g.title === 'TaskBoard foundations';
         }),
-        attempt = matched[0] || null;
+        attempt = matched[0] || null,
+        best = matched.slice().sort(function(a,b){return b.score/b.maximum-a.score/a.maximum;})[0] || null,
+        requiredPercent = Number(m.practice_pass_percent || 0),
+        complete = best && best.maximum > 0 && best.score*100 >= best.maximum*requiredPercent;
       return {
         milestone: m,
-        state: m.published ? (attempt ? 'COMPLETED' : 'NOT_STARTED') : 'PLANNED',
+        state: m.published ? (complete ? 'COMPLETED' : attempt ? 'IN_PROGRESS' : 'NOT_STARTED') : 'PLANNED',
         latest: null,
         review: null,
         attempts: matched.length,
         practice: attempt
-          ? { score: attempt.score, maximum: attempt.maximum, submitted_at: attempt.submitted_at }
+          ? { score: attempt.score, maximum: attempt.maximum, submitted_at: attempt.submitted_at,
+              best_score:best.score,best_maximum:best.maximum,pass_percent:requiredPercent,passed:!!complete }
           : null,
       };
     }
@@ -403,6 +353,8 @@ function saveMilestone_(ctx, b) {
   if (b.kind === 'QUIZ' && (maximum !== 0 || pass !== 0))
     fail_(400, 'The practice quiz is ungraded. Set maximum and completion threshold to zero.');
   var quiz = b.kind === 'QUIZ' ? quizDefinition_(b.quiz_id || (old && old.id === 'm18-practice-quiz' ? 'taskboard-foundations' : '')) : null;
+  var practicePass = quiz ? Number(b.practice_pass_percent === undefined ? (old && old.practice_pass_percent !== undefined ? old.practice_pass_percent : quiz.pass_percent || 0) : b.practice_pass_percent) : 0;
+  if(!Number.isFinite(practicePass)||practicePass<0||practicePass>100) fail_(400,'Practice completion percentage must be from 0 to 100.');
   if (b.kind === 'QUIZ' && !b.quiz_id && (!old || old.id !== 'm18-practice-quiz')) fail_(400, 'Select the practice quiz for this checkpoint.');
   var due = String(b.due_date || '');
   if (
@@ -428,7 +380,7 @@ function saveMilestone_(ctx, b) {
       'This milestone has submissions. Keep its module, type and mark scale; create a new milestone for a different assessment.',
     );
   var id = old ? old.id : 'milestone-' + Utilities.getUuid(),
-    row = {
+    row = Object.assign({}, old || {}, {
       id: id,
       module_id: b.module_id,
       title: boundedText_(b.title, 3, 160, 'Title'),
@@ -442,13 +394,29 @@ function saveMilestone_(ctx, b) {
       due_date: due,
       quiz_id: quiz ? quiz.id : null,
       quiz_version: quiz ? quiz.version : null,
+      practice_pass_percent: practicePass,
       updated_at: now_(),
-    };
+    });
   put_(ctx, 'milestones', id, row);
   return finishWrite_(ctx, 'faculty', 'save_milestone', id, row);
 }
 function lateSubmission_(due, stamp) {
   return !!due && Date.parse(stamp) > Date.parse(due + 'T23:59:59.999+05:30');
+}
+function checkJourneyEvidence_(m,b,hasArtifact,stamp) {
+  var rules=m.submission_requirements;
+  if(!rules) return null;
+  var selected=b.evidence_checks;
+  if(typeof selected==='string') {try {selected=JSON.parse(selected);} catch(e){fail_(400,'Check the evidence checklist.');}}
+  if(!Array.isArray(selected)||selected.some(function(v){return typeof v!=='string';})) fail_(400,'Complete the evidence checklist.');
+  var checklist=rules.checklist||[];
+  if(selected.length!==checklist.length||checklist.some(function(c){return selected.indexOf(c.id)<0;})||new Set(selected).size!==selected.length) fail_(400,'Confirm every evidence checklist item.');
+  if(rules.require_artifact&&!hasArtifact) fail_(400,'Include your GitHub repository/commit link or an evidence file.');
+  var commands=rules.require_command_log?boundedText_(b.command_log,30,6000,'Commands and observed output'):'';
+  return {policy:'SUBMISSION_COMPLETENESS',version:'1',checked_at:stamp,passed:true,
+    confirmed_items:checklist.map(function(c){return {id:c.id,label:c.label};}),artifact_present:hasArtifact,
+    command_log:commands,faculty_review_required:true,
+    message:'Required fields and evidence confirmations are present. Technical correctness and marks require faculty review.'};
 }
 function submitJourney_(ctx, s, b) {
   studentOnly_(s);
@@ -487,6 +455,7 @@ function submitJourney_(ctx, s, b) {
       fail_(400, 'Unreadable attachment.');
     }
     if (bytes.length > 2 * 1024 * 1024) fail_(413, 'Attachments must be 2 MiB or smaller.');
+    if(!bytes.length) fail_(400,'The evidence file is empty.');
     name =
       String(b.file.name)
         .replace(/\\/g, '/')
@@ -495,6 +464,8 @@ function submitJourney_(ctx, s, b) {
         .replace(/[\x00-\x1f]/g, '')
         .slice(0, 160) || 'attachment';
   }
+  row.auto_check=checkJourneyEvidence_(m,b,!!row.repository_url||!!bytes,stamp);
+  if(row.auto_check) row.command_log=row.auto_check.command_log;
   var folder = folderChild_(
     folderChild_(
       folderChild_(
@@ -770,6 +741,8 @@ function reportsGenerate_(ctx) {
             (i.latest
               ? '<h3>Evidence and reflection</h3><p>' +
                 htmlEscape_(i.latest.explanation) +
+                (i.latest.auto_check ? '</p><p><b>Automatic completeness check:</b> '+htmlEscape_(i.latest.auto_check.message) : '') +
+                (i.latest.command_log ? '</p><p><b>Commands and observed output:</b> '+htmlEscape_(i.latest.command_log) : '') +
                 '</p><p><b>Learned:</b> ' +
                 htmlEscape_(i.latest.learned) +
                 '</p><p><b>Challenge:</b> ' +
@@ -784,6 +757,7 @@ function reportsGenerate_(ctx) {
                     '">Repository evidence</a></p>'
                   : '')
               : '') +
+            (i.practice ? '<p><b>Practice:</b> latest '+i.practice.score+'/'+i.practice.maximum+'; best '+i.practice.best_score+'/'+i.practice.best_maximum+'; completion target '+i.practice.pass_percent+'%. Practice is excluded from faculty-reviewed marks.</p>' : '') +
             (i.review
               ? '<p><b>Faculty feedback:</b> ' + htmlEscape_(i.review.feedback) + '</p>'
               : '') +
@@ -911,7 +885,7 @@ function journeyRoute_(ctx, s, path, method, b) {
       modules: records_(ctx, 'modules').sort(function (a, b) {
         return Number(a.number) - Number(b.number);
       }),
-      quizzes: [quizDefinition_('taskboard-foundations')].map(function(q){return {id:q.id,version:q.version,title:q.title};}),
+      quizzes: quizDefinitions_().map(function(q){return {id:q.id,version:q.version,title:q.title,pass_percent:q.pass_percent||0};}),
       save_receipts: records_(ctx,'settings').filter(function(r){return r.value==='save-receipt'&&(r.state==='PENDING'||r.state==='REVIEW_REQUIRED');}).slice(-30).map(function(r){return {key:r.key,state:r.state,path:r.path,started_at:r.started_at};}),
       milestones: records_(ctx, 'milestones').sort(function (a, b) {
         return a.sequence - b.sequence;

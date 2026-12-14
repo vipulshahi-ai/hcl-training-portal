@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.6.0";
+var PORTAL_RELEASE_ = "0.7.0";
 var PORTAL_CONTENT_ = {
   "modules": [
     {
@@ -265,6 +265,503 @@ var PORTAL_CONTENT_ = {
       "file_id": "1_r6t93Ij7Ev1b8WfQJnrTDFFrciK35qX",
       "lesson_id": "m18-images-api"
     }
+  ],
+  "module18_milestones": [
+    {
+      "id": "m18-part1",
+      "module_id": "m18",
+      "sequence": 1,
+      "title": "Part 1 - Web foundations and Docker setup",
+      "kind": "ASSIGNMENT",
+      "maximum": 1,
+      "pass_score": 0.6,
+      "published": true,
+      "due_date": "",
+      "instructions": "Use Hands-on Part 1 and Classroom Part 1A. Create your own index.html. Compare direct file access with an HTTP server, inspect one browser request, explain the host port, and verify Docker Client, Server and Linux-container readiness. Submit your own HTML/source or a GitHub commit, commands/observations and an HTTP result. Work locally; do not stop unrelated services or change campus/network settings. Explain any blocked setup step honestly and ask faculty for support.",
+      "rubric": "Web/HTTP comparison with own evidence 0.4; Docker readiness and interpretation 0.4; reproducible notes 0.2. Faculty awards marks; automatic checks verify submission completeness only.",
+      "resource_ids": [
+        "m18-hands-1",
+        "m18-classroom-1a",
+        "m18-classroom-1a-pdf",
+        "m18-docker-guide"
+      ],
+      "submission_requirements": {
+        "require_artifact": true,
+        "require_command_log": true,
+        "checklist": [
+          {
+            "id": "web-http",
+            "label": "My evidence compares file access and HTTP and identifies the host port."
+          },
+          {
+            "id": "docker-ready",
+            "label": "I included Docker readiness output or clearly documented a setup blocker."
+          },
+          {
+            "id": "own-work",
+            "label": "The submitted source, output and explanation are my own work."
+          }
+        ]
+      }
+    },
+    {
+      "id": "m18-part2",
+      "module_id": "m18",
+      "sequence": 2,
+      "title": "Part 2 - First Docker container",
+      "kind": "ASSIGNMENT",
+      "maximum": 1,
+      "pass_score": 0.6,
+      "published": true,
+      "due_date": "",
+      "instructions": "Use Hands-on Part 2 and Classroom Part 1B. Pull nginx:alpine, serve your own Part 1 HTML through a read-only bind mount, publish the guide's loopback host port to container port 80, and inspect the HTTP response, logs, ports and mounts. Demonstrate stop/start and container removal; explain which image and host files remain. Include your exact commands and output, a screenshot/output file or repository commit, and one diagnosed issue. Remove only your named lab container.",
+      "rubric": "Correct local container/HTTP/mount evidence 0.5; lifecycle and persistence explanation 0.3; reproducible commands 0.2. Faculty-reviewed marks.",
+      "resource_ids": [
+        "m18-hands-2",
+        "m18-classroom-1b",
+        "m18-classroom-1b-pdf"
+      ],
+      "submission_requirements": {
+        "require_artifact": true,
+        "require_command_log": true,
+        "checklist": [
+          {
+            "id": "http-mount",
+            "label": "I included HTTP, port mapping and bind-mount evidence from my own container."
+          },
+          {
+            "id": "lifecycle",
+            "label": "I recorded lifecycle commands and explained what remains after removing the lab container."
+          },
+          {
+            "id": "own-work",
+            "label": "My commands and observations identify my own local lab."
+          }
+        ]
+      }
+    },
+    {
+      "id": "m18-part3",
+      "module_id": "m18",
+      "sequence": 3,
+      "title": "Part 3 - Custom images and C# API",
+      "kind": "ASSIGNMENT",
+      "maximum": 2,
+      "pass_score": 1.2,
+      "published": true,
+      "due_date": "",
+      "instructions": "Follow the final Hands-on Part 3. Run two independent containers from one image; build your own HTML image; change the source and demonstrate why a COPY-based image needs rebuilding and its container recreating. Build and run the C#/ASP.NET Core API using the guide's compatible SDK/runtime stages. Test /health and /api/tasks and compare the SDK and runtime image roles/sizes without treating the guide's exact size as a required result. Submit Dockerfiles/source or a commit, exact build/run commands, real responses and a diagnosed failure. No withdrawn ZIP pack is required.",
+      "rubric": "Custom HTML image and rebuild explanation 0.5; working API/multi-stage build 0.8; endpoint evidence and diagnosis 0.5; reproducibility 0.2. Faculty-reviewed marks.",
+      "resource_ids": [
+        "m18-hands-3",
+        "m18-docker-guide"
+      ],
+      "submission_requirements": {
+        "require_artifact": true,
+        "require_command_log": true,
+        "checklist": [
+          {
+            "id": "images",
+            "label": "I included my Dockerfile/source and custom-image rebuild observations."
+          },
+          {
+            "id": "api-tests",
+            "label": "I included my API /health and /api/tasks responses or explained a failing check."
+          },
+          {
+            "id": "runtime",
+            "label": "I explained the SDK/build and runtime stages and compared my image results."
+          },
+          {
+            "id": "own-work",
+            "label": "My evidence identifies my own build and run."
+          }
+        ]
+      }
+    },
+    {
+      "id": "m18-docker",
+      "module_id": "m18",
+      "sequence": 4,
+      "title": "Part 4 - Connected Campus Task Tracker",
+      "kind": "ASSIGNMENT",
+      "maximum": 3,
+      "pass_score": 1.8,
+      "published": true,
+      "due_date": "",
+      "instructions": "Use final Hands-on Part 4. Manually create a user-defined Docker network and start the C# API with alias api and no published API host port. Serve HTML/JavaScript with Nginx, proxy /api/ and /health to api:8080, and publish only the web service on the guide's loopback host port. Show the webpage, /api/tasks and /health, network membership and port output. Explain Chrome -> Nginx -> API -> JSON -> DOM, why localhost is wrong for the upstream, and what would fail if the API stops. Diagnose one issue using your own evidence. Submit source/configuration or commit plus commands/output. Docker Compose, Angular and Part 5 are not required; do not disrupt another student's containers.",
+      "rubric": "Connected application and three response checks 1.2; shared network/proxy/port reasoning 0.8; diagnosis and evidence 0.7; reproducibility 0.3. Faculty-reviewed marks.",
+      "resource_ids": [
+        "m18-hands-4",
+        "m18-hands-3",
+        "m18-docker-guide"
+      ],
+      "submission_requirements": {
+        "require_artifact": true,
+        "require_command_log": true,
+        "checklist": [
+          {
+            "id": "three-checks",
+            "label": "I included webpage, /api/tasks and /health results or clearly documented the failing check."
+          },
+          {
+            "id": "network",
+            "label": "I included network membership and web/API port evidence."
+          },
+          {
+            "id": "request-path",
+            "label": "I explained the browser, proxy, API alias and request path using my own configuration."
+          },
+          {
+            "id": "own-work",
+            "label": "I included my own configuration/commit and a diagnosed issue."
+          }
+        ]
+      }
+    },
+    {
+      "id": "m18-reflection",
+      "module_id": "m18",
+      "sequence": 5,
+      "title": "Docker journey reflection - Parts 1 to 4",
+      "kind": "REFLECTION",
+      "maximum": 3,
+      "pass_score": 2,
+      "published": true,
+      "due_date": "",
+      "instructions": "Reflect on your own Parts 1-4. Compare your first HTML/HTTP experiment with the connected tracker. Explain image versus container, host versus container port, bind mount versus COPY, and browser JavaScript versus server-side proxying using your own examples. Describe one real error, your diagnostic commands, the fix or unresolved blocker, feedback you acted on and one measurable next step. Reference your submitted part/commit/output. Do not copy the guide as your reflection.",
+      "rubric": "Accurate concepts grounded in own work 1; evidence-backed diagnosis and learning 1; specific improvement/feedback response 1. Faculty judges understanding; completeness checks do not award marks.",
+      "resource_ids": [
+        "m18-hands-1",
+        "m18-hands-2",
+        "m18-hands-3",
+        "m18-hands-4"
+      ],
+      "submission_requirements": {
+        "require_artifact": false,
+        "require_command_log": false,
+        "checklist": [
+          {
+            "id": "evidence",
+            "label": "I referenced my own submitted part, output or commit."
+          },
+          {
+            "id": "reflection",
+            "label": "I explained a real challenge and a specific next improvement in my own words."
+          }
+        ]
+      }
+    },
+    {
+      "id": "m18-practice-quiz",
+      "module_id": "m18",
+      "sequence": 6,
+      "title": "Docker practice quiz - final resources",
+      "kind": "QUIZ",
+      "maximum": 0,
+      "pass_score": 0,
+      "published": true,
+      "due_date": "",
+      "quiz_id": "docker-module18-final",
+      "quiz_version": "1",
+      "practice_pass_percent": 70,
+      "instructions": "Open the 20-question practice quiz based on final Hands-on Parts 1-4 and the conceptual guides. Answers are checked automatically on the server. All attempts, scores and feedback are saved. Score at least 14/20 (70%) to complete this practice checkpoint; retry to improve. Your best matching-version attempt determines completion, while your latest attempt is also shown. Practice scores add no faculty-reviewed course marks.",
+      "rubric": "Automatic objective feedback. Completion requires at least 70% on this quiz/version; faculty-reviewed course contribution is zero.",
+      "resource_ids": [
+        "m18-hands-1",
+        "m18-hands-2",
+        "m18-hands-3",
+        "m18-hands-4",
+        "m18-docker-guide",
+        "m18-cicd-guide"
+      ]
+    },
+    {
+      "id": "m18-pipeline",
+      "module_id": "m18",
+      "sequence": 7,
+      "title": "CI/CD and Kubernetes - explain a release plan",
+      "kind": "ASSESSMENT",
+      "maximum": 10,
+      "pass_score": 6,
+      "published": true,
+      "due_date": "",
+      "instructions": "Use the final CI/CD and Kubernetes Basics PDF and Docker/Compose conceptual guide. For your Part 4 application, submit a one-page release plan: source commit -> restore/build -> behavior tests -> image build -> scan -> publish -> controlled deployment -> health verification -> rollback. Specify a normal and failing test, explain why failed checks block release and distinguish Pod, Deployment and Service. Explain how Compose could simplify the current manual setup at concept level. Label planned steps as planned and observed results as observed. No cloud account, actual Kubernetes cluster, Angular app, withdrawn exercise ZIP or unfinished Part 5 is required. Attach your own plan or link its GitHub commit.",
+      "rubric": "Coherent application-specific pipeline and gates 4; normal/failing tests and rollback reasoning 3; correct Kubernetes/Compose roles and honest evidence boundaries 3. Faculty-reviewed marks.",
+      "resource_ids": [
+        "m18-cicd-guide",
+        "m18-docker-guide",
+        "m18-hands-4"
+      ],
+      "submission_requirements": {
+        "require_artifact": true,
+        "require_command_log": false,
+        "checklist": [
+          {
+            "id": "pipeline",
+            "label": "My own plan includes test gates, health verification and rollback."
+          },
+          {
+            "id": "reasoning",
+            "label": "I included normal/failing test cases and explained Pod, Deployment and Service."
+          },
+          {
+            "id": "honest",
+            "label": "I clearly separated proposed steps from checks I actually ran."
+          }
+        ]
+      }
+    }
+  ],
+  "quizzes": [
+    {
+      "id": "docker-module18-final",
+      "version": "1",
+      "title": "Module 18 - Docker foundations and connected tracker",
+      "pass_percent": 70,
+      "questions": [
+        {
+          "id": "final-http",
+          "topic": "Part 1 - HTTP",
+          "prompt": "What changes when you open your page through http://127.0.0.1:8080 instead of file://?",
+          "options": [
+            "The browser sends an HTTP request to a server listening on a host port",
+            "The HTML becomes a Docker image automatically",
+            "Chrome runs the C# API inside the page"
+          ],
+          "answer": 0,
+          "explanation": "file:// reads a local file; HTTP contacts a listening server. Serving a file does not itself containerize it."
+        },
+        {
+          "id": "final-engine",
+          "topic": "Part 1 - Docker setup",
+          "prompt": "docker --version prints a client version. What further evidence supports readiness to run the guide's Linux containers?",
+          "options": [
+            "Only a screenshot of the desktop icon",
+            "Docker Client and Server respond and the engine reports Linux containers",
+            "The HTML file has a .html extension"
+          ],
+          "answer": 1,
+          "explanation": "A client installation alone does not prove the daemon is running. Check client/server connectivity and the Linux engine."
+        },
+        {
+          "id": "final-loopback",
+          "topic": "Part 2 - Ports",
+          "prompt": "What does -p 127.0.0.1:8080:80 publish?",
+          "options": [
+            "Container port 8080 on every host interface at port 80",
+            "Every API port to the campus network",
+            "Host loopback port 8080 forwards to container port 80"
+          ],
+          "answer": 2,
+          "explanation": "The mapping is host IP:host port:container port. Binding 127.0.0.1 limits normal access to the local host."
+        },
+        {
+          "id": "final-mount",
+          "topic": "Part 2 - Files",
+          "prompt": "Your HTML is bind-mounted read-only into Nginx. Where is the original source file?",
+          "options": [
+            "In the mapped host folder; the mount exposes it to the container",
+            "Only in a newly created C# DLL",
+            "In the Docker daemon's command history"
+          ],
+          "answer": 0,
+          "explanation": "A bind mount exposes a host path. Read-only restricts container-side writes; it does not move the source into an image layer."
+        },
+        {
+          "id": "final-stop",
+          "topic": "Part 2 - Lifecycle",
+          "prompt": "After docker stop on your lab container, which statement is correct?",
+          "options": [
+            "The image and the host source are always deleted",
+            "The stopped container still exists until it is removed",
+            "Every other container is stopped too"
+          ],
+          "answer": 1,
+          "explanation": "Stopping ends the container's running process. Removing the named container is a separate action; images and host files are separate objects."
+        },
+        {
+          "id": "final-remove",
+          "topic": "Part 2 - Lifecycle",
+          "prompt": "You remove only your stopped Nginx lab container. What normally remains?",
+          "options": [
+            "No Docker images or host HTML files",
+            "Only its running process",
+            "The image and the bind-mounted host files"
+          ],
+          "answer": 2,
+          "explanation": "Removing a container does not by itself remove its image or delete files in a host bind-mount directory."
+        },
+        {
+          "id": "final-independence",
+          "topic": "Part 3 - Images",
+          "prompt": "Two named containers start from the same Nginx image with different host ports. Why can both run?",
+          "options": [
+            "They are separate container instances and use distinct published host ports",
+            "An image can contain only one process across all containers",
+            "The second container replaces the first image automatically"
+          ],
+          "answer": 0,
+          "explanation": "An image can create multiple independent containers. Each has its own writable layer and network configuration."
+        },
+        {
+          "id": "final-copy",
+          "topic": "Part 3 - Rebuild",
+          "prompt": "Your Dockerfile COPYs index.html into an image and no bind mount is used. You edit the host HTML. What updates the deployed page?",
+          "options": [
+            "Refresh Chrome only",
+            "Rebuild the image and recreate the web container from that image",
+            "Run docker logs without changing the image"
+          ],
+          "answer": 1,
+          "explanation": "COPY captures files at build time. Host edits do not rewrite the existing image or the running container."
+        },
+        {
+          "id": "final-build-context",
+          "topic": "Part 3 - Build",
+          "prompt": "What does the build context supply to a Docker build?",
+          "options": [
+            "All passwords stored on the student laptop",
+            "The process list of every running container",
+            "The allowed source files that COPY can use, subject to .dockerignore"
+          ],
+          "answer": 2,
+          "explanation": "The build context supplies files to the builder. Use the intended project directory and exclude secrets and unnecessary files."
+        },
+        {
+          "id": "final-multistage",
+          "topic": "Part 3 - C# API",
+          "prompt": "Why use an SDK build stage and an ASP.NET runtime stage for the guide's API?",
+          "options": [
+            "Compile/publish with the SDK and copy the published output into a suitable runtime image",
+            "The browser compiles C# instead of the SDK",
+            "A runtime stage removes the need to test the API"
+          ],
+          "answer": 0,
+          "explanation": "The SDK builds the project; the compatible runtime runs its published output. Multi-stage builds can avoid shipping the full SDK."
+        },
+        {
+          "id": "final-tests",
+          "topic": "Part 3 - Verification",
+          "prompt": "The API image built successfully. What is the stronger next verification?",
+          "options": [
+            "Assume every endpoint works because compilation passed",
+            "Run it and test /health and /api/tasks against expected responses",
+            "Compare only the exact image size printed in the PDF"
+          ],
+          "answer": 1,
+          "explanation": "A successful build is not a behavior test. Run the service and compare actual endpoint responses with expectations."
+        },
+        {
+          "id": "final-alias",
+          "topic": "Part 4 - Networking",
+          "prompt": "Inside the web container, why does Nginx use http://api:8080 rather than http://localhost:8080 for the upstream?",
+          "options": [
+            "localhost always means the Windows host",
+            "api is a special public internet address",
+            "The shared Docker network resolves the API alias; localhost refers to the web container itself"
+          ],
+          "answer": 2,
+          "explanation": "Containers have separate network namespaces. On the user-defined network, the API alias identifies the API container."
+        },
+        {
+          "id": "final-no-host-api",
+          "topic": "Part 4 - Networking",
+          "prompt": "The API has no published host port. How can Nginx still contact it?",
+          "options": [
+            "Both containers share the user-defined network and Nginx connects to api:8080",
+            "Chrome opens the API's C# source file directly",
+            "Every container port is automatically public on Windows"
+          ],
+          "answer": 0,
+          "explanation": "Container-to-container communication uses the shared network and internal listening port; host publication is a separate operation."
+        },
+        {
+          "id": "final-javascript",
+          "topic": "Part 4 - Browser",
+          "prompt": "Which component executes the frontend JavaScript that calls fetch('/api/tasks')?",
+          "options": [
+            "The Docker image tag",
+            "The browser; Nginx serves the JavaScript file and proxies the request",
+            "The .dockerignore parser"
+          ],
+          "answer": 1,
+          "explanation": "The browser executes client JavaScript. A relative /api/tasks request goes to the page's origin, where Nginx forwards the configured API path."
+        },
+        {
+          "id": "final-api-failure",
+          "topic": "Part 4 - Diagnosis",
+          "prompt": "Nginx remains running but the API stops. Which observation is plausible?",
+          "options": [
+            "All copied HTML disappears from the image",
+            "The browser starts the API automatically",
+            "Static HTML still loads, while a fresh API task request fails"
+          ],
+          "answer": 2,
+          "explanation": "Static serving and upstream API requests are separate paths. Diagnose the failing path using network membership, logs and health/API checks."
+        },
+        {
+          "id": "final-three-checks",
+          "topic": "Part 4 - Verification",
+          "prompt": "Why check the webpage, /api/tasks and /health separately?",
+          "options": [
+            "They exercise static serving, application data and health routing; one success does not prove all three",
+            "They must always return identical HTML",
+            "Checking the webpage proves all future API requests work"
+          ],
+          "answer": 0,
+          "explanation": "Separate checks isolate static, application and health behavior and help locate a proxy or upstream problem."
+        },
+        {
+          "id": "final-compose",
+          "topic": "Conceptual guide - Compose",
+          "prompt": "What would Compose add to the manual two-container setup?",
+          "options": [
+            "Replace the need for application images and Dockerfiles entirely",
+            "Declare and manage service/network configuration together; readiness still needs appropriate checks",
+            "Compile every programming language without tools"
+          ],
+          "answer": 1,
+          "explanation": "Compose manages declared services and related configuration. It does not replace application builds or guarantee that a service is healthy merely because it started."
+        },
+        {
+          "id": "final-ci",
+          "topic": "Conceptual guide - CI/CD",
+          "prompt": "A behavior test fails in your proposed release pipeline. What should happen before release?",
+          "options": [
+            "Ignore it if the image has a short name",
+            "Publish first and delete the logs",
+            "Block release, inspect the evidence, fix the issue and rerun the relevant checks"
+          ],
+          "answer": 2,
+          "explanation": "A failed quality gate should prevent release until the issue is understood and corrected. Build success alone does not override failing behavior tests."
+        },
+        {
+          "id": "final-kubernetes",
+          "topic": "Conceptual guide - Kubernetes",
+          "prompt": "Which mapping is correct?",
+          "options": [
+            "Pod: running workload unit; Deployment: desired replicas/rollouts; Service: stable network access to matching Pods",
+            "Pod: source repository; Deployment: PDF file; Service: image compiler",
+            "Service: guaranteed persistent database for all Pods"
+          ],
+          "answer": 0,
+          "explanation": "Pods host containers, Deployments manage desired state and rollout, and Services provide stable access to selected Pods. These are distinct responsibilities."
+        },
+        {
+          "id": "final-honesty",
+          "topic": "Evidence and reflection",
+          "prompt": "Your release pipeline is a design exercise and you did not deploy to Kubernetes. What should the submission say?",
+          "options": [
+            "Claim a deployment succeeded because the guide shows one",
+            "Clearly label the proposed steps and distinguish them from checks you actually ran",
+            "Omit all failing checks and blockers"
+          ],
+          "answer": 1,
+          "explanation": "Evidence must distinguish observed results from plans. A proposed pipeline can be assessed honestly without inventing deployment output."
+        }
+      ]
+    }
   ]
 };
 
@@ -442,10 +939,12 @@ function dashboard_(ctx,s) {
   var id=s.student_id, own=function(r){return r.student_id===id;};
   var submissions=records_(ctx,'submissions').filter(own), meta=metadata_(ctx);
   var accepted={};submissions.forEach(function(r){if(r.state==='ACCEPTED')accepted[r.practical_id]=true;});
+  var journey=journeyData_(ctx,id);
   return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own)),
     modules:records_(ctx,'modules').sort(function(a,b){return Number(a.number)-Number(b.number);}),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
+    journey:{completed:journey.completed,assigned:journey.assigned,score:journey.score,assessed_maximum:journey.assessed_maximum,assigned_maximum:journey.assigned_maximum,submitted:records_(ctx,'journey_entries').filter(own).length},
     project:null,upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
     source_updated_at:meta.source_modified_at||null,imported_at:meta.roster_imported_at||null};
 }
@@ -476,8 +975,11 @@ function submit_(ctx,s,b) {
   put_(ctx,'submissions',id,row);
   return finishWrite_(ctx,s.student_id,'submit_practical',id,safeSubmission_(row));
 }
+function quizDefinitions_() {
+  return [{id:'taskboard-foundations',version:'1',title:'TaskBoard foundations (earlier practice)',pass_percent:0,questions:PORTAL_CONTENT_.practice}].concat(PORTAL_CONTENT_.quizzes || []);
+}
 function quizDefinition_(id) {
-  var quizzes = { 'taskboard-foundations': {id:'taskboard-foundations',version:'1',title:'TaskBoard foundations',questions:PORTAL_CONTENT_.practice} };
+  var quizzes = {}; quizDefinitions_().forEach(function(q){quizzes[q.id]=q;});
   var quiz = quizzes[id || 'taskboard-foundations'];
   if (!quiz) fail_(400,'Select an available practice quiz.');
   return quiz;
@@ -485,14 +987,17 @@ function quizDefinition_(id) {
 function practiceSubmit_(ctx,s,b) {
   studentOnly_(s);
   var quiz=quizDefinition_(b.quiz_id),q=quiz.questions,answers=b.answers;
+  if(quiz.id!=='taskboard-foundations'&&!b.quiz_version) fail_(409,'Reload the current quiz before submitting.');
   if(b.quiz_version && String(b.quiz_version)!==quiz.version) fail_(409,'This quiz changed. Reload it before submitting.');
   if(!answers||Object.keys(answers).length!==q.length||q.some(function(item){return !Number.isInteger(answers[item.id])||answers[item.id]<0||answers[item.id]>=item.options.length;})) fail_(400,'Answer every practice question.');
   var checks=q.map(function(item){return {question_id:item.id,correct:answers[item.id]===item.answer,answer:item.answer,explanation:item.explanation};});
-  var result={score:checks.filter(function(c){return c.correct;}).length,maximum:q.length,official:false,checks:checks,submitted_at:now_(),saved:true,quiz_id:quiz.id,quiz_version:quiz.version};
+  var score=checks.filter(function(c){return c.correct;}).length, threshold=quiz.pass_percent||0;
+  var result={score:score,maximum:q.length,official:false,checks:checks,submitted_at:now_(),saved:true,quiz_id:quiz.id,quiz_version:quiz.version,pass_percent:threshold,passed:score*100>=q.length*threshold};
   var id=Utilities.getUuid(), folder=folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.assessments),s.student_id),quiz.id);
-  var artifact=jsonFile_(folder,id+'.json',{attempt_id:id,student_id:s.student_id,answers:answers,result:result,identity_verified:false});
+  result.attempt_id=id;
+  var artifact=jsonFile_(folder,id+'.json',{attempt_id:id,student_id:s.student_id,answers:answers,result:result,quiz_snapshot:quiz,grading_method:'SERVER_ANSWER_KEY',identity_verified:false});
   put_(ctx,'grades',id,{grade_id:id,student_id:s.student_id,title:quiz.title,quiz_id:quiz.id,quiz_version:quiz.version,kind:'PRACTICE',score:result.score,maximum:result.maximum,
-    status:'PRACTICE_ONLY',submitted_at:result.submitted_at,artifact:artifact,file_id:artifact.file_id,identity_verified:false});
+    status:'PRACTICE_ONLY',pass_percent:threshold,passed:result.passed,grading_method:'SERVER_ANSWER_KEY',submitted_at:result.submitted_at,artifact:artifact,file_id:artifact.file_id,identity_verified:false});
   return finishWrite_(ctx,s.student_id,'practice_submission',id,result);
 }
 function route_(ctx,path,method,b,token) {
@@ -680,66 +1185,12 @@ var JOURNEY_MODULES_ = [
   ],
 ];
 // Versioned fresh-course defaults. Populated registries are never overwritten.
-var JOURNEY_SEED_VERSION_ = '2026-12-12.2';
-var JOURNEY_SEED_ = [
-  {
-    "id": "m18-docker",
-    "module_id": "m18",
-    "sequence": 1,
-    "title": "Docker hands-on: build, run and verify",
-    "kind": "ASSIGNMENT",
-    "maximum": 7,
-    "pass_score": 4.5,
-    "instructions": "Use Module 18 Hands-on Part 1 (Web foundations & Docker setup), Part 2 (First Docker container) and Part 3 (Custom images & C# API), with the supplied API source/exercise pack. Run the application on your own laptop. Submit a repository/commit link or source ZIP, Dockerfile/Compose configuration, build/run commands, port mappings, successful HTTP response and one failure you diagnosed. Explain what you built and verified; never submit passwords, tokens or secrets. Use the separate Docker reflection checkpoint for your fuller reflection.",
-    "rubric": "Working build and behavior 4; reproducible commands and supporting evidence 3.",
-    "published": true,
-    "due_date": ""
-  },
-  {
-    "id": "m18-reflection",
-    "module_id": "m18",
-    "sequence": 2,
-    "title": "Docker learning reflection",
-    "kind": "REFLECTION",
-    "maximum": 3,
-    "pass_score": 2,
-    "published": true,
-    "due_date": "",
-    "instructions": "Explain images versus containers and host versus container ports using your own Docker run. Describe one challenge, how you diagnosed it, the fix, what changed in your understanding, and one specific improvement you will make next. Cite your own command output, commit or screenshot. Complete the evidence, learning, challenge and next-improvement fields in this checkpoint.",
-    "rubric": "Conceptual explanation 1; evidence-backed debugging reflection 1; specific next improvement 1."
-  },
-  {
-    "id": "m18-practice-quiz",
-    "module_id": "m18",
-    "sequence": 3,
-    "title": "Module 18 practice quiz",
-    "kind": "QUIZ",
-    "maximum": 0,
-    "pass_score": 0,
-    "published": true,
-    "due_date": "",
-    "instructions": "Choose Open practice quiz, or Practice & tests > Start practising. Answer all five TaskBoard foundations questions and submit. Your attempt and practice score are saved automatically and update this participation checkpoint. Retry to learn from the explanations. This activity adds no marks to the reviewed course total and does not certify mastery.",
-    "rubric": "Practice participation only: a saved quiz attempt completes this activity. No contribution to reviewed course marks.",
-    "quiz_id": "taskboard-foundations",
-    "quiz_version": "1"
-  },
-  {
-    "id": "m18-pipeline",
-    "module_id": "m18",
-    "sequence": 4,
-    "title": "Build, test and release pipeline",
-    "kind": "ASSESSMENT",
-    "maximum": 10,
-    "pass_score": 6,
-    "instructions": "Create a GitHub Actions pipeline for the supplied .NET/Angular application. Show a successful build/test run and an intentional failure. Explain scan and deploy stages, and Kubernetes pods, services and deployments at concept level.",
-    "rubric": "Build/test evidence 4; failure diagnosis 3; pipeline and Kubernetes explanation 3.",
-    "published": true,
-    "due_date": ""
-  },
+var JOURNEY_SEED_VERSION_ = '2026-12-14.1';
+var JOURNEY_SEED_ = PORTAL_CONTENT_.module18_milestones.concat([
   {
     "id": "m19-cloud",
     "module_id": "m19",
-    "sequence": 5,
+    "sequence": 8,
     "title": "Explain a cloud deployment choice",
     "kind": "ASSIGNMENT",
     "maximum": 10,
@@ -752,7 +1203,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m20-security",
     "module_id": "m20",
-    "sequence": 6,
+    "sequence": 9,
     "title": "Find, fix and verify security issues",
     "kind": "ASSESSMENT",
     "maximum": 10,
@@ -765,7 +1216,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m21-ai",
     "module_id": "m21",
-    "sequence": 7,
+    "sequence": 10,
     "title": "Use AI and verify the result",
     "kind": "ASSIGNMENT",
     "maximum": 10,
@@ -778,7 +1229,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m22-agile",
     "module_id": "m22",
-    "sequence": 8,
+    "sequence": 11,
     "title": "Plan and review a small sprint",
     "kind": "ASSIGNMENT",
     "maximum": 10,
@@ -791,7 +1242,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-proposal",
     "module_id": "m23",
-    "sequence": 9,
+    "sequence": 12,
     "title": "Capstone proposal and individual contribution plan",
     "kind": "PROJECT",
     "maximum": 5,
@@ -804,7 +1255,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-build",
     "module_id": "m23",
-    "sequence": 10,
+    "sequence": 13,
     "title": "Capstone implementation and verification",
     "kind": "PROJECT",
     "maximum": 20,
@@ -817,7 +1268,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-demo",
     "module_id": "m23",
-    "sequence": 11,
+    "sequence": 14,
     "title": "Capstone demonstration and code walkthrough",
     "kind": "ASSESSMENT",
     "maximum": 10,
@@ -830,7 +1281,7 @@ var JOURNEY_SEED_ = [
   {
     "id": "m23-reflection",
     "module_id": "m23",
-    "sequence": 12,
+    "sequence": 15,
     "title": "Learning journey reflection",
     "kind": "REFLECTION",
     "maximum": 5,
@@ -840,7 +1291,7 @@ var JOURNEY_SEED_ = [
     "published": false,
     "due_date": ""
   }
-];
+]);
 function setupJourney_(ctx) {
   [
     'milestones',
@@ -921,15 +1372,19 @@ function journeyData_(ctx, id) {
           if (g.quiz_id) return g.quiz_id === quizId && String(g.quiz_version) === quizVersion;
           return quizId === 'taskboard-foundations' && quizVersion === '1' && g.title === 'TaskBoard foundations';
         }),
-        attempt = matched[0] || null;
+        attempt = matched[0] || null,
+        best = matched.slice().sort(function(a,b){return b.score/b.maximum-a.score/a.maximum;})[0] || null,
+        requiredPercent = Number(m.practice_pass_percent || 0),
+        complete = best && best.maximum > 0 && best.score*100 >= best.maximum*requiredPercent;
       return {
         milestone: m,
-        state: m.published ? (attempt ? 'COMPLETED' : 'NOT_STARTED') : 'PLANNED',
+        state: m.published ? (complete ? 'COMPLETED' : attempt ? 'IN_PROGRESS' : 'NOT_STARTED') : 'PLANNED',
         latest: null,
         review: null,
         attempts: matched.length,
         practice: attempt
-          ? { score: attempt.score, maximum: attempt.maximum, submitted_at: attempt.submitted_at }
+          ? { score: attempt.score, maximum: attempt.maximum, submitted_at: attempt.submitted_at,
+              best_score:best.score,best_maximum:best.maximum,pass_percent:requiredPercent,passed:!!complete }
           : null,
       };
     }
@@ -1037,6 +1492,8 @@ function saveMilestone_(ctx, b) {
   if (b.kind === 'QUIZ' && (maximum !== 0 || pass !== 0))
     fail_(400, 'The practice quiz is ungraded. Set maximum and completion threshold to zero.');
   var quiz = b.kind === 'QUIZ' ? quizDefinition_(b.quiz_id || (old && old.id === 'm18-practice-quiz' ? 'taskboard-foundations' : '')) : null;
+  var practicePass = quiz ? Number(b.practice_pass_percent === undefined ? (old && old.practice_pass_percent !== undefined ? old.practice_pass_percent : quiz.pass_percent || 0) : b.practice_pass_percent) : 0;
+  if(!Number.isFinite(practicePass)||practicePass<0||practicePass>100) fail_(400,'Practice completion percentage must be from 0 to 100.');
   if (b.kind === 'QUIZ' && !b.quiz_id && (!old || old.id !== 'm18-practice-quiz')) fail_(400, 'Select the practice quiz for this checkpoint.');
   var due = String(b.due_date || '');
   if (
@@ -1062,7 +1519,7 @@ function saveMilestone_(ctx, b) {
       'This milestone has submissions. Keep its module, type and mark scale; create a new milestone for a different assessment.',
     );
   var id = old ? old.id : 'milestone-' + Utilities.getUuid(),
-    row = {
+    row = Object.assign({}, old || {}, {
       id: id,
       module_id: b.module_id,
       title: boundedText_(b.title, 3, 160, 'Title'),
@@ -1076,13 +1533,29 @@ function saveMilestone_(ctx, b) {
       due_date: due,
       quiz_id: quiz ? quiz.id : null,
       quiz_version: quiz ? quiz.version : null,
+      practice_pass_percent: practicePass,
       updated_at: now_(),
-    };
+    });
   put_(ctx, 'milestones', id, row);
   return finishWrite_(ctx, 'faculty', 'save_milestone', id, row);
 }
 function lateSubmission_(due, stamp) {
   return !!due && Date.parse(stamp) > Date.parse(due + 'T23:59:59.999+05:30');
+}
+function checkJourneyEvidence_(m,b,hasArtifact,stamp) {
+  var rules=m.submission_requirements;
+  if(!rules) return null;
+  var selected=b.evidence_checks;
+  if(typeof selected==='string') {try {selected=JSON.parse(selected);} catch(e){fail_(400,'Check the evidence checklist.');}}
+  if(!Array.isArray(selected)||selected.some(function(v){return typeof v!=='string';})) fail_(400,'Complete the evidence checklist.');
+  var checklist=rules.checklist||[];
+  if(selected.length!==checklist.length||checklist.some(function(c){return selected.indexOf(c.id)<0;})||new Set(selected).size!==selected.length) fail_(400,'Confirm every evidence checklist item.');
+  if(rules.require_artifact&&!hasArtifact) fail_(400,'Include your GitHub repository/commit link or an evidence file.');
+  var commands=rules.require_command_log?boundedText_(b.command_log,30,6000,'Commands and observed output'):'';
+  return {policy:'SUBMISSION_COMPLETENESS',version:'1',checked_at:stamp,passed:true,
+    confirmed_items:checklist.map(function(c){return {id:c.id,label:c.label};}),artifact_present:hasArtifact,
+    command_log:commands,faculty_review_required:true,
+    message:'Required fields and evidence confirmations are present. Technical correctness and marks require faculty review.'};
 }
 function submitJourney_(ctx, s, b) {
   studentOnly_(s);
@@ -1121,6 +1594,7 @@ function submitJourney_(ctx, s, b) {
       fail_(400, 'Unreadable attachment.');
     }
     if (bytes.length > 2 * 1024 * 1024) fail_(413, 'Attachments must be 2 MiB or smaller.');
+    if(!bytes.length) fail_(400,'The evidence file is empty.');
     name =
       String(b.file.name)
         .replace(/\\/g, '/')
@@ -1129,6 +1603,8 @@ function submitJourney_(ctx, s, b) {
         .replace(/[\x00-\x1f]/g, '')
         .slice(0, 160) || 'attachment';
   }
+  row.auto_check=checkJourneyEvidence_(m,b,!!row.repository_url||!!bytes,stamp);
+  if(row.auto_check) row.command_log=row.auto_check.command_log;
   var folder = folderChild_(
     folderChild_(
       folderChild_(
@@ -1404,6 +1880,8 @@ function reportsGenerate_(ctx) {
             (i.latest
               ? '<h3>Evidence and reflection</h3><p>' +
                 htmlEscape_(i.latest.explanation) +
+                (i.latest.auto_check ? '</p><p><b>Automatic completeness check:</b> '+htmlEscape_(i.latest.auto_check.message) : '') +
+                (i.latest.command_log ? '</p><p><b>Commands and observed output:</b> '+htmlEscape_(i.latest.command_log) : '') +
                 '</p><p><b>Learned:</b> ' +
                 htmlEscape_(i.latest.learned) +
                 '</p><p><b>Challenge:</b> ' +
@@ -1418,6 +1896,7 @@ function reportsGenerate_(ctx) {
                     '">Repository evidence</a></p>'
                   : '')
               : '') +
+            (i.practice ? '<p><b>Practice:</b> latest '+i.practice.score+'/'+i.practice.maximum+'; best '+i.practice.best_score+'/'+i.practice.best_maximum+'; completion target '+i.practice.pass_percent+'%. Practice is excluded from faculty-reviewed marks.</p>' : '') +
             (i.review
               ? '<p><b>Faculty feedback:</b> ' + htmlEscape_(i.review.feedback) + '</p>'
               : '') +
@@ -1545,7 +2024,7 @@ function journeyRoute_(ctx, s, path, method, b) {
       modules: records_(ctx, 'modules').sort(function (a, b) {
         return Number(a.number) - Number(b.number);
       }),
-      quizzes: [quizDefinition_('taskboard-foundations')].map(function(q){return {id:q.id,version:q.version,title:q.title};}),
+      quizzes: quizDefinitions_().map(function(q){return {id:q.id,version:q.version,title:q.title,pass_percent:q.pass_percent||0};}),
       save_receipts: records_(ctx,'settings').filter(function(r){return r.value==='save-receipt'&&(r.state==='PENDING'||r.state==='REVIEW_REQUIRED');}).slice(-30).map(function(r){return {key:r.key,state:r.state,path:r.path,started_at:r.started_at};}),
       milestones: records_(ctx, 'milestones').sort(function (a, b) {
         return a.sequence - b.sequence;

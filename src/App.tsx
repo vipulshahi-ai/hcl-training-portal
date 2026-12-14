@@ -517,7 +517,7 @@ function App() {
 
 function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
   const [page, setPage] = useState<Page>('overview'),
-    [practiceId, setPracticeId] = useState('taskboard-foundations'),
+    [practiceId, setPracticeId] = useState('docker-module18-final'),
     [data, setData] = useState<Dashboard | null>(null),
     [error, setError] = useState('');
   const [mobile, setMobile] = useState(false),
@@ -729,7 +729,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
               </div>
               {page === 'overview' && <Overview data={data} go={go} openResource={resource} />}
               {page === 'overview' && <button className="button outline" onClick={() => go('journey')}>View my learning milestones</button>}
-              {page === 'journey' && <StudentJourney onPractice={(id)=>{setPracticeId(id);go('practice');}} />}
+              {page === 'journey' && <StudentJourney resources={data.resources} onResource={resource} onChange={load} onPractice={(id)=>{setPracticeId(id);go('practice');}} />}
               {page === 'learning' && (
                 <Library
                   data={data}
@@ -740,7 +740,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
               )}
               {page === 'attendance' && <AttendancePage data={data} />}
               {page === 'submissions' && (
-                <SubmissionsPage data={data} reload={load} notify={setToast} />
+                data.journey ? <StudentJourney resources={data.resources} onResource={resource} onChange={load} onPractice={(id)=>{setPracticeId(id);go('practice');}} /> : <SubmissionsPage data={data} reload={load} notify={setToast} />
               )}
               {page === 'practice' && <PracticePage key={practiceId} quizId={practiceId} data={data} reload={load} />}
               {page === 'projects' && (
@@ -856,7 +856,7 @@ function Overview({
             into something that works.
           </h2>
           <p>
-            Your .NET, DevOps and AI hands-on guides are ready.
+            Your final Docker guides and Parts 1–4 hands-on activities are ready.
             <br className="desktop-only" />
             Start with a guide, then put the idea into practice.
           </p>
@@ -904,14 +904,14 @@ function Overview({
           tone="teal"
         />
         <Metric
-          title="Practical progress"
+          title={d.journey ? 'Milestone progress' : 'Practical progress'}
           value={
             <>
-              {d.learning.completed}
-              <span> / {d.learning.required}</span>
+              {d.journey?.completed ?? d.learning.completed}
+              <span> / {d.journey?.assigned ?? d.learning.required}</span>
             </>
           }
-          detail="Instructor-accepted practicals"
+          detail={d.journey ? 'Accepted work and completed practice' : 'Instructor-accepted practicals'}
           icon={<ClipboardCheck size={20} />}
           tone="violet"
         />
@@ -924,7 +924,7 @@ function Overview({
         />
         <Metric
           title="My submissions"
-          value={d.submissions.length}
+          value={d.submissions.length + (d.journey?.submitted || 0)}
           detail={
             d.submissions.some((s) => s.state === 'CHANGES_REQUESTED')
               ? 'Feedback is ready to review'
@@ -1377,7 +1377,7 @@ function SubmissionsPage({
 function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () => Promise<void>; quizId: string }) {
   const [questions, setQuestions] = useState<Question[] | null>(null),
     [quizVersion, setQuizVersion] = useState('1'),
-    [quizTitle, setQuizTitle] = useState('TaskBoard foundations'),
+    [quizTitle, setQuizTitle] = useState('Module 18 Docker practice'),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<PracticeResult | null>(null),
     [error, setError] = useState(''),
@@ -1422,7 +1422,7 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
           <Pill tone="teal">Ungraded practice</Pill>
           <h2>{quizTitle}</h2>
           <p>
-            Five quick questions on Docker, C# logic and behavior checks. Learn from the explanation
+            Practice from the final Docker resources. Learn from the explanation
             after every answer.
           </p>
         </div>
@@ -1441,6 +1441,7 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
                 <strong>
                   {result.score} / {result.maximum} correct
                 </strong>
+                {!!result.pass_percent && <p>{result.passed ? 'Completion target met.' : `Reach ${result.pass_percent}% to complete this checkpoint. You can retry.`} Your best attempt for this quiz/version determines completion.</p>}
                 <p>
                   {result.saved
                     ? 'Practice result saved. This does not count towards official marks.'

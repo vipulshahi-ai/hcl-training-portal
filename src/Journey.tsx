@@ -19,6 +19,9 @@ type Milestone = {
   due_date: string;
   quiz_id?: string;
   quiz_version?: string;
+  practice_pass_percent?: number;
+  resource_ids?: string[];
+  submission_requirements?: { require_artifact: boolean; require_command_log: boolean; checklist: {id:string;label:string}[] };
 };
 type Entry = {
   entry_id: string;
@@ -31,6 +34,8 @@ type Entry = {
   attachment_name: string | null;
   late?: boolean;
   assessment_snapshot?: Milestone;
+  command_log?: string;
+  auto_check?: {passed:boolean;checked_at:string;message:string;faculty_review_required:boolean;confirmed_items:{id:string;label:string}[]};
 };
 type Review = {
   review_id: string;
@@ -46,7 +51,7 @@ type Item = {
   latest: Entry | null;
   review: Review | null;
   attempts: number;
-  practice?: { score: number; maximum: number; submitted_at: string } | null;
+  practice?: { score: number; maximum: number; submitted_at: string; best_score?:number; best_maximum?:number; pass_percent?:number; passed?:boolean } | null;
 };
 type Journey = {
   items: Item[];
@@ -133,6 +138,8 @@ function Evidence({ item }: { item: Item }) {
             {e.late && <strong> · Late</strong>}
           </p>
           <p>{e.explanation}</p>
+          {e.auto_check && <div role="status" className="journey-note"><strong>Automatic completeness check passed</strong><p>{e.auto_check.message}</p><small>{date(e.auto_check.checked_at)}</small></div>}
+          {e.command_log && <details><summary>Commands and observed output</summary><pre className="journey-command-log">{e.command_log}</pre></details>}
           <dl>
             <dt>What I learned</dt>
             <dd>{e.learned}</dd>
@@ -199,7 +206,7 @@ function Summary({ data }: { data: Journey }) {
     </div>
   );
 }
-export function StudentJourney({ onPractice }: { onPractice: (quizId: string) => void }) {
+export function StudentJourney({ onPractice, resources = [], onResource, onChange }: { onPractice: (quizId: string) => void; resources?:Resource[]; onResource?:(resource:Resource)=>void; onChange?:()=>Promise<void> }) {
   const [data, setData] = useState<Journey | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
@@ -213,14 +220,17 @@ export function StudentJourney({ onPractice }: { onPractice: (quizId: string) =>
     const form = event.currentTarget,
       body = new FormData(form);
     body.set('milestone_id', m.id);
+    body.set('evidence_checks',JSON.stringify(body.getAll('evidence_check')));
+    body.delete('evidence_check');
     setBusy(true);
     setError('');
     setMessage('');
     try {
       await api('/me/journey/submit', { method: 'POST', body });
-      await load();
       form.reset();
       setMessage('Evidence and reflection saved. Your instructor will review this version.');
+      try { await load(); await onChange?.(); }
+      catch { setError('Your submission was saved, but the status could not refresh. Reopen the journey to see it; do not submit again.'); }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -243,7 +253,7 @@ export function StudentJourney({ onPractice }: { onPractice: (quizId: string) =>
           <p className="journey-note">
             Your roadmap covers Modules 18–23. Planned checkpoints open when your instructor assigns
             them. Opening a guide records a view; completion requires submitted evidence and a
-            faculty review.
+            faculty review. Practice quiz completion requires its stated score; quiz answers are graded automatically.
           </p>
           {data.items.map((item) => (
             <article className="panel journey-card" key={item.milestone.id}>
@@ -257,11 +267,12 @@ export function StudentJourney({ onPractice }: { onPractice: (quizId: string) =>
                 {status(item)}
               </div>
               <p className="journey-instructions">{item.milestone.instructions}</p>
+              {!!item.milestone.resource_ids?.length && <div className="journey-resource-links"><strong>Use these final resources:</strong>{item.milestone.resource_ids.map(id=>{const r=resources.find(resource=>resource.id===id);return r&&onResource?<button type="button" className="button small outline" key={id} onClick={()=>onResource(r)}>{r.title}</button>:null;})}</div>}
               <p>
                 <strong>Rubric:</strong> {item.milestone.rubric}
               </p>
               {item.milestone.kind === 'QUIZ' ? (
-                <p>Practice activity · no marks towards the reviewed milestone total.</p>
+                <p>Practice activity · no marks towards the reviewed milestone total. Completion target: {item.milestone.practice_pass_percent || 0}%.</p>
               ) : (
                 <p>
                   Maximum {item.milestone.maximum} · Completion threshold{' '}
@@ -273,8 +284,8 @@ export function StudentJourney({ onPractice }: { onPractice: (quizId: string) =>
                 <>
                   <p>
                     {item.practice
-                      ? `Recorded practice result: ${item.practice.score}/${item.practice.maximum}. This score is unofficial.`
-                      : 'Complete the five-question self-check. Your saved attempt will update this activity automatically.'}
+                      ? `Latest: ${item.practice.score}/${item.practice.maximum}. Best: ${item.practice.best_score ?? item.practice.score}/${item.practice.best_maximum ?? item.practice.maximum}. ${item.practice.passed ? 'Completion target met.' : `Keep practising to reach ${item.milestone.practice_pass_percent || 0}%.`} Practice scores are not faculty-reviewed marks.`
+                      : `Complete this self-check. ${item.milestone.practice_pass_percent ? `Reach ${item.milestone.practice_pass_percent}% to complete it.` : 'A saved attempt completes this activity.'} Your result is saved automatically.`}
                   </p>
                   <button className="button primary" onClick={() => onPractice(item.milestone.quiz_id || 'taskboard-foundations')}>
                     {item.practice ? 'Practise again' : 'Open practice quiz'}
@@ -291,6 +302,7 @@ export function StudentJourney({ onPractice }: { onPractice: (quizId: string) =>
                     try {
                       await post('/me/journey/start', { milestone_id: item.milestone.id });
                       await load();
+                      await onChange?.();
                     } catch (e) {
                       setError((e as Error).message);
                     } finally {
@@ -342,16 +354,18 @@ export function StudentJourney({ onPractice }: { onPractice: (quizId: string) =>
                       />
                     </label>
                     <label>
-                      GitHub repository or commit link (optional)
+                      GitHub repository or commit link {item.milestone.submission_requirements?.require_artifact ? '(or attach an evidence file)' : '(optional)'}
                       <input type="url" name="repository_url" placeholder="https://github.com/…" />
                     </label>
                     <label>
-                      Evidence file (optional, up to 2 MiB)
+                      Evidence file {item.milestone.submission_requirements?.require_artifact ? '(required if no repository link, up to 2 MiB)' : '(optional, up to 2 MiB)'}
                       <input name="file" type="file" />
                     </label>
+                    {item.milestone.submission_requirements?.require_command_log && <label>Commands and observed output<textarea name="command_log" required minLength={30} maxLength={6000} rows={6} placeholder="Paste your exact commands and actual output. Clearly label failed checks or setup blockers." /></label>}
+                    {!!item.milestone.submission_requirements?.checklist.length && <fieldset><legend>Evidence completeness checklist</legend>{item.milestone.submission_requirements.checklist.map(c=><label className="journey-checkbox" key={c.id}><input type="checkbox" name="evidence_check" value={c.id} required />{c.label}</label>)}</fieldset>}
                     <p className="journey-note">
                       Run coding exercises on your own laptop. Submit the source/commit and test
-                      output. A new version awaits a new review.
+                      output. Automatic checks confirm required fields and evidence are present; faculty checks correctness and awards marks. A new version awaits a new review.
                     </p>
                     <button className="button primary" disabled={busy}>
                       Save submission
@@ -604,6 +618,8 @@ export function FacultyJourney() {
                   />
                   Open for submissions
                 </label>
+                <label>Practice completion percentage (QUIZ only)<input type="number" name="practice_pass_percent" min={0} max={100} step={1} defaultValue={editMilestone?.practice_pass_percent ?? 0} /></label>
+                {editMilestone?.submission_requirements && <p className="journey-note">This checkpoint's evidence checklist, artifact requirement and command/output checks are retained when you edit its instructions. Completeness checks do not award marks.</p>}
                 <p className="journey-note">
                   After submissions begin, the module, type and mark scale are locked. Create a
                   separate checkpoint to change the assessment.

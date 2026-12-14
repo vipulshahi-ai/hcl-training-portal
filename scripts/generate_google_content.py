@@ -13,6 +13,8 @@ for r in resources:
     r['lesson_id'] = ('m21-ai' if r['module_id']=='m21' else 'm18-cicd' if r['id']=='m18-cicd-guide'
                      else 'm18-images-api' if r['id'] in ('m18-hands-3','m18-hands-4')
                      else 'm18-containers' if '1b' in r['id'] or r['id']=='m18-hands-2' else 'm18-foundations')
-content = dict(modules=MODULES, practicals=PRACTICALS, practice=PRACTICE, resources=resources)
+module18 = json.loads((root/'content/module18-final.json').read_text(encoding='utf-8'))
+content = dict(modules=MODULES, practicals=PRACTICALS, practice=PRACTICE, resources=resources,
+               module18_milestones=module18['milestones'], quizzes=[module18['quiz']])
 (root/'scripts/google/Content.js').write_text('var PORTAL_CONTENT_ = '+json.dumps(content,ensure_ascii=True,indent=2)+';\n',encoding='utf-8')
 print(f'Prepared {len(resources)} published resources.')

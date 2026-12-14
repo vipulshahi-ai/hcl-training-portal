@@ -172,10 +172,12 @@ function dashboard_(ctx,s) {
   var id=s.student_id, own=function(r){return r.student_id===id;};
   var submissions=records_(ctx,'submissions').filter(own), meta=metadata_(ctx);
   var accepted={};submissions.forEach(function(r){if(r.state==='ACCEPTED')accepted[r.practical_id]=true;});
+  var journey=journeyData_(ctx,id);
   return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own)),
     modules:records_(ctx,'modules').sort(function(a,b){return Number(a.number)-Number(b.number);}),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
+    journey:{completed:journey.completed,assigned:journey.assigned,score:journey.score,assessed_maximum:journey.assessed_maximum,assigned_maximum:journey.assigned_maximum,submitted:records_(ctx,'journey_entries').filter(own).length},
     project:null,upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
     source_updated_at:meta.source_modified_at||null,imported_at:meta.roster_imported_at||null};
 }
@@ -206,8 +208,11 @@ function submit_(ctx,s,b) {
   put_(ctx,'submissions',id,row);
   return finishWrite_(ctx,s.student_id,'submit_practical',id,safeSubmission_(row));
 }
+function quizDefinitions_() {
+  return [{id:'taskboard-foundations',version:'1',title:'TaskBoard foundations (earlier practice)',pass_percent:0,questions:PORTAL_CONTENT_.practice}].concat(PORTAL_CONTENT_.quizzes || []);
+}
 function quizDefinition_(id) {
-  var quizzes = { 'taskboard-foundations': {id:'taskboard-foundations',version:'1',title:'TaskBoard foundations',questions:PORTAL_CONTENT_.practice} };
+  var quizzes = {}; quizDefinitions_().forEach(function(q){quizzes[q.id]=q;});
   var quiz = quizzes[id || 'taskboard-foundations'];
   if (!quiz) fail_(400,'Select an available practice quiz.');
   return quiz;
@@ -215,14 +220,17 @@ function quizDefinition_(id) {
 function practiceSubmit_(ctx,s,b) {
   studentOnly_(s);
   var quiz=quizDefinition_(b.quiz_id),q=quiz.questions,answers=b.answers;
+  if(quiz.id!=='taskboard-foundations'&&!b.quiz_version) fail_(409,'Reload the current quiz before submitting.');
   if(b.quiz_version && String(b.quiz_version)!==quiz.version) fail_(409,'This quiz changed. Reload it before submitting.');
   if(!answers||Object.keys(answers).length!==q.length||q.some(function(item){return !Number.isInteger(answers[item.id])||answers[item.id]<0||answers[item.id]>=item.options.length;})) fail_(400,'Answer every practice question.');
   var checks=q.map(function(item){return {question_id:item.id,correct:answers[item.id]===item.answer,answer:item.answer,explanation:item.explanation};});
-  var result={score:checks.filter(function(c){return c.correct;}).length,maximum:q.length,official:false,checks:checks,submitted_at:now_(),saved:true,quiz_id:quiz.id,quiz_version:quiz.version};
+  var score=checks.filter(function(c){return c.correct;}).length, threshold=quiz.pass_percent||0;
+  var result={score:score,maximum:q.length,official:false,checks:checks,submitted_at:now_(),saved:true,quiz_id:quiz.id,quiz_version:quiz.version,pass_percent:threshold,passed:score*100>=q.length*threshold};
   var id=Utilities.getUuid(), folder=folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.assessments),s.student_id),quiz.id);
-  var artifact=jsonFile_(folder,id+'.json',{attempt_id:id,student_id:s.student_id,answers:answers,result:result,identity_verified:false});
+  result.attempt_id=id;
+  var artifact=jsonFile_(folder,id+'.json',{attempt_id:id,student_id:s.student_id,answers:answers,result:result,quiz_snapshot:quiz,grading_method:'SERVER_ANSWER_KEY',identity_verified:false});
   put_(ctx,'grades',id,{grade_id:id,student_id:s.student_id,title:quiz.title,quiz_id:quiz.id,quiz_version:quiz.version,kind:'PRACTICE',score:result.score,maximum:result.maximum,
-    status:'PRACTICE_ONLY',submitted_at:result.submitted_at,artifact:artifact,file_id:artifact.file_id,identity_verified:false});
+    status:'PRACTICE_ONLY',pass_percent:threshold,passed:result.passed,grading_method:'SERVER_ANSWER_KEY',submitted_at:result.submitted_at,artifact:artifact,file_id:artifact.file_id,identity_verified:false});
   return finishWrite_(ctx,s.student_id,'practice_submission',id,result);
 }
 function route_(ctx,path,method,b,token) {

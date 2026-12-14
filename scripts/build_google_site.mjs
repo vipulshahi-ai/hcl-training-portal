@@ -19,7 +19,7 @@ let config={web_app_url:null};
 try {config=JSON.parse(await fs.readFile('docs/portal-config.json','utf8'));}catch{}
 config.release=packageInfo.version;
 await fs.writeFile('docs/portal-config.json',JSON.stringify(config,null,2)+'\n');
-await fs.writeFile('docs/release.json',JSON.stringify({application_version:packageInfo.version,backend:'google-apps-script',registry_schema:1,journey_seed:'2026-12-12.2',deployment_ledger:'RELEASE_LEDGER.md'},null,2)+'\n');
+await fs.writeFile('docs/release.json',JSON.stringify({application_version:packageInfo.version,backend:'google-apps-script',registry_schema:1,journey_seed:'2026-12-14.1',deployment_ledger:'RELEASE_LEDGER.md'},null,2)+'\n');
 const combined='var PORTAL_RELEASE_ = '+JSON.stringify(packageInfo.version)+';\n'+(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Attendance.js','utf8'));
 await fs.writeFile('scripts/google/Code.gs',combined);
 // A local, read-only editor staging page supports pasting the exact reviewed

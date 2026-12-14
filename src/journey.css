@@ -140,6 +140,10 @@
   width: 20px;
   min-height: 20px;
 }
+.journey-command-log { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; background: #f4f6f7; padding: 16px; }
+.journey-resource-links { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }
+.journey-form fieldset { border:1px solid #d9e0e3; border-radius:8px; padding:16px; }
+.journey-form fieldset label { margin:12px 0; }
 .journey-list > div {
   display: flex;
   justify-content: space-between;

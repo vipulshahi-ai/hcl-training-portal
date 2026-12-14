@@ -72,6 +72,7 @@ export type Dashboard = {
   }[];
   progress: { resource_id: string; state: string; resource_version?: string; current_version?: boolean }[];
   learning: { completed: number; required: number };
+  journey?: {completed:number; assigned:number; submitted:number; score:number; assessed_maximum:number; assigned_maximum:number};
   project: null;
   upcoming_tests: unknown[];
   demo: boolean;
@@ -87,5 +88,8 @@ export type PracticeResult = {
   maximum: number;
   official: boolean;
   saved: boolean;
+  passed?: boolean;
+  pass_percent?: number;
+  attempt_id?: string;
   checks: { question_id: string; correct: boolean; answer: number; explanation: string }[];
 };
