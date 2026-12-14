@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.7.0";
+var PORTAL_RELEASE_ = "0.7.1";
 var PORTAL_CONTENT_ = {
   "modules": [
     {
@@ -926,6 +926,7 @@ function newSession_(ctx,role,student) {
 }
 function studentOnly_(s) {if(s.role!=='student') fail_(403,'Use a student account for this action.');}
 function facultyOnly_(s) {if(s.role!=='faculty') fail_(403,'Faculty access is required.');}
+function reportableStudent_(s) {return s.synthetic !== true && s.exclude_from_reports !== true;}
 function safeStudent_(s) {return {student_id:s.student_id,hcl_id:s.hcl_id,name:s.name,campus:s.campus,training_batch:s.training_batch};}
 function safeResource_(r) {var out={};['id','module_id','title','kind','format','description','byte_length','session_order','version','category','release_label','download_name'].forEach(function(k){out[k]=r[k];});out.view_revision=hash_(r.file_id+':'+(r.version||''));return out;}
 function attendance_(rows) {
@@ -1049,7 +1050,7 @@ function route_(ctx,path,method,b,token) {
   if(journeyResult!==undefined)return journeyResult;
   if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
-  if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').map(function(student){return Object.assign(safeStudent_(student),{account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
+  if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
   if(path==='/admin/roster/sync'&&method==='POST')return syncRoster_(ctx);
   if(path==='/admin/submissions'&&method==='GET')return {submissions:records_(ctx,'submissions').map(function(row){
@@ -1798,7 +1799,7 @@ function reportsGenerate_(ctx) {
       'Late submission',
     ],
   ];
-  var students = records_(ctx, 'students');
+  var students = records_(ctx, 'students').filter(reportableStudent_);
   students.forEach(function (student) {
     var sid = student.student_id,
       j = journeyData_(ctx, sid),

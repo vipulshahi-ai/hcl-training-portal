@@ -659,7 +659,7 @@ function reportsGenerate_(ctx) {
       'Late submission',
     ],
   ];
-  var students = records_(ctx, 'students');
+  var students = records_(ctx, 'students').filter(reportableStudent_);
   students.forEach(function (student) {
     var sid = student.student_id,
       j = journeyData_(ctx, sid),

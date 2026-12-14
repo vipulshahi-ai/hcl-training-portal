@@ -293,6 +293,12 @@ assert.equal(call('/me/journey','GET',{},refreshedQaToken).data.items.find(i=>i.
 assert.equal(call('/me/journey','GET',{},refreshedQaToken).data.assessed_maximum,0);
 assert.equal(call('/admin/learning/reports','POST',{},faculty).ok,true);
 assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Automatic completeness check')));
+// A retained verification profile stays reviewable without entering student reports.
+const qaProfile=sandbox.table_(sandbox.context_(),'students').data.qa;
+sandbox.put_(sandbox.context_(),'students','qa',{...qaProfile,synthetic:true,exclude_from_reports:true});
+assert.equal(call('/admin/students','GET',{},faculty).data.students.some(s=>s.student_id==='qa'),false);
+assert.equal(call('/admin/learning/cohort','GET',{},faculty).data.students.some(s=>s.student.student_id==='qa'),true);
+assert.equal(call('/admin/learning/reports','POST',{},faculty).data.report.student_count,2);
 // All internal helper functions must stay private to google.script.run.
 const functions=[...['Portal.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
