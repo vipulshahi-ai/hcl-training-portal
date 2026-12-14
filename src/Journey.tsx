@@ -555,7 +555,7 @@ export function FacultyJourney() {
                       type="number"
                       min="0"
                       max="1000"
-                      step="0.5"
+                      step="0.1"
                       required
                       defaultValue={editMilestone?.maximum ?? 10}
                       readOnly={editMilestone?.kind === 'QUIZ'}
@@ -568,7 +568,7 @@ export function FacultyJourney() {
                       type="number"
                       min="0"
                       max="1000"
-                      step="0.5"
+                      step="0.1"
                       required
                       defaultValue={editMilestone?.pass_score ?? 6}
                       readOnly={editMilestone?.kind === 'QUIZ'}
@@ -732,7 +732,7 @@ export function FacultyJourney() {
                               name="score"
                               min="0"
                               max={item.milestone.maximum}
-                              step="0.5"
+                              step="0.1"
                               required
                               defaultValue={item.review?.score}
                             />
