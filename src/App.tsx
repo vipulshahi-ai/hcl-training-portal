@@ -709,7 +709,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
                     {
                       {
                         overview: 'Your learning, your work and your next step — all in one place.',
-                        journey: 'Your milestones, evidence, feedback and reflection from Module 18 onward.',
+                        journey: 'Follow each step. Build your skills.',
                         learning:
                           'Understand the concepts. Follow the guide. Build something that works.',
                         practice: 'Check your understanding before you take the next step.',

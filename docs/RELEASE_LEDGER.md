@@ -4,10 +4,18 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.8.0 | Deployment verification pending | Current timeline release | Built and tested; deployment status will follow live verification |
+| 0.7.1 | Version 12, 14 December 2026 5:06 PM IST | 961190a39430a9285b6c8db9cfced090227ff8f0 | Deployed; synthetic profiles stay outside the genuine roster and report exports; live attachment persistence verified |
 | 0.7.0 | Version 11, 14 December 2026 4:01 PM IST | c7bc34e3bf0bea4de242725afe42f3e526cbc61e | Deployed; assignment/quiz/review persistence, completion and decimal marking verified |
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.8.0
+
+My learning journey now shows a numbered timeline, one open task at a time, a next-step marker, short task bullets and simple action labels. Resources, marking criteria, submission forms and saved work open on demand. Later modules sit under Coming later. Draft fields survive a step switch. Faculty task edits override the final Docker short copy. The assessment IDs, publication, marks, completion rules, submission fields and persistence API remain unchanged.
+
+Verification before deployment: TypeScript/production Google build; all 18 Python tests; Google bridge, portal persistence, embedding, assessment form, resource library and timeline checks. A synthetic local browser check covered desktop and phone layout, opening/closing steps and keeping draft input across step switches. See [the student timeline guide](STUDENT_TIMELINE.md).
 
 ## Application 0.7.0
 

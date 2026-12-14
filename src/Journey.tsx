@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, post } from './api';
 import { changeAssessmentType } from './assessmentForm';
+import { taskCopy, timeline } from './journeyTimeline';
 import type { Resource, Student } from './types';
 import './journey.css';
 
@@ -179,24 +180,24 @@ function Evidence({ item }: { item: Item }) {
     </>
   );
 }
-function Summary({ data }: { data: Journey }) {
+function Summary({ data, simple = false }: { data: Journey; simple?: boolean }) {
   return (
     <div className="journey-summary">
       <div>
         <strong>
           {data.completed} / {data.assigned}
         </strong>
-        <span>Assigned milestones completed</span>
+        <span>{simple ? 'Steps done' : 'Assigned milestones completed'}</span>
       </div>
       <div>
         <strong>
-          {data.assessed_maximum ? `${data.score} / ${data.assessed_maximum}` : 'Not assessed'}
+          {data.assessed_maximum ? `${data.score} / ${data.assessed_maximum}` : simple ? 'No marks yet' : 'Not assessed'}
         </strong>
-        <span>Faculty reviewed marks</span>
+        <span>{simple ? 'Your teacher’s marks' : 'Faculty reviewed marks'}</span>
       </div>
       <div>
         <strong>{data.assigned_maximum}</strong>
-        <span>Maximum marks currently assigned</span>
+        <span>{simple ? 'Total marks for open steps' : 'Maximum marks currently assigned'}</span>
       </div>
       <progress
         aria-label="Milestone completion"
@@ -210,117 +211,106 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
   const [data, setData] = useState<Journey | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState('');
-  const load = async () => setData(await api<Journey>('/me/journey'));
-  useEffect(() => {
-    load().catch((e) => setError(e.message));
-  }, []);
+    [message, setMessage] = useState(''),
+    [expanded, setExpanded] = useState<string | null>(null);
+  const load = async () => {
+    const result = await api<Journey>('/me/journey');
+    setData(result);
+    setExpanded(current => current ?? timeline(result.items).nextId);
+  };
+  useEffect(() => { load().catch(e => setError(e.message)); }, []);
   async function submit(event: FormEvent<HTMLFormElement>, m: Milestone) {
     event.preventDefault();
-    const form = event.currentTarget,
-      body = new FormData(form);
+    const form = event.currentTarget, body = new FormData(form);
     body.set('milestone_id', m.id);
-    body.set('evidence_checks',JSON.stringify(body.getAll('evidence_check')));
+    body.set('evidence_checks', JSON.stringify(body.getAll('evidence_check')));
     body.delete('evidence_check');
-    setBusy(true);
-    setError('');
-    setMessage('');
+    setBusy(true); setError(''); setMessage('');
     try {
       await api('/me/journey/submit', { method: 'POST', body });
       form.reset();
-      setMessage('Evidence and reflection saved. Your instructor will review this version.');
+      setMessage('The portal saved your work. Your teacher will check it.');
       try { await load(); await onChange?.(); }
-      catch { setError('Your submission was saved, but the status could not refresh. Reopen the journey to see it; do not submit again.'); }
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+      catch { setError('The portal saved your work. Reopen this page to see the status. Do not submit again.'); }
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   }
-  return (
-    <div className="journey-workspace">
-      {error && (
-        <p role="alert" className="journey-error">
-          {error}
-        </p>
-      )}
-      {message && <p role="status">{message}</p>}
-      {!data ? (
-        <p>Loading your learning journey…</p>
-      ) : (
-        <>
-          <Summary data={data} />
-          <p className="journey-note">
-            Your roadmap covers Modules 18–23. Planned checkpoints open when your instructor assigns
-            them. Opening a guide records a view; completion requires submitted evidence and a
-            faculty review. Practice quiz completion requires its stated score; quiz answers are graded automatically.
-          </p>
-          {data.items.map((item) => (
-            <article className="panel journey-card" key={item.milestone.id}>
+  const plan = timeline(data?.items || []);
+  const labels: Record<string,string> = {NOT_STARTED:'To do', IN_PROGRESS:'Working', SUBMITTED:'Teacher will review', CHANGES_REQUESTED:'Make changes', COMPLETED:'Done', PLANNED:'Opens later'};
+  return <div className="journey-workspace student-timeline">
+    {error && <p role="alert" className="journey-error">{error}</p>}
+    {message && <p role="status" className="journey-save-message">{message}</p>}
+    {!data ? <p>Loading your steps…</p> : <>
+      <Summary data={data} simple />
+      <ul className="journey-pointers journey-intro">
+        <li>Follow the steps in order. Open any step to check your work.</li>
+        <li>Read the guide. Do the task. Submit your work.</li>
+        <li>Your teacher checks your work and gives marks.</li>
+      </ul>
+      <h2 className="timeline-section-title">Your open steps</h2>
+      {!plan.active.length && <p>Your teacher will open your first step soon.</p>}
+      <ol className="journey-timeline" aria-label="Your learning timeline">
+        {plan.active.map((item,index) => {
+          const m=item.milestone, copy=taskCopy(m), open=expanded===m.id;
+          const files=(m.resource_ids || []).map(id=>resources.find(r=>r.id===id)).filter((r):r is Resource=>!!r);
+          return <li key={m.id} className={`timeline-step ${item.state==='COMPLETED'?'timeline-done':''}`}>
+            <span className="timeline-number" aria-hidden="true">{index+1}</span>
+            <article className={`panel journey-card timeline-card ${m.id===plan.nextId?'timeline-next':''}`}>
               <div className="journey-card-heading">
                 <div>
-                  <small>
-                    MODULE {item.milestone.module_id.replace('m', '')} · {item.milestone.kind}
-                  </small>
-                  <h2>{item.milestone.title}</h2>
+                  <small>STEP {index+1} · MODULE {m.module_id.replace('m','')}{m.id===plan.nextId?' · YOUR NEXT STEP':''}</small>
+                  <h3>{copy.title}</h3>
                 </div>
-                {status(item)}
+                <span className={`journey-status state-${item.state.toLowerCase()}`}>{labels[item.state] || stateLabel[item.state] || item.state}</span>
               </div>
-              <p className="journey-instructions">{item.milestone.instructions}</p>
-              {!!item.milestone.resource_ids?.length && <div className="journey-resource-links"><strong>Use these final resources:</strong>{item.milestone.resource_ids.map(id=>{const r=resources.find(resource=>resource.id===id);return r&&onResource?<button type="button" className="button small outline" key={id} onClick={()=>onResource(r)}>{r.title}</button>:null;})}</div>}
-              <p>
-                <strong>Rubric:</strong> {item.milestone.rubric}
-              </p>
-              {item.milestone.kind === 'QUIZ' ? (
-                <p>Practice activity · no marks towards the reviewed milestone total. Completion target: {item.milestone.practice_pass_percent || 0}%.</p>
-              ) : (
-                <p>
-                  Maximum {item.milestone.maximum} · Completion threshold{' '}
-                  {item.milestone.pass_score}
-                  {item.milestone.due_date ? ` · Due ${date(item.milestone.due_date)}` : ''}
-                </p>
-              )}
-              {item.milestone.kind === 'QUIZ' && (
-                <>
-                  <p>
-                    {item.practice
-                      ? `Latest: ${item.practice.score}/${item.practice.maximum}. Best: ${item.practice.best_score ?? item.practice.score}/${item.practice.best_maximum ?? item.practice.maximum}. ${item.practice.passed ? 'Completion target met.' : `Keep practising to reach ${item.milestone.practice_pass_percent || 0}%.`} Practice scores are not faculty-reviewed marks.`
-                      : `Complete this self-check. ${item.milestone.practice_pass_percent ? `Reach ${item.milestone.practice_pass_percent}% to complete it.` : 'A saved attempt completes this activity.'} Your result is saved automatically.`}
-                  </p>
-                  <button className="button primary" onClick={() => onPractice(item.milestone.quiz_id || 'taskboard-foundations')}>
-                    {item.practice ? 'Practise again' : 'Open practice quiz'}
-                  </button>
-                </>
-              )}
-              <Evidence item={item} />
-              {item.state === 'NOT_STARTED' && item.milestone.kind !== 'QUIZ' && (
-                <button
-                  className="button outline"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await post('/me/journey/start', { milestone_id: item.milestone.id });
-                      await load();
-                      await onChange?.();
-                    } catch (e) {
-                      setError((e as Error).message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Start milestone
-                </button>
-              )}
-              {item.milestone.published && item.milestone.kind !== 'QUIZ' && (
-                <details>
-                  <summary>
-                    {item.latest ? 'Submit an improved version' : 'Submit evidence and reflection'}
-                  </summary>
+              <div className="timeline-step-footer">
+                <span>{m.kind==='QUIZ'?'Practice quiz':`${m.maximum} ${m.maximum===1?'mark':'marks'}`}{m.due_date?` · Due ${date(m.due_date)}`:''}</span>
+                <button type="button" className="button small outline" aria-expanded={open} aria-controls={`step-${m.id}`} onClick={()=>setExpanded(open?'':m.id)}>{open?'Close step':'Open step'}</button>
+              </div>
+              <div id={`step-${m.id}`} hidden={!open} className="timeline-step-body">
+                <h4>Do this</h4>
+                <ul className="journey-pointers">{copy.bullets.map((text,i)=><li key={i}>{text}</li>)}</ul>
+                {!!files.length && onResource && <details className="timeline-files">
+                  <summary>Open learning files ({files.length})</summary>
+                  <ul className="journey-file-list">{files.map(r=><li key={r.id}><button type="button" className="button small outline" onClick={()=>onResource(r)}>{r.title}</button></li>)}</ul>
+                </details>}
+                {m.kind==='QUIZ' ? <>
+                  <ul className="journey-pointers journey-note">
+                    <li>Reach {m.practice_pass_percent || 0}% to finish this step.</li>
+                    <li>The portal checks your answers and saves your score.</li>
+                    <li>Practice scores do not add course marks.</li>
+                    {item.practice && <li>Latest score: {item.practice.score}/{item.practice.maximum}. Best score: {item.practice.best_score ?? item.practice.score}/{item.practice.best_maximum ?? item.practice.maximum}.</li>}
+                  </ul>
+                  <button className="button primary" onClick={()=>onPractice(m.quiz_id || 'taskboard-foundations')}>{item.practice?'Try quiz again':'Start quiz'}</button>
+                </> : <>
+                  <details>
+                    <summary>See how to earn marks</summary>
+                    <ul className="journey-pointers">
+                      <li>Your teacher gives up to {m.maximum} marks.</li>
+                      <li>Earn at least {m.pass_score} marks. Your teacher must confirm completion.</li>
+                      {m.rubric.split(';').map((r,i)=><li key={i}>{r.trim()}</li>)}
+                    </ul>
+                  </details>
+                  {item.latest && <div className="timeline-saved">
+                    <ul className="journey-pointers">
+                      <li>You submitted work on {date(item.latest.submitted_at)}{item.latest.late?' · Late':''}.</li>
+                      {item.latest.auto_check && <li>The portal found all required fields. Your teacher checks the work.</li>}
+                      {item.latest.attachment_name && <li>Your file: {item.latest.attachment_name}</li>}
+                      {item.review && <li>Your teacher gave {item.review.score}/{item.review.maximum} marks.</li>}
+                    </ul>
+                    <details><summary>See your saved work and feedback</summary><Evidence item={item} /></details>
+                  </div>}
+                  {item.state==='NOT_STARTED' && <button className="button outline" disabled={busy} onClick={async()=>{
+                    setBusy(true); setError('');
+                    try { await post('/me/journey/start',{milestone_id:m.id}); await load(); await onChange?.(); }
+                    catch(e) { setError((e as Error).message); }
+                    finally { setBusy(false); }
+                  }}>Mark as started</button>}
+                  <details>
+                    <summary>{item.latest?'Send updated work':'Submit your work'}</summary>
                   <form className="journey-form" onSubmit={(e) => submit(e, item.milestone)}>
                     <label>
-                      What did you build or verify?
+                      What did you do?
                       <textarea
                         name="explanation"
                         required
@@ -334,7 +324,7 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
                       <textarea name="learned" required minLength={20} maxLength={3000} rows={3} />
                     </label>
                     <label>
-                      What challenge did you face?
+                      What problem did you face?
                       <textarea
                         name="challenge"
                         required
@@ -354,31 +344,40 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
                       />
                     </label>
                     <label>
-                      GitHub repository or commit link {item.milestone.submission_requirements?.require_artifact ? '(or attach an evidence file)' : '(optional)'}
+                      GitHub link {item.milestone.submission_requirements?.require_artifact ? '(or upload a file)' : '(optional)'}
                       <input type="url" name="repository_url" placeholder="https://github.com/…" />
                     </label>
                     <label>
-                      Evidence file {item.milestone.submission_requirements?.require_artifact ? '(required if no repository link, up to 2 MiB)' : '(optional, up to 2 MiB)'}
+                      Your file {item.milestone.submission_requirements?.require_artifact ? '(use this if you have no GitHub link; max 2 MiB)' : '(optional, up to 2 MiB)'}
                       <input name="file" type="file" />
                     </label>
-                    {item.milestone.submission_requirements?.require_command_log && <label>Commands and observed output<textarea name="command_log" required minLength={30} maxLength={6000} rows={6} placeholder="Paste your exact commands and actual output. Clearly label failed checks or setup blockers." /></label>}
-                    {!!item.milestone.submission_requirements?.checklist.length && <fieldset><legend>Evidence completeness checklist</legend>{item.milestone.submission_requirements.checklist.map(c=><label className="journey-checkbox" key={c.id}><input type="checkbox" name="evidence_check" value={c.id} required />{c.label}</label>)}</fieldset>}
-                    <p className="journey-note">
-                      Run coding exercises on your own laptop. Submit the source/commit and test
-                      output. Automatic checks confirm required fields and evidence are present; faculty checks correctness and awards marks. A new version awaits a new review.
-                    </p>
+                    {item.milestone.submission_requirements?.require_command_log && <label>Your commands and results<textarea name="command_log" required minLength={30} maxLength={6000} rows={6} placeholder="Paste your commands and results. Explain any failed check or setup problem." /></label>}
+                    {!!item.milestone.submission_requirements?.checklist.length && <fieldset><legend>Check before you submit</legend>{item.milestone.submission_requirements.checklist.map(c=><label className="journey-checkbox" key={c.id}><input type="checkbox" name="evidence_check" value={c.id} required />{c.label}</label>)}</fieldset>}
+                    <ul className="journey-pointers journey-note">
+                      <li>Run the work on your laptop.</li>
+                      <li>Submit your own work.</li>
+                      <li>The portal checks the required fields.</li>
+                      <li>Your teacher checks your work and gives marks.</li>
+                      <li>Your teacher checks each new submission again.</li>
+                    </ul>
                     <button className="button primary" disabled={busy}>
                       Save submission
                     </button>
                   </form>
-                </details>
-              )}
+                  </details>
+                </>}
+              </div>
             </article>
-          ))}
-        </>
-      )}
-    </div>
-  );
+          </li>;
+        })}
+      </ol>
+      {!!plan.later.length && <details className="timeline-later">
+        <summary>Coming later · Modules {[...new Set(plan.later.map(item=>item.milestone.module_id.replace('m','')))].join(', ')}</summary>
+        <ul className="journey-pointers">{plan.later.map(item=><li key={item.milestone.id}>Module {item.milestone.module_id.replace('m','')}: {item.milestone.title}</li>)}</ul>
+        <p>Your teacher will open these steps later.</p>
+      </details>}
+    </>}
+  </div>;
 }
 export function FacultyJourney() {
   const [config, setConfig] = useState<Config | null>(null),

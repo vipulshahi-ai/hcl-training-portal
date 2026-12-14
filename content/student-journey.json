@@ -1,0 +1,125 @@
+[
+  {
+    "id": "m18-part1",
+    "source_title": "Part 1 - Web foundations and Docker setup",
+    "source_instructions": "Use Hands-on Part 1 and Classroom Part 1A. Create your own index.html. Compare direct file access with an HTTP server, inspect one browser request, explain the host port, and verify Docker Client, Server and Linux-container readiness. Submit your own HTML/source or a GitHub commit, commands/observations and an HTTP result. Work locally; do not stop unrelated services or change campus/network settings. Explain any blocked setup step honestly and ask faculty for support.",
+    "title": "Check web and Docker",
+    "bullets": [
+      "Open Hands-on Part 1 and Classroom Part 1A.",
+      "Create your own index.html file.",
+      "Open it as a file. Then open it through an HTTP server.",
+      "Inspect one browser request. Explain the host port.",
+      "Check Docker Client, Docker Server and Linux containers.",
+      "Submit your HTML, commands and HTTP result.",
+      "Run the work on your laptop. Leave other services and network settings alone.",
+      "Explain any setup problem. Ask your teacher for help."
+    ]
+  },
+  {
+    "id": "m18-part2",
+    "source_title": "Part 2 - First Docker container",
+    "source_instructions": "Use Hands-on Part 2 and Classroom Part 1B. Pull nginx:alpine, serve your own Part 1 HTML through a read-only bind mount, publish the guide's loopback host port to container port 80, and inspect the HTTP response, logs, ports and mounts. Demonstrate stop/start and container removal; explain which image and host files remain. Include your exact commands and output, a screenshot/output file or repository commit, and one diagnosed issue. Remove only your named lab container.",
+    "title": "Run your first container",
+    "bullets": [
+      "Open Hands-on Part 2 and Classroom Part 1B.",
+      "Pull nginx:alpine.",
+      "Use a read-only bind mount to serve your Part 1 HTML.",
+      "Map the guide's loopback host port to container port 80.",
+      "Check the HTTP result, logs, ports and mounts.",
+      "Stop, start and remove your own lab container.",
+      "Explain which image and host files remain.",
+      "Submit commands, output and a screenshot or GitHub commit.",
+      "Describe one problem and how you found its cause."
+    ]
+  },
+  {
+    "id": "m18-part3",
+    "source_title": "Part 3 - Custom images and C# API",
+    "source_instructions": "Follow the final Hands-on Part 3. Run two independent containers from one image; build your own HTML image; change the source and demonstrate why a COPY-based image needs rebuilding and its container recreating. Build and run the C#/ASP.NET Core API using the guide's compatible SDK/runtime stages. Test /health and /api/tasks and compare the SDK and runtime image roles/sizes without treating the guide's exact size as a required result. Submit Dockerfiles/source or a commit, exact build/run commands, real responses and a diagnosed failure. No withdrawn ZIP pack is required.",
+    "title": "Build images and a C# API",
+    "bullets": [
+      "Open Hands-on Part 3.",
+      "Run two containers from one image.",
+      "Build an image with your own HTML.",
+      "Change the HTML. Rebuild the image and recreate its container.",
+      "Explain why COPY needs those steps.",
+      "Build the C# API. Use the guide's SDK and runtime stages.",
+      "Test /health and /api/tasks. Keep the real responses.",
+      "Compare the SDK and runtime roles and sizes. Use your own size results.",
+      "Submit source, Dockerfiles, commands and output.",
+      "Explain one failed check and how you found its cause."
+    ]
+  },
+  {
+    "id": "m18-docker",
+    "source_title": "Part 4 - Connected Campus Task Tracker",
+    "source_instructions": "Use final Hands-on Part 4. Manually create a user-defined Docker network and start the C# API with alias api and no published API host port. Serve HTML/JavaScript with Nginx, proxy /api/ and /health to api:8080, and publish only the web service on the guide's loopback host port. Show the webpage, /api/tasks and /health, network membership and port output. Explain Chrome -> Nginx -> API -> JSON -> DOM, why localhost is wrong for the upstream, and what would fail if the API stops. Diagnose one issue using your own evidence. Submit source/configuration or commit plus commands/output. Docker Compose, Angular and Part 5 are not required; do not disrupt another student's containers.",
+    "title": "Connect the task tracker",
+    "bullets": [
+      "Open Hands-on Part 4.",
+      "Create a Docker network. Start the C# API with alias api.",
+      "Keep the API host port closed.",
+      "Serve HTML and JavaScript through Nginx.",
+      "Proxy /api/ and /health to api:8080.",
+      "Publish only the web service. Use the guide's loopback host port.",
+      "Check the webpage, /api/tasks and /health.",
+      "Show the network members and ports.",
+      "Explain the path: Chrome → Nginx → API → JSON → page.",
+      "Explain why the proxy uses api rather than localhost.",
+      "Explain what happens when the API stops.",
+      "Submit source, configuration, commands and results.",
+      "Describe one problem and how you found its cause.",
+      "Use the manual Docker steps. Leave other students' containers alone."
+    ]
+  },
+  {
+    "id": "m18-reflection",
+    "source_title": "Docker journey reflection - Parts 1 to 4",
+    "source_instructions": "Reflect on your own Parts 1-4. Compare your first HTML/HTTP experiment with the connected tracker. Explain image versus container, host versus container port, bind mount versus COPY, and browser JavaScript versus server-side proxying using your own examples. Describe one real error, your diagnostic commands, the fix or unresolved blocker, feedback you acted on and one measurable next step. Reference your submitted part/commit/output. Do not copy the guide as your reflection.",
+    "title": "Write your learning notes",
+    "bullets": [
+      "Use your own work from Parts 1–4.",
+      "Compare your first HTML page with the connected tracker.",
+      "Explain image and container. Explain host port and container port.",
+      "Compare bind mount and COPY. Use your own examples.",
+      "Compare browser JavaScript and the server proxy.",
+      "Describe one error. Include the commands you used to find it.",
+      "Explain your fix or the problem you still face.",
+      "Describe feedback you used. Set one clear next goal.",
+      "Point to your own submission, output or commit. Write in your own words."
+    ]
+  },
+  {
+    "id": "m18-practice-quiz",
+    "source_title": "Docker practice quiz - final resources",
+    "source_instructions": "Open the 20-question practice quiz based on final Hands-on Parts 1-4 and the conceptual guides. Answers are checked automatically on the server. All attempts, scores and feedback are saved. Score at least 14/20 (70%) to complete this practice checkpoint; retry to improve. Your best matching-version attempt determines completion, while your latest attempt is also shown. Practice scores add no faculty-reviewed course marks.",
+    "title": "Try the Docker quiz",
+    "bullets": [
+      "Review Parts 1–4 and the concept guides.",
+      "Answer 20 questions.",
+      "The portal checks your answers and saves each attempt.",
+      "Score 14/20 to finish this step.",
+      "Try again to improve. The portal keeps your best score.",
+      "Practice scores do not add course marks."
+    ]
+  },
+  {
+    "id": "m18-pipeline",
+    "source_title": "CI/CD and Kubernetes - explain a release plan",
+    "source_instructions": "Use the final CI/CD and Kubernetes Basics PDF and Docker/Compose conceptual guide. For your Part 4 application, submit a one-page release plan: source commit -> restore/build -> behavior tests -> image build -> scan -> publish -> controlled deployment -> health verification -> rollback. Specify a normal and failing test, explain why failed checks block release and distinguish Pod, Deployment and Service. Explain how Compose could simplify the current manual setup at concept level. Label planned steps as planned and observed results as observed. No cloud account, actual Kubernetes cluster, Angular app, withdrawn exercise ZIP or unfinished Part 5 is required. Attach your own plan or link its GitHub commit.",
+    "title": "Plan a release",
+    "bullets": [
+      "Open CI/CD and Kubernetes Basics and Docker and Docker Compose.",
+      "Write a one-page release plan for your Part 4 app.",
+      "List: source commit → restore/build → tests → image build.",
+      "Continue: scan → publish → deploy → health check → rollback.",
+      "Give one passing test and one failing test.",
+      "Explain why a failed test must stop the release.",
+      "Explain Pod, Deployment and Service.",
+      "Explain how Compose could simplify your manual setup.",
+      "Label each step as planned or tested. Report only checks you ran.",
+      "Attach your plan or link its GitHub commit.",
+      "Keep this step as a plan. You do not need a cloud account or a cluster."
+    ]
+  }
+]
