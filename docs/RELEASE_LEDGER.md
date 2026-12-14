@@ -4,10 +4,22 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
-| 0.7.0 | Pending deployment | Final-resource Module 18 activities, automatic completeness checks and 20-question practice | Local contracts passed; live persistence verification pending |
+| 0.7.0 | Version 11, 14 December 2026 4:01 PM IST | c7bc34e3bf0bea4de242725afe42f3e526cbc61e | Deployed; assignment/quiz/review persistence, completion and decimal marking verified |
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.7.0
+
+Seven Module 18 checkpoints now follow the final resources: four hands-on parts (1+1+2+3 marks), reflection (3), automatically checked practice (0), and a guide-based release plan (10). Later eight checkpoints remain planned. The full roadmap retains 100 marks. No genuine evidence existed when the old combined Docker allocation was split; future submitted assessments retain their frozen scales and rubrics.
+
+The server checks required submission fields, artifact presence, command/output notes and evidence confirmations, then saves a completeness receipt. Faculty checks technical correctness and awards hands-on/reflection/release-plan marks. The new 20-question quiz is scored on the server; a best matching-version result of 14/20 completes its checkpoint. Every attempt remains recorded, while practice contributes no faculty-reviewed marks. The dashboard and My submissions now use the milestone workflow.
+
+Live verification used a clearly labelled synthetic profile: missing evidence was rejected; a complete repository-based submission saved and awaited review; the quiz saved 20/20; acceptance at 0.5 was rejected against a 0.6 threshold; acceptance at 1/1 persisted. A fresh login showed one submission, 2/7 completed and 1/1 reviewed marks. Submission, review and quiz Drive SHA-256 values matched the Sheet receipts and files remained private. Synthetic operational records were archived and cleared; the active roster returned to 52 students and no fabricated work/marks remain. Mark and threshold inputs now support tenths.
+
+18 Python tests, expanded Apps Script contracts, bridge/embed/form/resource checks, TypeScript and production builds passed. [Final interface CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/49265173602). Attachment size/ownership/storage checks passed service tests; the live browser's file chooser could not be automated, so a new browser attachment upload was not independently witnessed. Saved repository-based evidence and its Drive artifact were verified. Report snapshots remain faculty-generated point-in-time exports.
+
+See [Module 18 student/faculty steps and grading rules](MODULE18_ASSESSMENTS.md).
 
 ## Application 0.6.0
 

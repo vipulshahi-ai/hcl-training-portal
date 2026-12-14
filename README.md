@@ -1,5 +1,7 @@
 # HCL Training Portal | Galgotias University
 
+Module 18 now has seven activities based on the final Docker resources, automatic submission-completeness checks, and a server-scored 20-question practice quiz. See [activities, marks and student/faculty steps](docs/MODULE18_ASSESSMENTS.md). Hands-on/reflection quality and course marks require faculty review.
+
 The simple Google release uses HCL ID-only student access, personal dashboards,
 attendance, the final course resources, practical submissions/reviews and scored
 practice quizzes. Open Sans and the Galgotias red/orange/yellow/blue palette are
