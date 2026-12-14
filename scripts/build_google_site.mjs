@@ -19,12 +19,12 @@ let config={web_app_url:null};
 try {config=JSON.parse(await fs.readFile('docs/portal-config.json','utf8'));}catch{}
 config.release=packageInfo.version;
 await fs.writeFile('docs/portal-config.json',JSON.stringify(config,null,2)+'\n');
-await fs.writeFile('docs/release.json',JSON.stringify({application_version:packageInfo.version,backend:'google-apps-script',registry_schema:1,journey_seed:'2026-12-14.1',deployment_ledger:'RELEASE_LEDGER.md'},null,2)+'\n');
-const combined='var PORTAL_RELEASE_ = '+JSON.stringify(packageInfo.version)+';\n'+(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Attendance.js','utf8'));
+await fs.writeFile('docs/release.json',JSON.stringify({application_version:packageInfo.version,backend:'google-apps-script',registry_schema:1,journey_seed:'2026-12-14.2',deployment_ledger:'RELEASE_LEDGER.md'},null,2)+'\n');
+const combined='var PORTAL_RELEASE_ = '+JSON.stringify(packageInfo.version)+';\n'+(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Activities.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Attendance.js','utf8'));
 await fs.writeFile('scripts/google/Code.gs',combined);
 // A local, read-only editor staging page supports pasting the exact reviewed
 // bundle into Apps Script without copying credentials or private roster rows.
 const escaped=combined.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-await fs.writeFile('scripts/google/editor-source.html','<!doctype html><meta charset="utf-8"><title>Portal backend source</title><h1>Reviewed Apps Script source</h1><textarea aria-label="Portal backend source" style="width:95vw;height:80vh">'+escaped+'</textarea>');
+await fs.writeFile('scripts/google/editor-source.html','<!doctype html><meta charset="utf-8"><title>Portal backend source</title><h1>Reviewed Apps Script source</h1><details><summary>Review backend source</summary><textarea aria-label="Portal backend source" style="width:95vw;height:80vh">'+escaped+'</textarea></details>');
 await fs.writeFile('scripts/google/editor-html.html','<!doctype html><meta charset="utf-8"><title>Portal HTML source</title><textarea aria-label="Portal HTML source" style="width:95vw;height:80vh">'+html.replace('<head>','<head><base target="_top">').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</textarea>');
 console.log('Prepared GitHub Pages assets, Apps Script HTML and reviewed backend source.');

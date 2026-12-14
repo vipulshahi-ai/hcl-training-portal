@@ -3,6 +3,7 @@ import { api, post } from './api';
 import { changeAssessmentType } from './assessmentForm';
 import { taskCopy, timeline } from './journeyTimeline';
 import { journeyFiles } from './resourceLibrary';
+import { ShortActivityForm, ShortActivityFeedback, type ShortActivity, type ShortResult } from './ShortActivity';
 import type { Resource, Student } from './types';
 import './journey.css';
 
@@ -23,6 +24,8 @@ type Milestone = {
   quiz_version?: string;
   practice_pass_percent?: number;
   resource_ids?: string[];
+  activity_id?: string;
+  activity_version?: string;
   submission_requirements?: { require_artifact: boolean; require_command_log: boolean; checklist: {id:string;label:string}[] };
 };
 type Entry = {
@@ -37,6 +40,7 @@ type Entry = {
   late?: boolean;
   assessment_snapshot?: Milestone;
   command_log?: string;
+  short_activity?: ShortResult;
   auto_check?: {passed:boolean;checked_at:string;message:string;faculty_review_required:boolean;confirmed_items:{id:string;label:string}[]};
 };
 type Review = {
@@ -49,6 +53,7 @@ type Review = {
 };
 type Item = {
   milestone: Milestone;
+  activity?: ShortActivity | null;
   state: string;
   latest: Entry | null;
   review: Review | null;
@@ -139,17 +144,18 @@ function Evidence({ item }: { item: Item }) {
             <strong>Latest submission:</strong> {date(e.submitted_at)} · {item.attempts} version(s)
             {e.late && <strong> · Late</strong>}
           </p>
-          <p>{e.explanation}</p>
+          {!e.short_activity && <p>{e.explanation}</p>}
+          {e.short_activity && <ShortActivityFeedback result={e.short_activity}/>}
           {e.auto_check && <div role="status" className="journey-note"><strong>Automatic completeness check passed</strong><p>{e.auto_check.message}</p><small>{date(e.auto_check.checked_at)}</small></div>}
           {e.command_log && <details><summary>Commands and observed output</summary><pre className="journey-command-log">{e.command_log}</pre></details>}
-          <dl>
+          {!e.short_activity && <dl>
             <dt>What I learned</dt>
             <dd>{e.learned}</dd>
             <dt>Challenge</dt>
             <dd>{e.challenge}</dd>
             <dt>Next step</dt>
             <dd>{e.next_step}</dd>
-          </dl>
+          </dl>}
           {e.assessment_snapshot && (
             <details>
               <summary>Instructions and rubric when submitted</summary>
@@ -213,24 +219,32 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(''),
-    [expanded, setExpanded] = useState<string | null>(null);
+    [expanded, setExpanded] = useState<string | null>(null),
+    [lastSaved, setLastSaved] = useState('');
   const load = async () => {
     const result = await api<Journey>('/me/journey');
     setData(result);
     setExpanded(current => current ?? timeline(result.items).nextId);
   };
   useEffect(() => { load().catch(e => setError(e.message)); }, []);
-  async function submit(event: FormEvent<HTMLFormElement>, m: Milestone) {
+  async function submit(event: FormEvent<HTMLFormElement>, m: Milestone, activity?:ShortActivity|null) {
     event.preventDefault();
     const form = event.currentTarget, body = new FormData(form);
     body.set('milestone_id', m.id);
-    body.set('evidence_checks', JSON.stringify(body.getAll('evidence_check')));
-    body.delete('evidence_check');
+    if(activity) body.set('answers',JSON.stringify(Object.fromEntries(activity.questions.map(q=>{
+      const answer=body.get(`answer_${q.id}`);
+      return [q.id,answer===null?null:Number(answer)];
+    }))));
+    else {
+      body.set('evidence_checks', JSON.stringify(body.getAll('evidence_check')));
+      body.delete('evidence_check');
+    }
     setBusy(true); setError(''); setMessage('');
     try {
-      await api('/me/journey/submit', { method: 'POST', body });
+      const saved=await api<Entry>('/me/journey/submit', { method: 'POST', body });
       form.reset();
-      setMessage('The portal saved your work. Your teacher will check it.');
+      setLastSaved(m.id);
+      setMessage(saved.short_activity?`Saved. ${saved.short_activity.score}/${saved.short_activity.maximum} answers correct. Check the feedback below.`:'The portal saved your work. Your teacher will check it.');
       try { await load(); await onChange?.(); }
       catch { setError('The portal saved your work. Reopen this page to see the status. Do not submit again.'); }
     } catch (e) { setError((e as Error).message); }
@@ -245,7 +259,7 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
       <Summary data={data} simple />
       <ul className="journey-pointers journey-intro">
         <li>Follow the steps in order. Open any step to check your work.</li>
-        <li>Read the guide. Do the task. Submit your work.</li>
+        <li>Do the task. Answer the quick questions.</li>
         <li>Your teacher checks your work and gives marks.</li>
       </ul>
       <h2 className="timeline-section-title">Your open steps</h2>
@@ -270,7 +284,8 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
               </div>
               <div id={`step-${m.id}`} hidden={!open} className="timeline-step-body">
                 <h4>Do this</h4>
-                <ul className="journey-pointers">{copy.bullets.map((text,i)=><li key={i}>{text}</li>)}</ul>
+                <ul className="journey-pointers">{(item.activity?.steps || copy.bullets).map((text,i)=><li key={i}>{text}</li>)}</ul>
+                {!!item.activity?.commands.length && <><h4>Try these commands</h4><pre className="journey-command-log">{item.activity.commands.join('\n')}</pre></>}
                 {!!files.length && onResource && <details className="timeline-files">
                   <summary>Open PDFs ({files.length})</summary>
                   <ul className="journey-file-list">{files.map(r=><li key={r.id}><button type="button" className="button small outline" onClick={()=>onResource(r)}>{r.title}</button></li>)}</ul>
@@ -284,30 +299,28 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
                   </ul>
                   <button className="button primary" onClick={()=>onPractice(m.quiz_id || 'taskboard-foundations')}>{item.practice?'Try quiz again':'Start quiz'}</button>
                 </> : <>
-                  <details>
-                    <summary>See how to earn marks</summary>
-                    <ul className="journey-pointers">
-                      <li>Your teacher gives up to {m.maximum} marks.</li>
-                      <li>Earn at least {m.pass_score} marks. Your teacher must confirm completion.</li>
-                      {m.rubric.split(';').map((r,i)=><li key={i}>{r.trim()}</li>)}
-                    </ul>
-                  </details>
                   {item.latest && <div className="timeline-saved">
                     <ul className="journey-pointers">
                       <li>You submitted work on {date(item.latest.submitted_at)}{item.latest.late?' · Late':''}.</li>
                       {item.latest.auto_check && <li>The portal found all required fields. Your teacher checks the work.</li>}
                       {item.latest.attachment_name && <li>Your file: {item.latest.attachment_name}</li>}
+                      {item.latest.short_activity && <li>Quick check: {item.latest.short_activity.score}/{item.latest.short_activity.maximum} correct.</li>}
+                      {item.activity && !item.latest.short_activity && <li>Your earlier work stays here. You can try the new short check below.</li>}
                       {item.review && <li>Your teacher gave {item.review.score}/{item.review.maximum} marks.</li>}
                     </ul>
+                    {item.latest.short_activity && <details open={lastSaved===m.id}><summary>See answers and fixes</summary><ShortActivityFeedback result={item.latest.short_activity}/></details>}
                     <details><summary>See your saved work and feedback</summary><Evidence item={item} /></details>
                   </div>}
-                  {item.state==='NOT_STARTED' && <button className="button outline" disabled={busy} onClick={async()=>{
+                  {item.state==='NOT_STARTED' && !item.activity && <button className="button outline" disabled={busy} onClick={async()=>{
                     setBusy(true); setError('');
                     try { await post('/me/journey/start',{milestone_id:m.id}); await load(); await onChange?.(); }
                     catch(e) { setError((e as Error).message); }
                     finally { setBusy(false); }
                   }}>Mark as started</button>}
-                  <details>
+                  {item.activity ? <details>
+                    <summary>{item.latest?'Try the short check again':`Answer ${item.activity.questions.length} quick questions`}</summary>
+                    <ShortActivityForm key={`${m.id}:${item.activity.version}`} activity={item.activity} busy={busy} onSubmit={event=>submit(event,m,item.activity)}/>
+                  </details> : <details>
                     <summary>{item.latest?'Send updated work':'Submit your work'}</summary>
                   <form className="journey-form" onSubmit={(e) => submit(e, item.milestone)}>
                     <label>
@@ -365,7 +378,7 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
                       Save submission
                     </button>
                   </form>
-                  </details>
+                  </details>}
                 </>}
               </div>
             </article>

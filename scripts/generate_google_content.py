@@ -14,7 +14,9 @@ for r in resources:
                      else 'm18-images-api' if r['id'] in ('m18-hands-3','m18-hands-4')
                      else 'm18-containers' if '1b' in r['id'] or r['id']=='m18-hands-2' else 'm18-foundations')
 module18 = json.loads((root/'content/module18-final.json').read_text(encoding='utf-8'))
+activities = json.loads((root/'content/module18-activities.json').read_text(encoding='utf-8'))
 content = dict(modules=MODULES, practicals=PRACTICALS, practice=PRACTICE, resources=resources,
-               module18_milestones=module18['milestones'], quizzes=[module18['quiz']])
+               module18_milestones=module18['milestones'], quizzes=[module18['quiz']],
+               short_activities=activities['activities'])
 (root/'scripts/google/Content.js').write_text('var PORTAL_CONTENT_ = '+json.dumps(content,ensure_ascii=True,indent=2)+';\n',encoding='utf-8')
 print(f'Prepared {len(resources)} published resources.')

@@ -38,6 +38,7 @@ const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Portal.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Content.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/Activities.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Attendance.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
@@ -51,6 +52,13 @@ for(const [id,hcl,name] of [['a','HCLTFP9991001','Test Student A'],['b','HCLTFP9
 }
 sandbox.seedResources_(ctx);
 sandbox.setupJourney_(ctx);
+assert.equal(sandbox.records_(ctx,'milestones').filter(m=>m.activity_id).length,6,'Fresh courses use the short activities');
+// Keep the existing compatibility contracts on a populated legacy registry.
+for(const old of sandbox.PORTAL_CONTENT_.module18_milestones) {
+  const current={...sandbox.table_(sandbox.context_(),'milestones').data[old.id],...old};
+  delete current.activity_id; delete current.activity_version;
+  sandbox.put_(sandbox.context_(),'milestones',old.id,current);
+}
 const call=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
 assert.equal(call('/me/dashboard').status,401);
 assert.equal(call('/admin/students').status,401);
@@ -299,7 +307,48 @@ sandbox.put_(sandbox.context_(),'students','qa',{...qaProfile,synthetic:true,exc
 assert.equal(call('/admin/students','GET',{},faculty).data.students.some(s=>s.student_id==='qa'),false);
 assert.equal(call('/admin/learning/cohort','GET',{},faculty).data.students.some(s=>s.student.student_id==='qa'),true);
 assert.equal(call('/admin/learning/reports','POST',{},faculty).data.report.student_count,2);
+// Short activities grade choices on the server while preserving faculty course marks.
+const shortDef=sandbox.PORTAL_CONTENT_.short_activities.find(a=>a.milestone_id==='m18-part2');
+const shortMilestone={...sandbox.table_(sandbox.context_(),'milestones').data['m18-part2'],...sandbox.shortActivityMilestone_(shortDef),published:true};
+sandbox.put_(sandbox.context_(),'milestones',shortMilestone.id,shortMilestone);
+const shortPublic=call('/me/journey','GET',{},refreshedQaToken).data.items.find(i=>i.milestone.id===shortMilestone.id).activity;
+assert.equal(shortPublic.questions.length,3);assert.equal('answer' in shortPublic.questions[0],false);assert.equal('explanation' in shortPublic.questions[0],false);
+const shortBody={milestone_id:shortMilestone.id,activity_id:shortDef.id,activity_version:shortDef.version,own_work:'yes',task_result:'BLOCKED',command_log:'docker ps\nCannot connect to the Docker daemon',answers:Object.fromEntries(shortDef.questions.map(q=>[q.id,q.answer])),score:999};
+const beforeShort=driveWrites;
+for(const bad of [{...shortBody,activity_version:'old'},{...shortBody,answers:{}},{...shortBody,answers:{...shortBody.answers,unknown:0}},{...shortBody,own_work:''},{...shortBody,command_log:''},{...shortBody,file:{name:'unneeded.txt',content:Buffer.from('x').toString('base64')}}]) assert.equal(call('/me/journey/submit','POST',bad,refreshedQaToken).ok,false);
+assert.equal(driveWrites,beforeShort,'Rejected short forms create no evidence');
+const shortRequest={path:'/me/journey/submit',method:'POST',body:shortBody,token:refreshedQaToken,command_id:randomUUID()};
+const shortSaved=sandbox.portalApi(shortRequest);assert.equal(shortSaved.ok,true);assert.equal(shortSaved.data.short_activity.score,3,'Ignore a client-supplied score');
+assert.equal(shortSaved.data.short_activity.task_result,'BLOCKED');assert.equal('private_activity_snapshot' in shortSaved.data,false);
+assert.equal(call('/me/journey','GET',{},refreshedQaToken).data.items.find(i=>i.milestone.id===shortMilestone.id).state,'SUBMITTED','A quiz score does not certify laptop execution');
+const shortRow=sandbox.table_(sandbox.context_(),'journey_entries').data[shortSaved.data.entry_id];
+const shortFile=JSON.parse(files.get(shortRow.file_id).getBlob().getDataAsString());
+assert.equal(shortFile.private_activity_snapshot.questions.length,3);assert.equal(shortFile.short_activity.score,3);
+assert.equal(sandbox.table_(sandbox.context_(),'grades').data[shortSaved.data.entry_id].status,'PRACTICE_ONLY');
+const onceDrive=driveWrites;assert.equal(sandbox.portalApi(shortRequest).data.entry_id,shortSaved.data.entry_id);assert.equal(driveWrites,onceDrive,'Replay adds no duplicate short evidence');
+const shortWrong=call('/me/journey/submit','POST',{...shortBody,answers:Object.fromEntries(shortDef.questions.map(q=>[q.id,(q.answer+1)%q.options.length]))},refreshedQaToken);
+assert.equal(shortWrong.data.short_activity.score,0);assert.equal(shortWrong.data.short_activity.checks[0].correct,false);assert.ok(shortWrong.data.short_activity.checks[0].explanation);
+const reflectionDef=sandbox.PORTAL_CONTENT_.short_activities.find(a=>a.milestone_id==='m18-reflection');
+sandbox.put_(sandbox.context_(),'milestones','m18-reflection',{...sandbox.table_(sandbox.context_(),'milestones').data['m18-reflection'],...sandbox.shortActivityMilestone_(reflectionDef),published:true});
+const reflectionBody={milestone_id:'m18-reflection',activity_id:reflectionDef.id,activity_version:'1',own_work:'yes',answers:Object.fromEntries(reflectionDef.questions.map(q=>[q.id,q.answer]))};
+assert.equal(call('/me/journey/submit','POST',reflectionBody,refreshedQaToken).status,400,'Reflection requires a real next-goal choice');
+assert.equal(call('/me/journey/submit','POST',{...reflectionBody,next_goal:reflectionDef.next_goal_options[0]},refreshedQaToken).ok,true,'Reflection needs choices, not paragraphs');
+const trackerDef=sandbox.PORTAL_CONTENT_.short_activities.find(a=>a.milestone_id==='m18-docker');
+sandbox.put_(sandbox.context_(),'milestones','m18-docker',{...sandbox.table_(sandbox.context_(),'milestones').data['m18-docker'],...sandbox.shortActivityMilestone_(trackerDef),published:true});
+const trackerBody={...shortBody,milestone_id:'m18-docker',activity_id:trackerDef.id,answers:Object.fromEntries(trackerDef.questions.map(q=>[q.id,q.answer]))};
+assert.equal(call('/me/journey/submit','POST',trackerBody,refreshedQaToken).status,400,'The connected task still needs its source artifact');
+assert.equal(call('/me/journey/submit','POST',{...trackerBody,repository_url:'https://github.com/example/synthetic-source'},refreshedQaToken).ok,true);
+const trackerUpload=call('/me/journey/submit','POST',{...trackerBody,file:{name:'Dockerfile.txt',content:Buffer.from('SYNTHETIC SOURCE ONLY').toString('base64')}},refreshedQaToken);
+assert.equal(trackerUpload.ok,true);assert.equal(trackerUpload.data.attachment_name,'Dockerfile.txt');
+assert.equal(Buffer.from(call('/journey/entries/'+trackerUpload.data.entry_id+'/attachment','GET',{},faculty).data.content,'base64').toString(),'SYNTHETIC SOURCE ONLY');
+assert.equal(call('/journey/entries/'+trackerUpload.data.entry_id+'/attachment','GET',{},bToken).status,404);
+// Structured report rendering escapes student-facing values and includes quiz feedback.
+assert.ok(sandbox.shortActivityReport_(shortFile).includes('Quick check'));
+assert.equal(sandbox.shortActivityReport_({...shortFile,short_activity:{...shortFile.short_activity,next_goal:'<script>bad</script>'}}).includes('<script>bad'),false);
+assert.equal(call('/me/journey/submit','POST',shortBody,bToken).ok,true,'Create reportable synthetic evidence for the report check');
+assert.equal(call('/admin/learning/reports','POST',{},faculty).ok,true);
+assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Quick check')));
 // All internal helper functions must stay private to google.script.run.
-const functions=[...['Portal.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

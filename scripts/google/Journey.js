@@ -46,7 +46,7 @@ var JOURNEY_MODULES_ = [
   ],
 ];
 // Versioned fresh-course defaults. Populated registries are never overwritten.
-var JOURNEY_SEED_VERSION_ = '2026-12-14.1';
+var JOURNEY_SEED_VERSION_ = '2026-12-14.2';
 var JOURNEY_SEED_ = PORTAL_CONTENT_.module18_milestones.concat([
   {
     "id": "m19-cloud",
@@ -196,6 +196,8 @@ function setupJourney_(ctx) {
   if (!existingMilestones.length) {
     JOURNEY_SEED_.forEach(function (m) {
       var row = JSON.parse(JSON.stringify(m)); row.updated_at = now_();
+      var short=(PORTAL_CONTENT_.short_activities||[]).find(function(a){return a.milestone_id===row.id;});
+      if(short) Object.assign(row,shortActivityMilestone_(short));
       put_(ctx, 'milestones', row.id, row);
     });
     put_(ctx, 'settings', 'journey-seed', {key:'journey-seed', value:JOURNEY_SEED_VERSION_, state:'INITIALIZED', initialized_at:now_()});
@@ -283,6 +285,7 @@ function journeyData_(ctx, id) {
         : 'PLANNED';
     return {
       milestone: m,
+      activity: publicActivity_(m),
       state: state,
       latest: latest ? publicEntry_(latest) : null,
       review: review ? publicReview_(review) : null,
@@ -314,6 +317,7 @@ function publicEntry_(e) {
   var r = Object.assign({}, e);
   delete r.file_id;
   delete r.attachment;
+  delete r.private_activity_snapshot;
   return r;
 }
 function publicReview_(e) {
@@ -425,20 +429,29 @@ function submitJourney_(ctx, s, b) {
   if (m.kind === 'QUIZ')
     fail_(400, 'Complete this activity using Practice & tests. Its result is saved automatically.');
   var id = Utilities.getUuid(), stamp = now_(),
+    activity=activityDefinition_(m),
     row = {
       entry_id: id,
       student_id: s.student_id,
       milestone_id: m.id,
       submitted_at: stamp,
-      explanation: boundedText_(b.explanation, 20, 10000, 'Evidence explanation'),
-      learned: boundedText_(b.learned, 20, 3000, 'What you learned'),
-      challenge: boundedText_(b.challenge, 10, 2000, 'Challenge'),
-      next_step: boundedText_(b.next_step, 10, 2000, 'Next step'),
+      explanation: activity?'':boundedText_(b.explanation, 20, 10000, 'Evidence explanation'),
+      learned: activity?'':boundedText_(b.learned, 20, 3000, 'What you learned'),
+      challenge: activity?'':boundedText_(b.challenge, 10, 2000, 'Challenge'),
+      next_step: activity?'':boundedText_(b.next_step, 10, 2000, 'Next step'),
       repository_url: String(b.repository_url || '').trim(),
       identity_verified: false,
       late: lateSubmission_(m.due_date, stamp),
       assessment_snapshot: JSON.parse(JSON.stringify(m)),
     };
+  if(activity) {
+    row.short_activity=gradeShortActivity_(activity,b,stamp);
+    row.command_log=activity.require_command_log?boundedText_(b.command_log,1,2000,'One command and its result'):'';
+    row.private_activity_snapshot=JSON.parse(JSON.stringify(activity));
+    row.explanation=activity.require_command_log?'Task result: '+({DONE:'It worked',BLOCKED:'I got an error',NEED_HELP:'I need help'}[row.short_activity.task_result]):activity.title+' — choice activity';
+    row.next_step=row.short_activity.next_goal;
+    if(!activity.require_artifact&&(row.repository_url||(b.file&&b.file.name))) fail_(400,'This step does not need a file or GitHub link.');
+  }
   if (
     row.repository_url &&
     !/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:[/?#].*)?$/.test(
@@ -464,8 +477,14 @@ function submitJourney_(ctx, s, b) {
         .replace(/[\x00-\x1f]/g, '')
         .slice(0, 160) || 'attachment';
   }
-  row.auto_check=checkJourneyEvidence_(m,b,!!row.repository_url||!!bytes,stamp);
-  if(row.auto_check) row.command_log=row.auto_check.command_log;
+  if(activity) {
+    if(activity.require_artifact&&!row.repository_url&&!bytes) fail_(400,'Add your source file or GitHub link for this task.');
+    row.auto_check={policy:'SHORT_ACTIVITY_COMPLETENESS',version:'1',passed:true,checked_at:stamp,faculty_review_required:true,
+      message:'The required choices and results are present. Your teacher checks the task and gives course marks.'};
+  } else {
+    row.auto_check=checkJourneyEvidence_(m,b,!!row.repository_url||!!bytes,stamp);
+    if(row.auto_check) row.command_log=row.auto_check.command_log;
+  }
   var folder = folderChild_(
     folderChild_(
       folderChild_(
@@ -485,6 +504,8 @@ function submitJourney_(ctx, s, b) {
   row.file_id = artifact.file_id;
   row.sha256 = artifact.sha256;
   put_(ctx, 'journey_entries', id, row);
+  if(activity) put_(ctx,'grades',id,{grade_id:id,student_id:s.student_id,title:activity.title+' — Quick check',kind:'PRACTICE',quiz_id:activity.id,quiz_version:activity.version,
+    score:row.short_activity.score,maximum:row.short_activity.maximum,status:'PRACTICE_ONLY',grading_method:'SERVER_ANSWER_KEY',submitted_at:stamp,file_id:artifact.file_id,artifact:artifact,identity_verified:false});
   return finishWrite_(ctx, s.student_id, 'submit_milestone', id, publicEntry_(row));
 }
 function reviewJourney_(ctx, b) {
@@ -741,6 +762,7 @@ function reportsGenerate_(ctx) {
             (i.latest
               ? '<h3>Evidence and reflection</h3><p>' +
                 htmlEscape_(i.latest.explanation) +
+                (i.latest.short_activity ? '</p>'+shortActivityReport_(i.latest)+'<p>' : '') +
                 (i.latest.auto_check ? '</p><p><b>Automatic completeness check:</b> '+htmlEscape_(i.latest.auto_check.message) : '') +
                 (i.latest.command_log ? '</p><p><b>Commands and observed output:</b> '+htmlEscape_(i.latest.command_log) : '') +
                 '</p><p><b>Learned:</b> ' +

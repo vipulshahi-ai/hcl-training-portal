@@ -136,6 +136,13 @@
   align-items: center;
   gap: 10px;
 }
+.journey-form .journey-choice { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; line-height: 1.6; }
+.journey-choice input { width: 20px; min-width: 20px; min-height: 20px; margin-top: 3px; accent-color: #b0322c; }
+.short-question legend { font-weight: 700; padding: 0 6px; }
+.short-question { margin: 6px 0; }
+.short-feedback > ol { padding-left: 22px; }
+.short-feedback > ol > li { margin: 18px 0; }
+.short-feedback .journey-pointers { margin-bottom: 8px; }
 .journey-checkbox input {
   width: 20px;
   min-height: 20px;

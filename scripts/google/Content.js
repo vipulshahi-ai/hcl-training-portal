@@ -761,5 +761,367 @@ var PORTAL_CONTENT_ = {
         }
       ]
     }
+  ],
+  "short_activities": [
+    {
+      "id": "docker-web-check",
+      "milestone_id": "m18-part1",
+      "version": "1",
+      "title": "Check web and Docker",
+      "steps": [
+        "Open Hands-on Part 1. Create your own index.html.",
+        "Open the page as a file. Then use an HTTP server.",
+        "Check Docker Client, Server and Linux-container mode.",
+        "Paste one command and its result. Answer three questions."
+      ],
+      "commands": [
+        "docker version",
+        "docker info --format \"{{.OSType}}\""
+      ],
+      "questions": [
+        {
+          "id": "web-http",
+          "prompt": "What changes when you use an HTTP URL instead of file://?",
+          "options": [
+            "The browser sends a request to a server.",
+            "Docker builds an image.",
+            "The browser runs the C# API."
+          ],
+          "answer": 0,
+          "explanation": "HTTP contacts a server. file:// opens a local file.",
+          "code": ""
+        },
+        {
+          "id": "web-daemon",
+          "prompt": "Docker shows this error. What should you check first?",
+          "options": [
+            "Rename the HTML file.",
+            "Check that Docker is running and the selected context is correct.",
+            "Delete every image."
+          ],
+          "answer": 1,
+          "explanation": "Check Docker and its selected context. A client version alone does not show a working server.",
+          "code": "Cannot connect to the Docker daemon"
+        },
+        {
+          "id": "web-port",
+          "prompt": "Your web server listens on host port 8080. Which URL uses it?",
+          "options": [
+            "http://127.0.0.1:80",
+            "file://8080",
+            "http://127.0.0.1:8080"
+          ],
+          "answer": 2,
+          "explanation": "The number after the host selects the server port.",
+          "code": ""
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Own HTTP/command result 0.4; Docker readiness or clear blocker 0.4; quick-check understanding 0.2."
+    },
+    {
+      "id": "docker-container-check",
+      "milestone_id": "m18-part2",
+      "version": "1",
+      "title": "Run your first container",
+      "steps": [
+        "Follow Hands-on Part 2. Run Nginx with your own HTML.",
+        "Open the page through the guide\u2019s host port.",
+        "Check the ports and read-only bind mount.",
+        "Stop and start your own lab container.",
+        "Paste one command and its result. Answer three questions."
+      ],
+      "commands": [
+        "docker ps",
+        "docker ps -a --filter status=exited"
+      ],
+      "questions": [
+        {
+          "id": "container-ps",
+          "prompt": "What does docker ps show by default?",
+          "options": [
+            "Running containers.",
+            "Every image on the laptop.",
+            "Only stopped containers."
+          ],
+          "answer": 0,
+          "explanation": "docker ps lists running containers. Add -a to include other container states.",
+          "code": "docker ps"
+        },
+        {
+          "id": "container-filter",
+          "prompt": "What does this filter select?",
+          "options": [
+            "Containers with any open port.",
+            "Containers with status exited.",
+            "Images that use Nginx."
+          ],
+          "answer": 1,
+          "explanation": "--filter limits the results. status=exited selects stopped containers in that state.",
+          "code": "docker ps -a --filter status=exited"
+        },
+        {
+          "id": "container-port",
+          "prompt": "Which port should the browser use on this laptop?",
+          "options": [
+            "80",
+            "127",
+            "8080"
+          ],
+          "answer": 2,
+          "explanation": "The mapping uses host IP:host port:container port. Open host port 8080.",
+          "code": "-p 127.0.0.1:8080:80"
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Container and port evidence 0.5; lifecycle result 0.3; quick-check understanding 0.2."
+    },
+    {
+      "id": "docker-image-check",
+      "milestone_id": "m18-part3",
+      "version": "1",
+      "title": "Build images and a C# API",
+      "steps": [
+        "Follow Hands-on Part 3. Build your own HTML image.",
+        "Edit the HTML. Rebuild the image and recreate its container.",
+        "Build the C# API with the guide\u2019s SDK and runtime stages.",
+        "Check /health and /api/tasks.",
+        "Paste one build command or endpoint result. Answer three questions."
+      ],
+      "commands": [
+        "docker images",
+        "docker ps"
+      ],
+      "questions": [
+        {
+          "id": "image-copy",
+          "prompt": "You edit index.html after this build. How do you update the container\u2019s page?",
+          "options": [
+            "Rebuild the image and recreate the container.",
+            "Refresh Chrome only.",
+            "Run docker logs only."
+          ],
+          "answer": 0,
+          "explanation": "COPY takes files at build time. Rebuild and recreate to use the changed file.",
+          "code": "COPY index.html /usr/share/nginx/html/index.html"
+        },
+        {
+          "id": "image-sdk",
+          "prompt": "The runtime stage reports this error. Where should dotnet build run?",
+          "options": [
+            "Inside Chrome.",
+            "In the SDK build stage.",
+            "In the Nginx web container."
+          ],
+          "answer": 1,
+          "explanation": "Use the SDK to build. Use a compatible runtime to run the published output.",
+          "code": "No .NET SDKs were found."
+        },
+        {
+          "id": "image-host-port",
+          "prompt": "The API works inside its container. This mapping uses host port 8082. Which host URL checks health?",
+          "options": [
+            "http://127.0.0.1:80/health",
+            "http://127.0.0.1:8080/health",
+            "http://127.0.0.1:8082/health"
+          ],
+          "answer": 2,
+          "explanation": "The host uses port 8082. Docker forwards it to container port 8080.",
+          "code": "127.0.0.1:8082->8080/tcp"
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Image and rebuild result 0.5; API/build result 0.8; diagnosis 0.5; reproducible command 0.2."
+    },
+    {
+      "id": "docker-network-check",
+      "milestone_id": "m18-docker",
+      "version": "1",
+      "title": "Connect the task tracker",
+      "steps": [
+        "Follow Hands-on Part 4. Create a shared Docker network.",
+        "Start the API with alias api. Keep its host port closed.",
+        "Start Nginx on that network. Use api:8080 as the upstream.",
+        "Check the webpage, /api/tasks and /health.",
+        "Paste one command/result. Add your source file or GitHub link."
+      ],
+      "commands": [
+        "docker ps",
+        "docker network ls"
+      ],
+      "questions": [
+        {
+          "id": "network-localhost",
+          "prompt": "Nginx runs in the web container. Why does this upstream fail to reach the separate API?",
+          "options": [
+            "localhost points to the web container itself.",
+            "Docker blocks all HTTP requests.",
+            "The browser must compile C#."
+          ],
+          "answer": 0,
+          "explanation": "Use api:8080 on the shared network. localhost points to the container making the request.",
+          "code": "proxy_pass http://localhost:8080;"
+        },
+        {
+          "id": "network-internal",
+          "prompt": "The API has no host port mapping. How can Nginx reach it?",
+          "options": [
+            "Publish every API port to the internet.",
+            "Use api:8080 on the shared Docker network.",
+            "Read the API source file in Chrome."
+          ],
+          "answer": 1,
+          "explanation": "Containers on the shared network can use the API alias and internal port.",
+          "code": ""
+        },
+        {
+          "id": "network-502",
+          "prompt": "The HTML loads, but /api/tasks returns 502. What should you check first?",
+          "options": [
+            "Delete the HTML file.",
+            "Change every port at random.",
+            "Check API status, logs and the shared network."
+          ],
+          "answer": 2,
+          "explanation": "Static files can load while the upstream API fails. Check the API and its network path first.",
+          "code": ""
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": true,
+      "next_goal_options": [],
+      "course_rubric": "Connected app checks 1.2; network and proxy understanding 0.8; diagnosis 0.7; own source 0.3."
+    },
+    {
+      "id": "docker-reflection-check",
+      "milestone_id": "m18-reflection",
+      "version": "1",
+      "title": "Review common mistakes",
+      "steps": [
+        "Think about your work in Parts 1\u20134.",
+        "Answer three short scenarios.",
+        "Choose what you will practise next."
+      ],
+      "commands": [],
+      "questions": [
+        {
+          "id": "reflection-port",
+          "prompt": "Your host port 8080 is busy. What is a safe next step?",
+          "options": [
+            "Use another free host port, such as 8081.",
+            "Stop every student\u2019s container.",
+            "Delete Docker."
+          ],
+          "answer": 0,
+          "explanation": "Choose a free host port. Leave unrelated containers and services alone.",
+          "code": ""
+        },
+        {
+          "id": "reflection-files",
+          "prompt": "You remove your lab container. What happens to the HTML in its bind-mounted host folder?",
+          "options": [
+            "Docker always deletes it.",
+            "The host file stays in its folder.",
+            "Docker converts it into C#."
+          ],
+          "answer": 1,
+          "explanation": "The host folder is separate from the container. Removing the container does not remove that host file.",
+          "code": ""
+        },
+        {
+          "id": "reflection-evidence",
+          "prompt": "Your API check fails. What should you share with your teacher?",
+          "options": [
+            "Only a copied success screenshot.",
+            "A claim that the guide worked.",
+            "Your command, real error and the check you tried next."
+          ],
+          "answer": 2,
+          "explanation": "Share the real result. It helps your teacher find the cause and plan the next check.",
+          "code": ""
+        }
+      ],
+      "require_command_log": false,
+      "require_artifact": false,
+      "next_goal_options": [
+        "Docker commands and filters",
+        "Ports and HTTP requests",
+        "Images and build stages",
+        "Networks and proxy errors"
+      ],
+      "course_rubric": "Common-error choice 1; container/files choice 1; honest debugging choice and next goal 1."
+    },
+    {
+      "id": "docker-release-check",
+      "milestone_id": "m18-pipeline",
+      "version": "1",
+      "title": "Check a release plan",
+      "steps": [
+        "Read the CI/CD and Kubernetes guide.",
+        "Use your Part 4 app as the example.",
+        "Answer four short scenarios. You do not need a cloud account."
+      ],
+      "commands": [],
+      "questions": [
+        {
+          "id": "release-gate",
+          "prompt": "The image builds, but a behaviour test fails. What should the pipeline do?",
+          "options": [
+            "Stop the release. Fix the problem and rerun the checks.",
+            "Publish because the build passed.",
+            "Delete the test log."
+          ],
+          "answer": 0,
+          "explanation": "A failed behaviour test must block release. Build success does not prove correct behaviour.",
+          "code": ""
+        },
+        {
+          "id": "release-order",
+          "prompt": "Which release order makes sense?",
+          "options": [
+            "Deploy \u2192 ignore tests \u2192 build.",
+            "Build and test \u2192 publish \u2192 deploy \u2192 check health.",
+            "Publish \u2192 write source \u2192 skip health checks."
+          ],
+          "answer": 1,
+          "explanation": "Build and test first. Check the deployed app before you accept the release.",
+          "code": ""
+        },
+        {
+          "id": "release-rollback",
+          "prompt": "A new deployment fails its health check. What should the plan include?",
+          "options": [
+            "Keep sending traffic to the failed version.",
+            "Remove every previous image.",
+            "Restore the known working version and investigate."
+          ],
+          "answer": 2,
+          "explanation": "Keep a known working version and a clear rollback step.",
+          "code": ""
+        },
+        {
+          "id": "release-service",
+          "prompt": "Which Kubernetes object gives stable network access to matching Pods?",
+          "options": [
+            "Service.",
+            "Dockerfile.",
+            "Git commit."
+          ],
+          "answer": 0,
+          "explanation": "A Service gives stable access to selected Pods. A Deployment manages replicas and rollout.",
+          "code": ""
+        }
+      ],
+      "require_command_log": false,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Test-gate decision 3; release order 2; rollback choice 3; Service role 2."
+    }
   ]
 };

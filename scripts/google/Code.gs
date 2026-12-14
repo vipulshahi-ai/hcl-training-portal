@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.8.1";
+var PORTAL_RELEASE_ = "0.9.0";
 var PORTAL_CONTENT_ = {
   "modules": [
     {
@@ -762,6 +762,368 @@ var PORTAL_CONTENT_ = {
         }
       ]
     }
+  ],
+  "short_activities": [
+    {
+      "id": "docker-web-check",
+      "milestone_id": "m18-part1",
+      "version": "1",
+      "title": "Check web and Docker",
+      "steps": [
+        "Open Hands-on Part 1. Create your own index.html.",
+        "Open the page as a file. Then use an HTTP server.",
+        "Check Docker Client, Server and Linux-container mode.",
+        "Paste one command and its result. Answer three questions."
+      ],
+      "commands": [
+        "docker version",
+        "docker info --format \"{{.OSType}}\""
+      ],
+      "questions": [
+        {
+          "id": "web-http",
+          "prompt": "What changes when you use an HTTP URL instead of file://?",
+          "options": [
+            "The browser sends a request to a server.",
+            "Docker builds an image.",
+            "The browser runs the C# API."
+          ],
+          "answer": 0,
+          "explanation": "HTTP contacts a server. file:// opens a local file.",
+          "code": ""
+        },
+        {
+          "id": "web-daemon",
+          "prompt": "Docker shows this error. What should you check first?",
+          "options": [
+            "Rename the HTML file.",
+            "Check that Docker is running and the selected context is correct.",
+            "Delete every image."
+          ],
+          "answer": 1,
+          "explanation": "Check Docker and its selected context. A client version alone does not show a working server.",
+          "code": "Cannot connect to the Docker daemon"
+        },
+        {
+          "id": "web-port",
+          "prompt": "Your web server listens on host port 8080. Which URL uses it?",
+          "options": [
+            "http://127.0.0.1:80",
+            "file://8080",
+            "http://127.0.0.1:8080"
+          ],
+          "answer": 2,
+          "explanation": "The number after the host selects the server port.",
+          "code": ""
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Own HTTP/command result 0.4; Docker readiness or clear blocker 0.4; quick-check understanding 0.2."
+    },
+    {
+      "id": "docker-container-check",
+      "milestone_id": "m18-part2",
+      "version": "1",
+      "title": "Run your first container",
+      "steps": [
+        "Follow Hands-on Part 2. Run Nginx with your own HTML.",
+        "Open the page through the guide\u2019s host port.",
+        "Check the ports and read-only bind mount.",
+        "Stop and start your own lab container.",
+        "Paste one command and its result. Answer three questions."
+      ],
+      "commands": [
+        "docker ps",
+        "docker ps -a --filter status=exited"
+      ],
+      "questions": [
+        {
+          "id": "container-ps",
+          "prompt": "What does docker ps show by default?",
+          "options": [
+            "Running containers.",
+            "Every image on the laptop.",
+            "Only stopped containers."
+          ],
+          "answer": 0,
+          "explanation": "docker ps lists running containers. Add -a to include other container states.",
+          "code": "docker ps"
+        },
+        {
+          "id": "container-filter",
+          "prompt": "What does this filter select?",
+          "options": [
+            "Containers with any open port.",
+            "Containers with status exited.",
+            "Images that use Nginx."
+          ],
+          "answer": 1,
+          "explanation": "--filter limits the results. status=exited selects stopped containers in that state.",
+          "code": "docker ps -a --filter status=exited"
+        },
+        {
+          "id": "container-port",
+          "prompt": "Which port should the browser use on this laptop?",
+          "options": [
+            "80",
+            "127",
+            "8080"
+          ],
+          "answer": 2,
+          "explanation": "The mapping uses host IP:host port:container port. Open host port 8080.",
+          "code": "-p 127.0.0.1:8080:80"
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Container and port evidence 0.5; lifecycle result 0.3; quick-check understanding 0.2."
+    },
+    {
+      "id": "docker-image-check",
+      "milestone_id": "m18-part3",
+      "version": "1",
+      "title": "Build images and a C# API",
+      "steps": [
+        "Follow Hands-on Part 3. Build your own HTML image.",
+        "Edit the HTML. Rebuild the image and recreate its container.",
+        "Build the C# API with the guide\u2019s SDK and runtime stages.",
+        "Check /health and /api/tasks.",
+        "Paste one build command or endpoint result. Answer three questions."
+      ],
+      "commands": [
+        "docker images",
+        "docker ps"
+      ],
+      "questions": [
+        {
+          "id": "image-copy",
+          "prompt": "You edit index.html after this build. How do you update the container\u2019s page?",
+          "options": [
+            "Rebuild the image and recreate the container.",
+            "Refresh Chrome only.",
+            "Run docker logs only."
+          ],
+          "answer": 0,
+          "explanation": "COPY takes files at build time. Rebuild and recreate to use the changed file.",
+          "code": "COPY index.html /usr/share/nginx/html/index.html"
+        },
+        {
+          "id": "image-sdk",
+          "prompt": "The runtime stage reports this error. Where should dotnet build run?",
+          "options": [
+            "Inside Chrome.",
+            "In the SDK build stage.",
+            "In the Nginx web container."
+          ],
+          "answer": 1,
+          "explanation": "Use the SDK to build. Use a compatible runtime to run the published output.",
+          "code": "No .NET SDKs were found."
+        },
+        {
+          "id": "image-host-port",
+          "prompt": "The API works inside its container. This mapping uses host port 8082. Which host URL checks health?",
+          "options": [
+            "http://127.0.0.1:80/health",
+            "http://127.0.0.1:8080/health",
+            "http://127.0.0.1:8082/health"
+          ],
+          "answer": 2,
+          "explanation": "The host uses port 8082. Docker forwards it to container port 8080.",
+          "code": "127.0.0.1:8082->8080/tcp"
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Image and rebuild result 0.5; API/build result 0.8; diagnosis 0.5; reproducible command 0.2."
+    },
+    {
+      "id": "docker-network-check",
+      "milestone_id": "m18-docker",
+      "version": "1",
+      "title": "Connect the task tracker",
+      "steps": [
+        "Follow Hands-on Part 4. Create a shared Docker network.",
+        "Start the API with alias api. Keep its host port closed.",
+        "Start Nginx on that network. Use api:8080 as the upstream.",
+        "Check the webpage, /api/tasks and /health.",
+        "Paste one command/result. Add your source file or GitHub link."
+      ],
+      "commands": [
+        "docker ps",
+        "docker network ls"
+      ],
+      "questions": [
+        {
+          "id": "network-localhost",
+          "prompt": "Nginx runs in the web container. Why does this upstream fail to reach the separate API?",
+          "options": [
+            "localhost points to the web container itself.",
+            "Docker blocks all HTTP requests.",
+            "The browser must compile C#."
+          ],
+          "answer": 0,
+          "explanation": "Use api:8080 on the shared network. localhost points to the container making the request.",
+          "code": "proxy_pass http://localhost:8080;"
+        },
+        {
+          "id": "network-internal",
+          "prompt": "The API has no host port mapping. How can Nginx reach it?",
+          "options": [
+            "Publish every API port to the internet.",
+            "Use api:8080 on the shared Docker network.",
+            "Read the API source file in Chrome."
+          ],
+          "answer": 1,
+          "explanation": "Containers on the shared network can use the API alias and internal port.",
+          "code": ""
+        },
+        {
+          "id": "network-502",
+          "prompt": "The HTML loads, but /api/tasks returns 502. What should you check first?",
+          "options": [
+            "Delete the HTML file.",
+            "Change every port at random.",
+            "Check API status, logs and the shared network."
+          ],
+          "answer": 2,
+          "explanation": "Static files can load while the upstream API fails. Check the API and its network path first.",
+          "code": ""
+        }
+      ],
+      "require_command_log": true,
+      "require_artifact": true,
+      "next_goal_options": [],
+      "course_rubric": "Connected app checks 1.2; network and proxy understanding 0.8; diagnosis 0.7; own source 0.3."
+    },
+    {
+      "id": "docker-reflection-check",
+      "milestone_id": "m18-reflection",
+      "version": "1",
+      "title": "Review common mistakes",
+      "steps": [
+        "Think about your work in Parts 1\u20134.",
+        "Answer three short scenarios.",
+        "Choose what you will practise next."
+      ],
+      "commands": [],
+      "questions": [
+        {
+          "id": "reflection-port",
+          "prompt": "Your host port 8080 is busy. What is a safe next step?",
+          "options": [
+            "Use another free host port, such as 8081.",
+            "Stop every student\u2019s container.",
+            "Delete Docker."
+          ],
+          "answer": 0,
+          "explanation": "Choose a free host port. Leave unrelated containers and services alone.",
+          "code": ""
+        },
+        {
+          "id": "reflection-files",
+          "prompt": "You remove your lab container. What happens to the HTML in its bind-mounted host folder?",
+          "options": [
+            "Docker always deletes it.",
+            "The host file stays in its folder.",
+            "Docker converts it into C#."
+          ],
+          "answer": 1,
+          "explanation": "The host folder is separate from the container. Removing the container does not remove that host file.",
+          "code": ""
+        },
+        {
+          "id": "reflection-evidence",
+          "prompt": "Your API check fails. What should you share with your teacher?",
+          "options": [
+            "Only a copied success screenshot.",
+            "A claim that the guide worked.",
+            "Your command, real error and the check you tried next."
+          ],
+          "answer": 2,
+          "explanation": "Share the real result. It helps your teacher find the cause and plan the next check.",
+          "code": ""
+        }
+      ],
+      "require_command_log": false,
+      "require_artifact": false,
+      "next_goal_options": [
+        "Docker commands and filters",
+        "Ports and HTTP requests",
+        "Images and build stages",
+        "Networks and proxy errors"
+      ],
+      "course_rubric": "Common-error choice 1; container/files choice 1; honest debugging choice and next goal 1."
+    },
+    {
+      "id": "docker-release-check",
+      "milestone_id": "m18-pipeline",
+      "version": "1",
+      "title": "Check a release plan",
+      "steps": [
+        "Read the CI/CD and Kubernetes guide.",
+        "Use your Part 4 app as the example.",
+        "Answer four short scenarios. You do not need a cloud account."
+      ],
+      "commands": [],
+      "questions": [
+        {
+          "id": "release-gate",
+          "prompt": "The image builds, but a behaviour test fails. What should the pipeline do?",
+          "options": [
+            "Stop the release. Fix the problem and rerun the checks.",
+            "Publish because the build passed.",
+            "Delete the test log."
+          ],
+          "answer": 0,
+          "explanation": "A failed behaviour test must block release. Build success does not prove correct behaviour.",
+          "code": ""
+        },
+        {
+          "id": "release-order",
+          "prompt": "Which release order makes sense?",
+          "options": [
+            "Deploy \u2192 ignore tests \u2192 build.",
+            "Build and test \u2192 publish \u2192 deploy \u2192 check health.",
+            "Publish \u2192 write source \u2192 skip health checks."
+          ],
+          "answer": 1,
+          "explanation": "Build and test first. Check the deployed app before you accept the release.",
+          "code": ""
+        },
+        {
+          "id": "release-rollback",
+          "prompt": "A new deployment fails its health check. What should the plan include?",
+          "options": [
+            "Keep sending traffic to the failed version.",
+            "Remove every previous image.",
+            "Restore the known working version and investigate."
+          ],
+          "answer": 2,
+          "explanation": "Keep a known working version and a clear rollback step.",
+          "code": ""
+        },
+        {
+          "id": "release-service",
+          "prompt": "Which Kubernetes object gives stable network access to matching Pods?",
+          "options": [
+            "Service.",
+            "Dockerfile.",
+            "Git commit."
+          ],
+          "answer": 0,
+          "explanation": "A Service gives stable access to selected Pods. A Deployment manages replicas and rollout.",
+          "code": ""
+        }
+      ],
+      "require_command_log": false,
+      "require_artifact": false,
+      "next_goal_options": [],
+      "course_rubric": "Test-gate decision 3; release order 2; rollback choice 3; Service role 2."
+    }
   ]
 };
 
@@ -1138,6 +1500,44 @@ function seedResources_(ctx) {
   PORTAL_CONTENT_.resources.forEach(function(r){if(r.file_id&&r.published&&!table_(ctx,'resources').data[r.id])put_(ctx,'resources',r.id,r);});
 }
 
+/* Short learning activities. All answer keys stay in the server definition. */
+function activityDefinition_(m) {
+  if (!m.activity_id) return null;
+  var a=(PORTAL_CONTENT_.short_activities||[]).find(function(a){return a.id===m.activity_id&&String(a.version)===String(m.activity_version);});
+  if(!a) fail_(409,'This activity changed. Ask your teacher to update the step.');
+  return a;
+}
+function publicActivity_(m) {
+  var a=activityDefinition_(m);
+  if(!a) return null;
+  return {id:a.id,version:a.version,title:a.title,steps:a.steps,commands:a.commands,
+    require_command_log:a.require_command_log,require_artifact:a.require_artifact,next_goal_options:a.next_goal_options,
+    questions:a.questions.map(function(q){return {id:q.id,prompt:q.prompt,code:q.code,options:q.options};})};
+}
+function shortActivityMilestone_(a) {
+  return {title:a.title,instructions:a.steps.join('\n'),rubric:a.course_rubric,activity_id:a.id,activity_version:a.version,
+    submission_requirements:{require_artifact:a.require_artifact,require_command_log:a.require_command_log,checklist:[]},
+    content_release:'docker-short-activities-1'};
+}
+function gradeShortActivity_(a,b,stamp) {
+  if(b.activity_id!==a.id||String(b.activity_version)!==String(a.version)) fail_(409,'This step changed. Reopen it before you submit.');
+  var answers=b.answers;
+  if(typeof answers==='string') {try {answers=JSON.parse(answers);}catch(e){fail_(400,'Answer each quick-check question.');}}
+  if(!answers||typeof answers!=='object'||Array.isArray(answers)||Object.keys(answers).length!==a.questions.length||a.questions.some(function(q){return !Object.prototype.hasOwnProperty.call(answers,q.id)||!Number.isInteger(answers[q.id])||answers[q.id]<0||answers[q.id]>=q.options.length;})) fail_(400,'Choose one answer for every quick-check question.');
+  if(b.own_work!=='yes') fail_(400,'Confirm that these answers and results are your own.');
+  var task=a.require_command_log?String(b.task_result||''):'', goals=a.next_goal_options||[],goal=String(b.next_goal||'');
+  if(a.require_command_log&&['DONE','BLOCKED','NEED_HELP'].indexOf(task)<0) fail_(400,'Choose your task result.');
+  if(goals.length&&goals.indexOf(goal)<0) fail_(400,'Choose your next practice goal.');
+  var checks=a.questions.map(function(q){return {question_id:q.id,prompt:q.prompt,code:q.code,selected_index:answers[q.id],selected_text:q.options[answers[q.id]],correct:answers[q.id]===q.answer,answer:q.answer,answer_text:q.options[q.answer],explanation:q.explanation};});
+  return {activity_id:a.id,version:a.version,score:checks.filter(function(q){return q.correct;}).length,maximum:checks.length,
+    checks:checks,task_result:task,next_goal:goal,own_work:true,checked_at:stamp,grading_method:'SERVER_ANSWER_KEY',official:false};
+}
+function shortActivityReport_(e) {
+  var a=e.short_activity;
+  if(!a) return '';
+  return '<h3>Quick check</h3><p>'+a.score+'/'+a.maximum+' correct (practice only)</p><p>Task result: '+htmlEscape_(a.task_result||'Choice activity')+'</p><ul>'+a.checks.map(function(q){return '<li>'+htmlEscape_(q.prompt)+'<br>Student choice: '+htmlEscape_(q.selected_text)+'<br>'+(q.correct?'Correct':'Try again')+' — '+htmlEscape_(q.explanation)+'</li>';}).join('')+'</ul>'+(a.next_goal?'<p>Next practice goal: '+htmlEscape_(a.next_goal)+'</p>':'');
+}
+
 /* Learning journey extension. All helpers remain private to google.script.run. */
 Object.assign(PORTAL_SCHEMA_, {
   milestones: [
@@ -1186,7 +1586,7 @@ var JOURNEY_MODULES_ = [
   ],
 ];
 // Versioned fresh-course defaults. Populated registries are never overwritten.
-var JOURNEY_SEED_VERSION_ = '2026-12-14.1';
+var JOURNEY_SEED_VERSION_ = '2026-12-14.2';
 var JOURNEY_SEED_ = PORTAL_CONTENT_.module18_milestones.concat([
   {
     "id": "m19-cloud",
@@ -1336,6 +1736,8 @@ function setupJourney_(ctx) {
   if (!existingMilestones.length) {
     JOURNEY_SEED_.forEach(function (m) {
       var row = JSON.parse(JSON.stringify(m)); row.updated_at = now_();
+      var short=(PORTAL_CONTENT_.short_activities||[]).find(function(a){return a.milestone_id===row.id;});
+      if(short) Object.assign(row,shortActivityMilestone_(short));
       put_(ctx, 'milestones', row.id, row);
     });
     put_(ctx, 'settings', 'journey-seed', {key:'journey-seed', value:JOURNEY_SEED_VERSION_, state:'INITIALIZED', initialized_at:now_()});
@@ -1423,6 +1825,7 @@ function journeyData_(ctx, id) {
         : 'PLANNED';
     return {
       milestone: m,
+      activity: publicActivity_(m),
       state: state,
       latest: latest ? publicEntry_(latest) : null,
       review: review ? publicReview_(review) : null,
@@ -1454,6 +1857,7 @@ function publicEntry_(e) {
   var r = Object.assign({}, e);
   delete r.file_id;
   delete r.attachment;
+  delete r.private_activity_snapshot;
   return r;
 }
 function publicReview_(e) {
@@ -1565,20 +1969,29 @@ function submitJourney_(ctx, s, b) {
   if (m.kind === 'QUIZ')
     fail_(400, 'Complete this activity using Practice & tests. Its result is saved automatically.');
   var id = Utilities.getUuid(), stamp = now_(),
+    activity=activityDefinition_(m),
     row = {
       entry_id: id,
       student_id: s.student_id,
       milestone_id: m.id,
       submitted_at: stamp,
-      explanation: boundedText_(b.explanation, 20, 10000, 'Evidence explanation'),
-      learned: boundedText_(b.learned, 20, 3000, 'What you learned'),
-      challenge: boundedText_(b.challenge, 10, 2000, 'Challenge'),
-      next_step: boundedText_(b.next_step, 10, 2000, 'Next step'),
+      explanation: activity?'':boundedText_(b.explanation, 20, 10000, 'Evidence explanation'),
+      learned: activity?'':boundedText_(b.learned, 20, 3000, 'What you learned'),
+      challenge: activity?'':boundedText_(b.challenge, 10, 2000, 'Challenge'),
+      next_step: activity?'':boundedText_(b.next_step, 10, 2000, 'Next step'),
       repository_url: String(b.repository_url || '').trim(),
       identity_verified: false,
       late: lateSubmission_(m.due_date, stamp),
       assessment_snapshot: JSON.parse(JSON.stringify(m)),
     };
+  if(activity) {
+    row.short_activity=gradeShortActivity_(activity,b,stamp);
+    row.command_log=activity.require_command_log?boundedText_(b.command_log,1,2000,'One command and its result'):'';
+    row.private_activity_snapshot=JSON.parse(JSON.stringify(activity));
+    row.explanation=activity.require_command_log?'Task result: '+({DONE:'It worked',BLOCKED:'I got an error',NEED_HELP:'I need help'}[row.short_activity.task_result]):activity.title+' — choice activity';
+    row.next_step=row.short_activity.next_goal;
+    if(!activity.require_artifact&&(row.repository_url||(b.file&&b.file.name))) fail_(400,'This step does not need a file or GitHub link.');
+  }
   if (
     row.repository_url &&
     !/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:[/?#].*)?$/.test(
@@ -1604,8 +2017,14 @@ function submitJourney_(ctx, s, b) {
         .replace(/[\x00-\x1f]/g, '')
         .slice(0, 160) || 'attachment';
   }
-  row.auto_check=checkJourneyEvidence_(m,b,!!row.repository_url||!!bytes,stamp);
-  if(row.auto_check) row.command_log=row.auto_check.command_log;
+  if(activity) {
+    if(activity.require_artifact&&!row.repository_url&&!bytes) fail_(400,'Add your source file or GitHub link for this task.');
+    row.auto_check={policy:'SHORT_ACTIVITY_COMPLETENESS',version:'1',passed:true,checked_at:stamp,faculty_review_required:true,
+      message:'The required choices and results are present. Your teacher checks the task and gives course marks.'};
+  } else {
+    row.auto_check=checkJourneyEvidence_(m,b,!!row.repository_url||!!bytes,stamp);
+    if(row.auto_check) row.command_log=row.auto_check.command_log;
+  }
   var folder = folderChild_(
     folderChild_(
       folderChild_(
@@ -1625,6 +2044,8 @@ function submitJourney_(ctx, s, b) {
   row.file_id = artifact.file_id;
   row.sha256 = artifact.sha256;
   put_(ctx, 'journey_entries', id, row);
+  if(activity) put_(ctx,'grades',id,{grade_id:id,student_id:s.student_id,title:activity.title+' — Quick check',kind:'PRACTICE',quiz_id:activity.id,quiz_version:activity.version,
+    score:row.short_activity.score,maximum:row.short_activity.maximum,status:'PRACTICE_ONLY',grading_method:'SERVER_ANSWER_KEY',submitted_at:stamp,file_id:artifact.file_id,artifact:artifact,identity_verified:false});
   return finishWrite_(ctx, s.student_id, 'submit_milestone', id, publicEntry_(row));
 }
 function reviewJourney_(ctx, b) {
@@ -1881,6 +2302,7 @@ function reportsGenerate_(ctx) {
             (i.latest
               ? '<h3>Evidence and reflection</h3><p>' +
                 htmlEscape_(i.latest.explanation) +
+                (i.latest.short_activity ? '</p>'+shortActivityReport_(i.latest)+'<p>' : '') +
                 (i.latest.auto_check ? '</p><p><b>Automatic completeness check:</b> '+htmlEscape_(i.latest.auto_check.message) : '') +
                 (i.latest.command_log ? '</p><p><b>Commands and observed output:</b> '+htmlEscape_(i.latest.command_log) : '') +
                 '</p><p><b>Learned:</b> ' +
