@@ -4,7 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
-| 0.8.0 | Deployment verification pending | Current timeline release | Built and tested; deployment status will follow live verification |
+| 0.8.0 | Version 13, 14 December 2026 6:34 PM IST | 28e027cb650b2ed54e2c65697bd4db507501f220 | Deployed; live student timeline, next-step selection, quiz navigation and saved attachment visibility verified |
 | 0.7.1 | Version 12, 14 December 2026 5:06 PM IST | 961190a39430a9285b6c8db9cfced090227ff8f0 | Deployed; synthetic profiles stay outside the genuine roster and report exports; live attachment persistence verified |
 | 0.7.0 | Version 11, 14 December 2026 4:01 PM IST | c7bc34e3bf0bea4de242725afe42f3e526cbc61e | Deployed; assignment/quiz/review persistence, completion and decimal marking verified |
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
@@ -16,6 +16,8 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 My learning journey now shows a numbered timeline, one open task at a time, a next-step marker, short task bullets and simple action labels. Resources, marking criteria, submission forms and saved work open on demand. Later modules sit under Coming later. Draft fields survive a step switch. Faculty task edits override the final Docker short copy. The assessment IDs, publication, marks, completion rules, submission fields and persistence API remain unchanged.
 
 Verification before deployment: TypeScript/production Google build; all 18 Python tests; Google bridge, portal persistence, embedding, assessment form, resource library and timeline checks. A synthetic local browser check covered desktop and phone layout, opening/closing steps and keeping draft input across step switches. See [the student timeline guide](STUDENT_TIMELINE.md).
+
+Live verification: both Apps Script editor files matched the reviewed source; the existing owner-executed web app retained its approved audience and updated successfully to version 13. A fresh real-roster login showed all seven open steps in order, the next-step marker, short bullet instructions and collapsed later modules. The quiz action opened Module 18 practice. A separate synthetic profile retained its saved Part 1 filename, completeness result and download control; the timeline correctly highlighted Part 2 while Part 1 awaited review. No genuine submissions, grades, milestones or attendance changed. Both student checks signed out; the GitHub student entry loaded successfully. [GitHub CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/49292228253).
 
 ## Application 0.7.0
 
