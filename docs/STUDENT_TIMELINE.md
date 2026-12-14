@@ -5,7 +5,7 @@
 3. Find **Your next step**.
 4. Click **Open step**.
 5. Follow the **Do this** bullets.
-6. Open the learning files when you need a guide.
+6. Open **Open PDFs** when you need a guide. The Journey shows the PDF copy of each slide deck.
 7. Click **Submit your work**. Fill the short form and save.
 8. Come back to see your teacher's marks and feedback.
 
@@ -26,5 +26,7 @@ The portal checks quiz answers and required submission fields. Your teacher chec
 Open **See how to earn marks** for each task's marks and completion rule. Open **See your saved work and feedback** to read a submission or download your file. You can check another step while your teacher reviews your work.
 
 **Coming later** holds future modules. Your teacher will open them later. The timeline uses the current published steps and their sequence. It does not impose new deadlines or block students from other open steps.
+
+The PDF window opens as soon as you click. The first open fetches the private file from Drive. Large PDFs can still take time. Reopen the same file during your login to reuse the copy in memory. Sign-out clears that copy. A refresh, a new file version or the memory limit can require another fetch. You can download an open PDF to read it offline.
 
 For maintainers: `src/journeyTimeline.ts` chooses the next step and orders the timeline. `content/student-journey.json` holds the short Docker copy. The UI uses that copy only when the live title and instructions match the final source text. It shows faculty edits directly as bullets when they differ. This presentation change does not edit Sheet definitions, IDs, rubrics, quiz bindings, existing submissions, saved review snapshots or completion calculations. Forms stay mounted while students switch steps, so the page keeps local draft fields until navigation or reload.

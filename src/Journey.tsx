@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, post } from './api';
 import { changeAssessmentType } from './assessmentForm';
 import { taskCopy, timeline } from './journeyTimeline';
+import { journeyFiles } from './resourceLibrary';
 import type { Resource, Student } from './types';
 import './journey.css';
 
@@ -252,7 +253,7 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
       <ol className="journey-timeline" aria-label="Your learning timeline">
         {plan.active.map((item,index) => {
           const m=item.milestone, copy=taskCopy(m), open=expanded===m.id;
-          const files=(m.resource_ids || []).map(id=>resources.find(r=>r.id===id)).filter((r):r is Resource=>!!r);
+          const files=journeyFiles(m.resource_ids || [], resources);
           return <li key={m.id} className={`timeline-step ${item.state==='COMPLETED'?'timeline-done':''}`}>
             <span className="timeline-number" aria-hidden="true">{index+1}</span>
             <article className={`panel journey-card timeline-card ${m.id===plan.nextId?'timeline-next':''}`}>
@@ -271,7 +272,7 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
                 <h4>Do this</h4>
                 <ul className="journey-pointers">{copy.bullets.map((text,i)=><li key={i}>{text}</li>)}</ul>
                 {!!files.length && onResource && <details className="timeline-files">
-                  <summary>Open learning files ({files.length})</summary>
+                  <summary>Open PDFs ({files.length})</summary>
                   <ul className="journey-file-list">{files.map(r=><li key={r.id}><button type="button" className="button small outline" onClick={()=>onResource(r)}>{r.title}</button></li>)}</ul>
                 </details>}
                 {m.kind==='QUIZ' ? <>

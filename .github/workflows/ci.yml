@@ -24,4 +24,5 @@ jobs:
       - run: node tests/test_assessment_form.mjs
       - run: node tests/test_resource_library.mjs
       - run: node tests/test_journey_timeline.mjs
+      - run: node tests/test_pdf_cache.mjs
       - run: npm run build

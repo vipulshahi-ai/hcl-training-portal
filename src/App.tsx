@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   BookOpen,
   CalendarDays,
@@ -30,6 +30,7 @@ import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
 import { FacultyAttendance } from './FacultyAttendance';
 import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
+import { PdfCache } from './pdfCache';
 import type {
   Attendance,
   Auth,
@@ -42,7 +43,8 @@ import type {
   Submission,
 } from './types';
 
-const PdfViewer = lazy(() => import('./PdfViewer'));
+const preloadPdfViewer = () => import('./PdfViewer');
+const PdfViewer = lazy(preloadPdfViewer);
 
 const fmtDate = (value: string, short = false) =>
   new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value).toLocaleDateString('en-IN', {
@@ -523,7 +525,9 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
   const [mobile, setMobile] = useState(false),
     [toast, setToast] = useState(''),
     [search, setSearch] = useState('');
-  const [viewer, setViewer] = useState<{ title: string; url: string } | null>(null);
+  const [viewer, setViewer] = useState<{ resource: Resource; url: string; error: string } | null>(null);
+  const pdfCache = useRef(new PdfCache()), viewerRequest = useRef(0);
+  const closeViewer = () => { viewerRequest.current++; setViewer(null); };
   const load = async () => {
     try {
       setData(await api('/me/dashboard'));
@@ -542,15 +546,23 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
   }, [toast]);
   useEffect(
     () => () => {
-      if (viewer) URL.revokeObjectURL(viewer.url);
+      if (viewer?.url) URL.revokeObjectURL(viewer.url);
     },
-    [viewer],
+    [viewer?.url],
   );
+  useEffect(() => () => { viewerRequest.current++; pdfCache.current.clear(); }, []);
   async function resource(r: Resource) {
+    const request = ++viewerRequest.current, isPdf = r.format === 'PDF';
+    if (isPdf) {
+      setViewer({resource:r, url:'', error:''});
+      void preloadPdfViewer().catch(() => {});
+    }
     try {
-      const blob = await api<Blob>(`/resources/${r.id}/download`),
-        url = URL.createObjectURL(blob);
-      if (r.format === 'PDF') setViewer({ title: r.title, url });
+      const fetchFile = () => api<Blob>(`/resources/${r.id}/download`);
+      const blob = await (isPdf ? pdfCache.current.get(`${r.id}:${r.view_revision || `${r.version || ''}:${r.byte_length}`}`,fetchFile) : fetchFile());
+      if (request !== viewerRequest.current) return;
+      const url = URL.createObjectURL(blob);
+      if (isPdf) setViewer({resource:r, url, error:''});
       else {
         const a = document.createElement('a');
         a.href = url;
@@ -560,11 +572,15 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
         setToast('Your resource is ready.');
       }
       if (!data?.demo) {
-        await post(`/me/resources/${r.id}/viewed`, r.view_revision ? {view_revision:r.view_revision} : {});
-        await load();
+        // Recording the view must not block the reader or turn an open PDF into an error.
+        void post(`/me/resources/${r.id}/viewed`, r.view_revision ? {view_revision:r.view_revision} : {})
+          .then(() => { if (request === viewerRequest.current) return load(); })
+          .catch(() => { if (request === viewerRequest.current) setToast('The file is open. The portal could not save this view. Reopen the file to try again.'); });
       }
     } catch (e) {
-      setToast((e as Error).message);
+      if (request !== viewerRequest.current) return;
+      if (isPdf) setViewer({resource:r,url:'',error:(e as Error).message});
+      else setToast((e as Error).message);
     }
   }
   const go = (id: Page) => {
@@ -794,37 +810,38 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
         </div>
       )}
       {viewer && (
-        <div className="modal-backdrop" onClick={() => setViewer(null)}>
+        <div className="modal-backdrop" onClick={closeViewer}>
           <section
             className="pdf-modal"
             role="dialog"
             aria-modal="true"
-            aria-label={viewer.title}
+            aria-label={viewer.resource.title}
             onClick={(e) => e.stopPropagation()}
           >
             <header>
-              <strong>{viewer.title}</strong>
+              <strong>{viewer.resource.title}</strong>
               <div>
-                <a
+                {viewer.url && <a
                   className="button small outline"
                   href={viewer.url}
-                  download={`${viewer.title}.pdf`}
+                  download={viewer.resource.download_name || `${viewer.resource.title}.pdf`}
                 >
                   <Download size={15} />
                   Download
-                </a>
+                </a>}
                 <button
                   className="icon-btn"
                   aria-label="Close guide"
-                  onClick={() => setViewer(null)}
+                  onClick={closeViewer}
                 >
                   <X size={21} />
                 </button>
               </div>
             </header>
-            <Suspense fallback={<Busy text="Opening guide reader…" />}>
-              <PdfViewer title={viewer.title} url={viewer.url} />
-            </Suspense>
+            {viewer.error ? <div className="pdf-fetch-status"><p role="alert">{viewer.error}</p><button className="button outline" onClick={()=>resource(viewer.resource)}>Try again</button></div> : viewer.url ?
+              <Suspense fallback={<Busy text="Opening guide reader…" />}>
+                <PdfViewer key={viewer.url} title={viewer.resource.title} url={viewer.url} />
+              </Suspense> : <div className="pdf-fetch-status" role="status"><LoaderCircle className="spin" size={26}/><strong>Opening PDF…</strong><span>{bytes(viewer.resource.byte_length)}</span><ul><li>The first open can take longer for a large file.</li><li>Reopen it during this login to use the saved copy.</li><li>Keep this window open while the file loads.</li></ul></div>}
           </section>
         </div>
       )}

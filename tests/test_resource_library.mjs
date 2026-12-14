@@ -16,4 +16,8 @@ const counts=Object.fromEntries(exports.RESOURCE_FOLDERS.map(f=>[f,rows.filter(r
 assert.deepEqual(counts,{'PPTs':4,'Hands-on':4,'PDF Guides':2,'Books':0});
 assert.equal(exports.resourceFolder({kind:'Book'}),'Books');
 assert.equal(exports.resourceFolder({kind:'Presentation'}),'PPTs');
+const selected=exports.journeyFiles(['m18-hands-1','m18-classroom-1a','m18-classroom-1a-pdf','m18-docker-guide'],rows);
+assert.deepEqual(Array.from(selected,r=>r.id),['m18-hands-1','m18-classroom-1a-pdf','m18-docker-guide']);
+assert.equal(selected.every(r=>r.format==='PDF'),true,'The journey uses each PDF once and never offers the PPTX');
+assert.equal(exports.journeyFiles(['missing','m18-classroom-1a'],rows.filter(r=>r.id!=='m18-classroom-1a-pdf')).length,0,'Do not substitute an unrelated PDF');
 console.log('Final Docker library: ten files, correct folders, clean names, no drafts or other modules.');

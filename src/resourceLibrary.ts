@@ -9,3 +9,13 @@ export function resourceFolder(resource: Pick<Resource, 'kind' | 'category'>): s
   if (kind.includes('book')) return 'Books';
   return 'PDF Guides';
 }
+
+export function journeyFiles(ids: string[], resources: Resource[]): Resource[] {
+  const found = new Map<string, Resource>();
+  for (const id of ids) {
+    let resource = resources.find(r => r.id === id);
+    if (resource?.format === 'PPTX') resource = resources.find(r => r.id === `${id}-pdf`);
+    if (resource?.format === 'PDF') found.set(resource.id, resource);
+  }
+  return [...found.values()];
+}
