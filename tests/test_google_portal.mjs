@@ -349,6 +349,14 @@ assert.equal(call('/me/journey/submit','POST',shortBody,bToken).ok,true,'Create 
 assert.equal(call('/admin/learning/reports','POST',{},faculty).ok,true);
 assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Quick check')));
 // All internal helper functions must stay private to google.script.run.
+// Google's string digest overload can replace Unicode; receipts hash blob bytes.
+const originalDigest=sandbox.Utilities.computeDigest;
+sandbox.Utilities.computeDigest=(_,value)=>[...createHash('sha256').update(typeof value==='string'?Buffer.from(value.replace(/[^\x00-\x7f]/g,'?')):Buffer.from(value)).digest()];
+const unicodeReceipt=sandbox.jsonFile_(folder('unicode-receipt'),'submission.json',{text:'guide’s host port — correct ✓'});
+const actualBytes=files.get(unicodeReceipt.file_id).getBlob().value;
+assert.equal(unicodeReceipt.sha256,createHash('sha256').update(actualBytes).digest('hex'));
+assert.equal(unicodeReceipt.byte_length,actualBytes.length);
+sandbox.Utilities.computeDigest=originalDigest;
 const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

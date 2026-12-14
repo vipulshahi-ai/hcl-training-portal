@@ -186,8 +186,10 @@ function safeSubmission_(r) {var out=Object.assign({},r);delete out.file_id;dele
 function blob_(file) {return {__blob:true,mime:file.getMimeType(),content:Utilities.base64Encode(file.getBlob().getBytes())};}
 function folderChild_(parent,name) {var f=parent.getFoldersByName(name);return f.hasNext()?f.next():parent.createFolder(name);}
 function jsonFile_(folder,name,data) {
-  var text=JSON.stringify(data,null,2),file=folder.createFile(Utilities.newBlob(text,'application/json',name));
-  return {file_id:file.getId(),sha256:hash_(text),byte_length:Utilities.newBlob(text).getBytes().length,mime:'application/json'};
+  var blob=Utilities.newBlob(JSON.stringify(data,null,2),'application/json',name), bytes=blob.getBytes(), file=folder.createFile(blob);
+  // Hash the saved bytes. The string overload can replace Unicode punctuation.
+  var digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');
+  return {file_id:file.getId(),sha256:digest,byte_length:bytes.length,mime:'application/json'};
 }
 function submit_(ctx,s,b) {
   studentOnly_(s);
