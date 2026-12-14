@@ -4,9 +4,17 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
-| 0.6.0 | Pending deployment | Final Docker catalogue and library directories | Ten approved files published; library interface checks in progress |
+| 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.6.0
+
+The learning library contains exactly ten finalized Docker files: PPTs 4, Hands-on 4, PDF Guides 2 and Books 0. Clean student filenames and Final labels replace filename version suffixes. Part 5 remains unpublished. Superseded files and excluded packs are preserved privately. See [the resource register](DOCKER_RESOURCES.md).
+
+Verification completed on 14 December 2026: HCL ID-only login, ten-resource dashboard, all four folder filters, readable titles, Final labels and the largest replacement PDF rendered with 80 pages. The PDF download control uses a clean title-based filename. Drive names, category parents, private permissions, sizes and checksums were checked for all ten files; Sheet readback confirmed ten published and five withdrawn rows. Resource-view activity was recorded during the authorized access check; no student submissions, quiz attempts, marks or attendance were fabricated. The verification session was signed out.
+
+The existing 18 Python tests, Google bridge/portal/embedding/form contracts, new resource-library checks, TypeScript and production build passed. [GitHub CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/49073756222). Both deployed source files were compared with the published source; the final backend update also corrects title encoding in the fresh-install seed.
 
 ## Application 0.5.0
 
