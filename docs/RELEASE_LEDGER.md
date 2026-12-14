@@ -4,12 +4,28 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.9.1 | Version 15, 14 December 2026 9:39 PM IST | 5c26973ebe089adf6b9c694cc328b9f7aa87684d | Deployed; exact-byte receipts verified in Drive and Sheet; latest evidence visible to faculty |
+| 0.9.0 | Version 14, 14 December 2026 9:24 PM IST | 12ee63756dab2dedca73de9fd6c4a10da9095ac9 | Deployed; short activities and PDF cache; superseded by receipt correction |
 | 0.8.0 | Version 13, 14 December 2026 6:34 PM IST | 28e027cb650b2ed54e2c65697bd4db507501f220 | Deployed; live student timeline, next-step selection, quiz navigation and saved attachment visibility verified |
 | 0.7.1 | Version 12, 14 December 2026 5:06 PM IST | 961190a39430a9285b6c8db9cfced090227ff8f0 | Deployed; synthetic profiles stay outside the genuine roster and report exports; live attachment persistence verified |
 | 0.7.0 | Version 11, 14 December 2026 4:01 PM IST | c7bc34e3bf0bea4de242725afe42f3e526cbc61e | Deployed; assignment/quiz/review persistence, completion and decimal marking verified |
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.9.1
+
+Your open steps now uses short tasks and 19 new command, port and error-diagnosis questions across six activities. Hands-on Parts 1–3 need a task result, one command/result and three choices. Part 4 additionally needs a source file or GitHub link. Reflection uses choices and a next goal; the release check uses four choices. No paragraph answers are required for these six activities. The existing 20-question practice checkpoint and 20 faculty-reviewed marks remain unchanged. The student marking-rules panel was removed.
+
+The server validates and grades objective answers, saves question/version snapshots and feedback, and records quick scores as PRACTICE_ONLY. Faculty reviews technical evidence and awards course marks. Previous submissions and rubrics remain preserved. Invalid/stale answers and missing required fields are rejected before Drive writes. Older/custom tasks without an activity binding retain the legacy form.
+
+The previously pending 0.8.1 PDF update is included: Journey substitutes PDF copies for slide decks and deduplicates links. The PDF window opens immediately; an in-memory cache reuses fetched bytes during the login. The first private Drive download can still be slow. No compressed replacement files were published.
+
+Live verification: six milestone rows updated after a private backup; other definitions and neighboring fields preserved. Synthetic Part 2 saved 2/3 and an honest help status. Faculty saw choices, fixes, commands, two versions and Awaiting review. Drive/Sheet exact-byte checksums matched after the final correction. No genuine work, attendance or course marks changed. The 80-page Part 3 guide rendered and reopened from cached bytes. GitHub student sign-in loaded and verification sessions signed out.
+
+The first synthetic save revealed that the string digest overload replaced Unicode punctuation. JSON receipts now hash the exact blob bytes, with a regression check. The affected synthetic hashes were corrected without changing evidence bytes or scores. Authentication hashes were not changed. [Final CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/49330623103); the complete feature suite also passed before deployment 14.
+
+See [the completed checklist](LEARNING_JOURNEY_SIMPLIFICATION_CHECKLIST.md), [student steps](STUDENT_TIMELINE.md) and [assessment rules](MODULE18_ASSESSMENTS.md).
 
 ## Application 0.8.0
 

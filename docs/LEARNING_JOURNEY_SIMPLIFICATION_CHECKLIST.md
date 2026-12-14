@@ -59,11 +59,11 @@ Each task keeps its existing course-mark maximum. The portal grades objective an
 - [x] Test Sheet/Drive receipts and faculty/report rendering in the service contracts. Live visibility remains below.
 - [x] Check the student form, 2/3 error feedback and saved work with synthetic browser data.
 - [x] Pass TypeScript, production build and required service checks.
-- [ ] Publish GitHub assets and the existing Apps Script deployment.
-- [ ] Update live task definitions without changing IDs or marks.
-- [ ] Verify a synthetic submission, automatic result and faculty view.
-- [ ] Verify PDF-only links and first/repeat PDF opening.
-- [ ] Update KT, release metadata and manual verification steps.
+- [x] Publish GitHub assets and the existing Apps Script deployment.
+- [x] Update live task definitions without changing IDs or marks.
+- [x] Verify a synthetic submission, automatic result and faculty view.
+- [x] Verify PDF-only links and first/repeat PDF opening.
+- [x] Update KT, release metadata and manual verification steps.
 
 ## Operational notes
 
@@ -73,4 +73,18 @@ Each task keeps its existing course-mark maximum. The portal grades objective an
 - If a student already has an earlier submission, show it as earlier work and offer the new short activity separately.
 - Record a deployment or approval failure honestly. Do not mark live checks done from local tests alone.
 
-Private definition backup completed before the change. The Drive copy and local SHA-256 match. No current student records have changed during implementation.
+Private definition backup completed before the change. The Drive copy and local SHA-256 match. No genuine student work or attendance changed. Live verification used the excluded test profile only.
+
+## Completion evidence — 14 December 2026
+
+Application 0.9.1 / Apps Script deployment 15 is live. Six activity definitions were updated without changing their IDs, marks, deadlines or publication. The existing practice checkpoint remains open.
+
+- A live short submission returned 2/3, with the incorrect filter answer explained.
+- Sheet entry, practice-grade receipt and private Drive JSON agree on the saved file and exact-byte SHA-256.
+- Faculty sees both versions, task status, command/output, choices, feedback and Awaiting review. No course marks were fabricated.
+- The 80-page Part 3 PDF rendered. Repeat opening reused cached bytes. The first Drive download can still take time.
+- The GitHub student entry loads the HCL ID-only form. Test sessions signed out.
+- Full feature checks passed; the final checksum regression, production build and GitHub CI 49330623103 passed.
+- KT and private deployment metadata include the definition backup, evidence IDs and manual steps.
+
+One synthetic receipt exposed a Unicode string-hash mismatch. Release 0.9.1 hashes the saved blob bytes. The two affected synthetic receipt hashes were corrected after preserving the original evidence locally; the Drive evidence and scores were not changed. Older arbitrary/custom tasks retain their existing form until migrated deliberately.
