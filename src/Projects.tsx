@@ -1,5 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, ExternalLink, LoaderCircle, RefreshCw, Users } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  CheckCircle2,
+  ExternalLink,
+  LoaderCircle,
+  RefreshCw,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import { api, post } from './api';
 import './projects.css';
 
@@ -51,6 +58,10 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
     [busy, setBusy] = useState(false),
     [choice, setChoice] = useState<{ project: Project; pod: Pod } | null>(null),
     [username, setUsername] = useState('');
+  const joinPanel = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (choice) joinPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [choice]);
   useEffect(() => {
     api<ProjectView>('/me/project')
       .then(setView)
@@ -226,16 +237,6 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
                         ? 'Full'
                         : `${pod.capacity - pod.taken} of ${pod.capacity} seats left`}
                     </span>
-                    {pod.members && pod.members.length > 0 && (
-                      <ul
-                        className="project-pod-members"
-                        aria-label={`Students in ${p.title} ${pod.label}`}
-                      >
-                        {pod.members.map((name, i) => (
-                          <li key={i}>{name}</li>
-                        ))}
-                      </ul>
-                    )}
                   </button>
                 );
               })}
@@ -252,10 +253,26 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
         ))}
       </div>
       {choice && (
-        <form className="project-confirm" onSubmit={join}>
+        <form className="project-confirm" onSubmit={join} ref={joinPanel}>
           <h3>
             <Users size={18} /> Join {choice.project.title} · {choice.pod.label}
           </h3>
+          <div className="project-existing">
+            <strong>
+              Existing members in this pod ({choice.pod.taken}/{choice.pod.capacity})
+            </strong>
+            {choice.pod.members && choice.pod.members.length > 0 ? (
+              <ul>
+                {choice.pod.members.map((name, i) => (
+                  <li key={i}>
+                    <UserRound size={15} /> {name}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">No one has joined yet. You will be the first member.</p>
+            )}
+          </div>
           <label>
             Your GitHub username
             <input

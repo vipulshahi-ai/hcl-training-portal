@@ -74,7 +74,7 @@
   padding-top: 18px;
   display: grid;
   gap: 12px;
-  max-width: 520px;
+  max-width: 640px;
 }
 .project-confirm h3 {
   margin: 0;
@@ -157,16 +157,35 @@
   flex-basis: 100%;
   color: #b0322c !important;
 }
-.project-pods {
-  align-items: start;
+.project-confirm {
+  border: 1px solid #e8c9c6;
+  border-radius: 12px;
+  padding: 20px;
+  background: #fffafa;
 }
-.project-pod-members {
+.project-existing {
+  border: 1px solid #edf1ed;
+  border-radius: 10px;
+  background: #fff;
+  padding: 12px 14px;
+}
+.project-existing strong {
+  font-size: 0.9rem;
+}
+.project-existing ul {
   list-style: none;
-  margin: 6px 0 0;
-  padding: 6px 0 0;
-  border-top: 1px dashed #d9e0d9;
+  margin: 8px 0 0;
+  padding: 0;
   display: grid;
-  gap: 2px;
-  font-size: 0.75rem;
-  color: #3f4a3f;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 14px;
+}
+.project-existing li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+.project-existing p {
+  margin: 6px 0 0;
 }
