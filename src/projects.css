@@ -189,3 +189,38 @@
 .project-existing p {
   margin: 6px 0 0;
 }
+.project-deadline {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff7e8;
+  color: #7a5a14;
+  font-size: 0.86rem;
+}
+.project-deadline.locked {
+  background: #f3f4f3;
+  color: #4d574d;
+}
+.project-leave {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e8c9c6;
+  border-radius: 10px;
+  background: #fffafa;
+  font-size: 0.88rem;
+}
+.project-leave span {
+  flex: 1 1 260px;
+}
+.project-joined > .text-btn {
+  margin-top: 12px;
+}
+.project-move {
+  font-size: 0.8rem;
+  padding: 4px 6px;
+  max-width: 170px;
+}
