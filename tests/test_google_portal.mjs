@@ -378,7 +378,9 @@ const invite=github.find(g=>g.method==='PUT');
 assert.equal(invite.url,'https://api.github.com/repos/gu-code-dev/parkeasy-pod-b/collaborators/Student-B');assert.equal(invite.auth,'Bearer test-token');
 assert.equal(JSON.parse(invite.payload).permission,'push');
 assert.equal(JSON.stringify(joined).includes('test-token'),false,'The token never reaches the browser');
-assert.equal(joined.data.team.length,1);assert.equal(JSON.stringify(call('/me/project','GET',{},pa).data.team).includes('Student-B'),false,'Only own pod team');
+assert.equal(joined.data.team.length,1);
+const podB=call('/me/project','GET',{},pa).data.projects.find(p=>p.id==='parkeasy').pods.find(p=>p.id==='b');
+assert.deepEqual(podB.members,['Test Student B'],'Pod cards list member names');assert.equal(JSON.stringify(podB).includes('HCLTFP'),false);assert.equal(JSON.stringify(podB).includes('Student-B'),false,'No GitHub usernames on pod cards');assert.equal(JSON.stringify(call('/me/project','GET',{},pa).data.team).includes('Student-B'),false,'Only own pod team');
 // Retry for the waiting student sends the invite; acceptance becomes ACTIVE.
 githubReply=()=>({code:201,body:{}});
 assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'INVITED');

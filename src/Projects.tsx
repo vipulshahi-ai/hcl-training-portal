@@ -4,6 +4,7 @@ import { api, post } from './api';
 import './projects.css';
 
 type Pod = {
+  members?: string[];
   id: string;
   label: string;
   repo: string;
@@ -225,6 +226,16 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
                         ? 'Full'
                         : `${pod.capacity - pod.taken} of ${pod.capacity} seats left`}
                     </span>
+                    {pod.members && pod.members.length > 0 && (
+                      <ul
+                        className="project-pod-members"
+                        aria-label={`Students in ${p.title} ${pod.label}`}
+                      >
+                        {pod.members.map((name, i) => (
+                          <li key={i}>{name}</li>
+                        ))}
+                      </ul>
+                    )}
                   </button>
                 );
               })}

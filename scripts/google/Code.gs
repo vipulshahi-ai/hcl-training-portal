@@ -2798,8 +2798,10 @@ function projectView_(ctx, s) {
   var projects = PORTAL_PROJECTS_.map(function (p) {
     return Object.assign({}, p, {
       pods: PORTAL_PODS_.map(function (pod) {
-        var taken = members.filter(function (m) { return m.project_id === p.id && m.pod_id === pod; }).length;
-        return { id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod), taken: taken, capacity: settings.capacity, full: taken >= settings.capacity };
+        // Names only (no HCL IDs or GitHub usernames), so students can join friends.
+        var inPod = members.filter(function (m) { return m.project_id === p.id && m.pod_id === pod; }), taken = inPod.length;
+        var names = inPod.map(function (m) { return (students[m.student_id] || {}).name || 'Student'; }).sort();
+        return { id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod), taken: taken, capacity: settings.capacity, full: taken >= settings.capacity, members: names };
       }),
     });
   });
