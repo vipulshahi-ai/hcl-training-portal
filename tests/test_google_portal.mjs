@@ -42,6 +42,7 @@ vm.runInContext(readFileSync(new URL('../scripts/google/Activities.js',import.me
 vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Attendance.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Projects.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/Passwords.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
   const s=sheet(name);s.cells=[['record_id',...sandbox.PORTAL_SCHEMA_[name],'record_json']];sheets.set(name,s);
 }
@@ -60,7 +61,22 @@ for(const old of sandbox.PORTAL_CONTENT_.module18_milestones) {
   delete current.activity_id; delete current.activity_version;
   sandbox.put_(sandbox.context_(),'milestones',old.id,current);
 }
-const call=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
+const rawCall=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
+// Students set a password on first sign-in; later sign-ins send it. Most
+// contracts below only need a signed-in student, so this helper does that.
+const studentPasswords=new Map();
+const call=(path,method='GET',body={},token='')=>{
+  const hcl=String(body.hcl_id||'').trim().toUpperCase();
+  if(path==='/auth/hcl/id-login'&&studentPasswords.has(hcl)&&body.password===undefined)body={...body,password:studentPasswords.get(hcl)};
+  const reply=rawCall(path,method,body,token);
+  if(path==='/auth/hcl/id-login'&&reply.ok&&reply.data.must_set_password){
+    const password='Portal'+hcl.slice(-4)+'pass';
+    assert.equal(rawCall('/me/dashboard','GET',{},reply.data.access_token).status,403,'Nothing works before a password is set');
+    assert.equal(rawCall('/auth/set-password','POST',{password,confirm_owner:true},reply.data.access_token).ok,true);
+    studentPasswords.set(hcl,password);
+  }
+  return reply;
+};
 assert.equal(call('/me/dashboard').status,401);
 assert.equal(call('/admin/students').status,401);
 assert.equal(sandbox.portalApi(undefined).status,403,'An anonymous caller cannot initialize the registry');
@@ -422,6 +438,35 @@ assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisa
 assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'a'},pb).status,403,'Students cannot use faculty move');
 props.delete('PROJECT_LOCK_AT');
 props.delete('POD_CAPACITY');props.delete('GITHUB_TOKEN');
+
+// Passwords: hashed only, required once set, attempt limit, faculty reset.
+const pwHcl='HCLTFP9991002', pwKnown=studentPasswords.get(pwHcl);
+assert.ok(pwKnown);
+const acct=sandbox.table_(sandbox.context_(),'accounts').data.b;
+assert.ok(acct.password_hash&&acct.password_salt);assert.equal(JSON.stringify(sheets.get('accounts').cells).includes(pwKnown),false,'No plain password in Sheets');
+assert.equal(JSON.stringify(sheets.get('settings').cells).includes(pwKnown),false,'No password in save receipts');
+assert.equal(JSON.stringify(sheets.get('audit').cells).includes(pwKnown),false);
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl}).status,401,'Password needed once set');
+for(let i=0;i<5;i++)assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:'wrong-pass-'+i}).status,401);
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:pwKnown}).status,429,'Locked after 5 wrong passwords');
+[...cache.keys()].filter(k=>k.startsWith('password-fails:')||k.startsWith('student-login:')).forEach(k=>cache.delete(k));
+const good=rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:pwKnown});assert.equal(good.ok,true);assert.equal(good.data.must_set_password,false);
+assert.equal(rawCall('/auth/set-password','POST',{password:'Another123',confirm_owner:true},good.data.access_token).status,403,'No silent change without reset');
+let roster=rawCall('/admin/students','GET',{},faculty).data.students;
+assert.equal(roster.find(r=>r.hcl_id===pwHcl).password_status,'SET');assert.equal(JSON.stringify(roster).includes('password_hash'),false);
+assert.equal(rawCall('/admin/students/b/password-reset','POST',{allow:true},good.data.access_token).status,403);
+assert.equal(rawCall('/admin/students/b/password-reset','POST',{allow:true},faculty).data.password_status,'RESET_ALLOWED');
+const resetLogin=rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl});assert.equal(resetLogin.ok,true);assert.equal(resetLogin.data.must_set_password,true);
+const rt=resetLogin.data.access_token;
+assert.equal(rawCall('/auth/set-password','POST',{password:'short1',confirm_owner:true},rt).status,400);
+assert.equal(rawCall('/auth/set-password','POST',{password:'onlyletters',confirm_owner:true},rt).status,400);
+assert.equal(rawCall('/auth/set-password','POST',{password:'Newpass1234'},rt).status,400,'Ownership must be confirmed');
+assert.equal(rawCall('/auth/set-password','POST',{password:'x'+pwHcl+'1',confirm_owner:true},rt).status,400,'No HCL ID in password');
+assert.equal(rawCall('/auth/set-password','POST',{password:'Newpass1234',confirm_owner:true},rt).ok,true);
+assert.equal(rawCall('/me/dashboard','GET',{},rt).ok,true,'Session works after setting the password');
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:pwKnown}).status,401,'Old password no longer works');
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:'Newpass1234'}).ok,true);
+studentPasswords.set(pwHcl,'Newpass1234');
 // All internal helper functions must stay private to google.script.run.
 // Google's string digest overload can replace Unicode; receipts hash blob bytes.
 const originalDigest=sandbox.Utilities.computeDigest;
@@ -431,6 +476,6 @@ const actualBytes=files.get(unicodeReceipt.file_id).getBlob().value;
 assert.equal(unicodeReceipt.sha256,createHash('sha256').update(actualBytes).digest('hex'));
 assert.equal(unicodeReceipt.byte_length,actualBytes.length);
 sandbox.Utilities.computeDigest=originalDigest;
-const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js','Passwords.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');
