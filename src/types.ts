@@ -73,7 +73,7 @@ export type Dashboard = {
   progress: { resource_id: string; state: string; resource_version?: string; current_version?: boolean }[];
   learning: { completed: number; required: number };
   journey?: {completed:number; assigned:number; submitted:number; score:number; assessed_maximum:number; assigned_maximum:number};
-  project: null;
+  project: { title: string; pod: string; repo: string; invite_status: string } | null;
   upcoming_tests: unknown[];
   demo: boolean;
   storage_mode: string;

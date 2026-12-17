@@ -20,7 +20,7 @@ try {config=JSON.parse(await fs.readFile('docs/portal-config.json','utf8'));}cat
 config.release=packageInfo.version;
 await fs.writeFile('docs/portal-config.json',JSON.stringify(config,null,2)+'\n');
 await fs.writeFile('docs/release.json',JSON.stringify({application_version:packageInfo.version,backend:'google-apps-script',registry_schema:1,journey_seed:'2026-12-14.2',deployment_ledger:'RELEASE_LEDGER.md'},null,2)+'\n');
-const combined='var PORTAL_RELEASE_ = '+JSON.stringify(packageInfo.version)+';\n'+(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Activities.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Attendance.js','utf8'));
+const combined='var PORTAL_RELEASE_ = '+JSON.stringify(packageInfo.version)+';\n'+(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Activities.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Attendance.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Projects.js','utf8'));
 await fs.writeFile('scripts/google/Code.gs',combined);
 // A local, read-only editor staging page supports pasting the exact reviewed
 // bundle into Apps Script without copying credentials or private roster rows.

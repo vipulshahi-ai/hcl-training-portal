@@ -1,0 +1,455 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { CheckCircle2, ExternalLink, LoaderCircle, RefreshCw, Users } from 'lucide-react';
+import { api, post } from './api';
+import './projects.css';
+
+type Pod = {
+  id: string;
+  label: string;
+  repo: string;
+  taken: number;
+  capacity: number;
+  full: boolean;
+};
+type Project = { id: string; title: string; summary: string; pods: Pod[] };
+type Membership = {
+  project_id: string;
+  pod_id: string;
+  repo: string;
+  github_username: string;
+  invite_status: 'WAITING' | 'INVITED' | 'ACTIVE' | 'FAILED';
+  invite_error: string;
+  joined_at: string;
+};
+type Teammate = { name: string; github_username: string; invite_status: string; you: boolean };
+type ProjectView = {
+  open: boolean;
+  capacity: number;
+  org: string;
+  projects: Project[];
+  membership: Membership | null;
+  team: Teammate[];
+};
+
+const statusText: Record<string, [string, string]> = {
+  ACTIVE: ['Access ready', 'teal'],
+  INVITED: ['Invite sent', 'amber'],
+  WAITING: ['Invite waiting', 'amber'],
+  FAILED: ['Invite failed', 'red'],
+};
+const repoUrl = (repo: string) => `https://github.com/${repo}`;
+
+function Status({ value }: { value: string }) {
+  const [text, tone] = statusText[value] || [value, ''];
+  return <span className={`pill ${tone}`}>{text}</span>;
+}
+
+export function StudentProjects({ onChange }: { onChange: () => void }) {
+  const [view, setView] = useState<ProjectView | null>(null),
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState(false),
+    [choice, setChoice] = useState<{ project: Project; pod: Pod } | null>(null),
+    [username, setUsername] = useState('');
+  useEffect(() => {
+    api<ProjectView>('/me/project')
+      .then(setView)
+      .catch((e) => setError((e as Error).message));
+  }, []);
+  async function run(action: () => Promise<ProjectView>) {
+    setBusy(true);
+    setError('');
+    try {
+      setView(await action());
+      setChoice(null);
+      onChange();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function join(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!choice) return;
+    void run(() =>
+      post<ProjectView>('/me/project/join', {
+        project_id: choice.project.id,
+        pod_id: choice.pod.id,
+        github_username: username.trim(),
+      }),
+    );
+  }
+  if (!view)
+    return (
+      <section className="panel">
+        {error ? (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        ) : (
+          <div className="loading-state">
+            <LoaderCircle className="spin" size={26} />
+            <p>Loading projects…</p>
+          </div>
+        )}
+      </section>
+    );
+  const m = view.membership;
+  if (m) {
+    const project = view.projects.find((p) => p.id === m.project_id);
+    return (
+      <section className="panel project-joined">
+        <div className="panel-heading">
+          <div>
+            <h2>
+              {project?.title} · Pod {m.pod_id.toUpperCase()}
+            </h2>
+            <p>{project?.summary}</p>
+          </div>
+          <Status value={m.invite_status} />
+        </div>
+        {error && (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        )}
+        <ol className="project-next">
+          <li
+            className={m.invite_status !== 'WAITING' && m.invite_status !== 'FAILED' ? 'done' : ''}
+          >
+            <strong>Get the invite.</strong>
+            {m.invite_status === 'WAITING' || m.invite_status === 'FAILED' ? (
+              <span>{m.invite_error || 'The invite has not been sent yet.'}</span>
+            ) : (
+              <span>
+                GitHub sent an invite to <b>@{m.github_username}</b>. Check your GitHub email too.
+              </span>
+            )}
+          </li>
+          <li className={m.invite_status === 'ACTIVE' ? 'done' : ''}>
+            <strong>Accept the invite.</strong>
+            {m.invite_status === 'ACTIVE' ? (
+              <span>Done. You can push branches to your pod repository.</span>
+            ) : (
+              <span>
+                Open{' '}
+                <a href={`${repoUrl(m.repo)}/invitations`} target="_blank" rel="noreferrer">
+                  the invite page <ExternalLink size={13} />
+                </a>{' '}
+                while signed in as @{m.github_username}. Then click <b>Check access</b> below.
+              </span>
+            )}
+          </li>
+          <li>
+            <strong>Start work.</strong>
+            <span>
+              Open{' '}
+              <a href={repoUrl(m.repo)} target="_blank" rel="noreferrer">
+                {m.repo} <ExternalLink size={13} />
+              </a>
+              . Read POD_GUIDE.md first.
+            </span>
+          </li>
+        </ol>
+        {m.invite_status !== 'ACTIVE' && (
+          <button
+            className="button small outline"
+            disabled={busy}
+            onClick={() => void run(() => post<ProjectView>('/me/project/refresh', {}))}
+          >
+            <RefreshCw size={15} />{' '}
+            {m.invite_status === 'INVITED' ? 'Check access' : 'Send invite again'}
+          </button>
+        )}
+        <h3 className="project-team-title">
+          Your pod ({view.team.length}/{view.capacity})
+        </h3>
+        <ul className="project-team">
+          {view.team.map((t) => (
+            <li key={t.github_username}>
+              <span>
+                {t.name}
+                {t.you ? ' (you)' : ''}
+              </span>
+              <a href={`https://github.com/${t.github_username}`} target="_blank" rel="noreferrer">
+                @{t.github_username}
+              </a>
+              <Status value={t.invite_status} />
+            </li>
+          ))}
+        </ul>
+        <p className="muted">To change your pod, ask your instructor.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="panel">
+      <div className="panel-heading">
+        <div>
+          <h2>Choose your project</h2>
+          <p>
+            Pick one project and one pod. Each pod has up to {view.capacity} students. You get
+            access to the pod's GitHub repository.
+          </p>
+        </div>
+        <span className={`pill ${view.open ? 'teal' : ''}`}>
+          {view.open ? 'Sign-up open' : 'Sign-up closed'}
+        </span>
+      </div>
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
+      {!view.open && <p className="muted">Sign-up is closed now. Your instructor will open it.</p>}
+      <div className="project-grid">
+        {view.projects.map((p) => (
+          <article key={p.id} className="project-card">
+            <h3>{p.title}</h3>
+            <p>{p.summary}</p>
+            <div className="project-pods">
+              {p.pods.map((pod) => {
+                const selected = choice?.project.id === p.id && choice.pod.id === pod.id;
+                return (
+                  <button
+                    key={pod.id}
+                    type="button"
+                    className={`project-pod ${selected ? 'selected' : ''}`}
+                    disabled={!view.open || pod.full || busy}
+                    onClick={() => setChoice({ project: p, pod })}
+                    aria-pressed={selected}
+                  >
+                    <strong>{pod.label}</strong>
+                    <span>
+                      {pod.full
+                        ? 'Full'
+                        : `${pod.capacity - pod.taken} of ${pod.capacity} seats left`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <a
+              className="project-repo"
+              href={repoUrl(`${view.org}/${p.id}-pod-a`)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Read the project brief <ExternalLink size={13} />
+            </a>
+          </article>
+        ))}
+      </div>
+      {choice && (
+        <form className="project-confirm" onSubmit={join}>
+          <h3>
+            <Users size={18} /> Join {choice.project.title} · {choice.pod.label}
+          </h3>
+          <label>
+            Your GitHub username
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="for example octocat"
+              autoComplete="off"
+              spellCheck={false}
+              required
+              maxLength={40}
+            />
+          </label>
+          <p className="muted">
+            No GitHub account yet?{' '}
+            <a href="https://github.com/signup" target="_blank" rel="noreferrer">
+              Create one
+            </a>{' '}
+            first. You can join only one pod. To change it later, ask your instructor.
+          </p>
+          <div className="project-confirm-actions">
+            <button className="button primary" disabled={busy || !username.trim()}>
+              {busy ? <LoaderCircle className="spin" size={16} /> : <CheckCircle2 size={16} />} Join
+              and get access
+            </button>
+            <button
+              type="button"
+              className="button outline"
+              disabled={busy}
+              onClick={() => setChoice(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+type FacultyMember = Membership & {
+  student_id: string;
+  hcl_id: string;
+  name: string;
+  campus: string;
+};
+type FacultyPod = {
+  project_id: string;
+  title: string;
+  pod_id: string;
+  label: string;
+  repo: string;
+  members: FacultyMember[];
+};
+type FacultyView = {
+  open: boolean;
+  capacity: number;
+  org: string;
+  token_set: boolean;
+  total_students: number;
+  pods: FacultyPod[];
+};
+
+export function FacultyProjects() {
+  const [view, setView] = useState<FacultyView | null>(null),
+    [error, setError] = useState(''),
+    [note, setNote] = useState(''),
+    [busy, setBusy] = useState(false),
+    [confirming, setConfirming] = useState('');
+  const load = () =>
+    api<FacultyView>('/admin/projects')
+      .then(setView)
+      .catch((e) => setError((e as Error).message));
+  useEffect(() => {
+    void load();
+  }, []);
+  async function act(path: string, body: object, done: string) {
+    setBusy(true);
+    setError('');
+    setNote('');
+    try {
+      await post(path, body);
+      await load();
+      setNote(done);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!view)
+    return (
+      <section className="panel">
+        {error ? (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        ) : (
+          <div className="loading-state">
+            <LoaderCircle className="spin" size={26} />
+            <p>Loading pods…</p>
+          </div>
+        )}
+      </section>
+    );
+  const joined = view.pods.reduce((n, p) => n + p.members.length, 0);
+  return (
+    <section className="panel">
+      <div className="panel-heading">
+        <div>
+          <h2>Project pods</h2>
+          <p>
+            {joined} of {view.total_students} students joined. Up to {view.capacity} per pod.
+            Sign-up is {view.open ? 'open' : 'closed'}.
+            {!view.token_set && ' GITHUB_TOKEN is not set, so invites are waiting.'}
+          </p>
+        </div>
+        <button
+          className="button small outline"
+          disabled={busy || !view.token_set}
+          onClick={() =>
+            void act('/admin/projects/refresh', {}, 'Invites sent and access checked.')
+          }
+        >
+          <RefreshCw size={15} /> Send waiting invites and check access
+        </button>
+      </div>
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
+      {note && <p className="muted">{note}</p>}
+      <div className="project-grid faculty">
+        {view.pods.map((pod) => (
+          <article key={pod.repo} className="project-card">
+            <h3>
+              {pod.title} · {pod.label}{' '}
+              <small>
+                ({pod.members.length}/{view.capacity})
+              </small>
+            </h3>
+            <a className="project-repo" href={repoUrl(pod.repo)} target="_blank" rel="noreferrer">
+              {pod.repo} <ExternalLink size={13} />
+            </a>
+            {pod.members.length === 0 ? (
+              <p className="muted">No students yet.</p>
+            ) : (
+              <ul className="project-team">
+                {pod.members.map((m) => (
+                  <li key={m.student_id}>
+                    <span>
+                      {m.name}{' '}
+                      <small>
+                        {m.hcl_id} · {m.campus}
+                      </small>
+                    </span>
+                    <a
+                      href={`https://github.com/${m.github_username}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      @{m.github_username}
+                    </a>
+                    <Status value={m.invite_status} />
+                    {m.invite_error && <small className="project-error">{m.invite_error}</small>}
+                    {confirming === m.student_id ? (
+                      <span className="project-remove">
+                        <button
+                          className="text-btn danger"
+                          disabled={busy}
+                          onClick={() => {
+                            setConfirming('');
+                            void act(
+                              '/admin/projects/remove',
+                              { student_id: m.student_id },
+                              `${m.name} removed. The seat is free and GitHub access is removed.`,
+                            );
+                          }}
+                        >
+                          Yes, remove
+                        </button>
+                        <button
+                          className="text-btn"
+                          disabled={busy}
+                          onClick={() => setConfirming('')}
+                        >
+                          Keep
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        className="text-btn"
+                        disabled={busy}
+                        onClick={() => setConfirming(m.student_id)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}

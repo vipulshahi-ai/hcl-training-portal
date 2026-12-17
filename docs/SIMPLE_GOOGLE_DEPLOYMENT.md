@@ -47,3 +47,47 @@ also refuses to run inside another frame. Keep `src/parentGuard.ts` and
 workspace URLs after updating the existing Apps Script deployment to a new version.
 Node contract tests use Google-service fakes. They do not prove live Google
 authorization or persistence; those require the deployment verification above.
+
+## Project pods and GitHub access
+
+Students pick a capstone project and pod in **Project workspace**. The portal
+then invites them to the pod repository on GitHub.
+
+How it works:
+
+- A student picks one of 6 projects and Pod A or Pod B.
+- The student enters a GitHub username.
+- Apps Script checks the username with GitHub and checks the pod size.
+- Apps Script saves the seat in the `project_members` tab first.
+- Then it invites the student to `gu-code-dev/<project>-pod-<a|b>` with write access.
+- The student accepts the invite on GitHub and clicks **Check access**.
+- Faculty see all 12 pods in the **Project pods** tab. Faculty can remove a
+  student. This frees the seat and removes GitHub access.
+
+Script Properties:
+
+| Property | Needed | Value |
+|---|---|---|
+| `GITHUB_TOKEN` | Yes, for invites | Fine-grained token. Owner `gu-code-dev`. Only the 12 pod repos. Repository permission **Administration: Read and write**. Expiry at course end. |
+| `GITHUB_ORG` | No | Default `gu-code-dev`. |
+| `POD_CAPACITY` | No | Default `5`. |
+| `PROJECT_SIGNUP` | No | Set `closed` to stop new sign-ups. Delete it to open again. |
+
+Without `GITHUB_TOKEN`, seats still save. Invites wait. After you add the token,
+use **Send waiting invites and check access** in the Project pods tab.
+
+Deploy steps:
+
+1. Merge the change to `main`. Wait for the Pages workflow to finish.
+2. In Apps Script, replace `Code.gs` with `scripts/google/Code.gs`.
+3. Replace the **Portal** HTML file with `scripts/google/Portal.html`.
+4. Open **Project Settings**. Tick **Show appsscript.json**. Replace it with
+   `scripts/google/appsscript.json`. This adds the permission to call GitHub.
+5. Add `GITHUB_TOKEN` under **Script Properties**.
+6. Run **portalApi** once from the editor. Approve the new permission.
+   This also creates the `project_members` tab.
+7. **Deploy > Manage deployments > Edit > New version > Deploy.** Keep the same URL.
+8. Sign in with a test HCL ID. Join a pod with your own GitHub username. Check
+   the invite on GitHub. Then remove yourself in **Project pods**.
+
+GitHub allows 50 invites per repository per day. One pod needs at most 5.
