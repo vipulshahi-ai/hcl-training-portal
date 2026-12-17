@@ -269,6 +269,11 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
                   </li>
                 ))}
               </ul>
+            ) : choice.pod.taken > 0 ? (
+              <p className="muted">
+                {choice.pod.taken === 1 ? '1 student has' : `${choice.pod.taken} students have`}{' '}
+                joined.
+              </p>
             ) : (
               <p className="muted">No one has joined yet. You will be the first member.</p>
             )}
