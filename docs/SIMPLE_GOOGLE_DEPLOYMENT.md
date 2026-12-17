@@ -95,3 +95,27 @@ Deploy steps:
    the invite on GitHub. Then remove yourself in **Project pods**.
 
 GitHub allows 50 invites per repository per day. One pod needs at most 5.
+
+## Student passwords
+
+Students add a password to their HCL ID sign-in.
+
+- **First sign-in:** the student enters the HCL ID and leaves the password empty.
+  A pop-up asks for a new password and a tick: "this account belongs to me".
+  Nothing else works until the password is saved.
+- **After that:** sign-in needs the HCL ID and the password.
+- **Forgot password:** faculty opens **Student roster** and clicks **Allow reset**
+  for that student. The student signs in with the HCL ID only and sets a new
+  password. **Cancel reset** undoes it.
+- **Rules:** 8 to 128 characters, at least one letter and one number, and not
+  the HCL ID. After 5 wrong passwords, the ID waits 15 minutes.
+
+How passwords are stored:
+
+- Only a salted, stretched SHA-256 hash is saved in the `accounts` tab
+  (inside `record_json`). The password itself is never saved, logged or
+  written to save receipts.
+- Nobody, including faculty, can read a password back. A reset is the only way
+  to change a forgotten one.
+
+No new Script Property or permission is needed.

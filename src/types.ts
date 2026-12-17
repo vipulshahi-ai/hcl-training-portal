@@ -36,6 +36,7 @@ export type Student = {
   campus: string;
   training_batch: string;
   account_state?: string;
+  password_status?: 'NOT_SET' | 'SET' | 'RESET_ALLOWED';
   attendance?: Attendance;
 };
 export type Attendance = {
@@ -81,7 +82,13 @@ export type Dashboard = {
   source_updated_at: string | null;
   imported_at: string | null;
 };
-export type Auth = { token: string; role: 'student' | 'faculty' | 'demo' };
+export type Auth = {
+  token: string;
+  role: 'student' | 'faculty' | 'demo';
+  mustSetPassword?: boolean;
+  name?: string;
+  hclId?: string;
+};
 export type Question = { id: string; topic: string; prompt: string; options: string[] };
 export type PracticeResult = {
   score: number;
