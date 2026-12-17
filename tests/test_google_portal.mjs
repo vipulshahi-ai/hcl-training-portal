@@ -41,6 +41,7 @@ vm.runInContext(readFileSync(new URL('../scripts/google/Content.js',import.meta.
 vm.runInContext(readFileSync(new URL('../scripts/google/Activities.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Attendance.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/Projects.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
   const s=sheet(name);s.cells=[['record_id',...sandbox.PORTAL_SCHEMA_[name],'record_json']];sheets.set(name,s);
 }
@@ -348,6 +349,53 @@ assert.equal(sandbox.shortActivityReport_({...shortFile,short_activity:{...short
 assert.equal(call('/me/journey/submit','POST',shortBody,bToken).ok,true,'Create reportable synthetic evidence for the report check');
 assert.equal(call('/admin/learning/reports','POST',{},faculty).ok,true);
 assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Quick check')));
+
+// Project sign-up: seat saved before GitHub, capacity, one pod per student,
+// username checks, invites with the private token, and faculty removal.
+const github=[];let githubReply=()=>({code:201,body:{}});
+sandbox.UrlFetchApp={fetch:(url,o)=>{github.push({url,method:o.method,auth:o.headers.Authorization,payload:o.payload});const r=githubReply(url,o);return {getResponseCode:()=>r.code,getContentText:()=>r.body===undefined?'':JSON.stringify(r.body)};}};
+const pa=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991001'}).data.access_token, pb=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991002'}).data.access_token;
+let view=call('/me/project','GET',{},pa).data;
+assert.equal(view.projects.length,6);assert.equal(view.membership,null);assert.equal(view.projects[0].pods[0].repo,'gu-code-dev/kisanmandi-pod-a');
+assert.equal(JSON.stringify(view).includes('ghp_'),false);
+// No token yet: the seat is saved and the invite waits.
+let joined=call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'a',github_username:'@student-a'},pa);
+assert.equal(joined.ok,true);assert.equal(joined.data.membership.invite_status,'WAITING');assert.equal(github.length,0);
+assert.equal(call('/me/dashboard','GET',{},pa).data.project.title,'ParkEasy');
+assert.equal(call('/me/project/join','POST',{project_id:'greencycle',pod_id:'b',github_username:'other'},pa).status,409,'One pod per student');
+props.set('POD_CAPACITY','1');
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'a',github_username:'student-b'},pb).status,409,'Full pod');
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'Student-A'},pb).status,409,'Username used twice');
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'bad name!'},pb).status,400);
+assert.equal(call('/me/project/join','POST',{project_id:'nope',pod_id:'b',github_username:'student-b'},pb).status,400);
+props.set('GITHUB_TOKEN','test-token');
+githubReply=url=>url.endsWith('/users/ghost')?{code:404,body:{}}:{code:200,body:{login:'Student-B'}};
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'ghost'},pb).status,400,'Unknown GitHub user');
+githubReply=(url,o)=>o.method==='get'||o.method==='GET'?{code:200,body:{login:'Student-B'}}:{code:201,body:{}};
+joined=call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'student-b'},pb);
+assert.equal(joined.data.membership.invite_status,'INVITED');assert.equal(joined.data.membership.github_username,'Student-B');
+const invite=github.find(g=>g.method==='PUT');
+assert.equal(invite.url,'https://api.github.com/repos/gu-code-dev/parkeasy-pod-b/collaborators/Student-B');assert.equal(invite.auth,'Bearer test-token');
+assert.equal(JSON.parse(invite.payload).permission,'push');
+assert.equal(JSON.stringify(joined).includes('test-token'),false,'The token never reaches the browser');
+assert.equal(joined.data.team.length,1);assert.equal(JSON.stringify(call('/me/project','GET',{},pa).data.team).includes('Student-B'),false,'Only own pod team');
+// Retry for the waiting student sends the invite; acceptance becomes ACTIVE.
+githubReply=()=>({code:201,body:{}});
+assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'INVITED');
+githubReply=()=>({code:204});
+assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'ACTIVE');
+githubReply=()=>({code:422,body:{}});
+props.set('PROJECT_SIGNUP','closed');
+const pc=call('/admin/projects','GET',{},faculty).data;assert.equal(pc.pods.length,12);assert.equal(pc.token_set,true);
+assert.equal(pc.pods.find(p=>p.repo==='gu-code-dev/parkeasy-pod-a').members[0].hcl_id,'HCLTFP9991001');
+assert.equal(call('/admin/projects','GET',{},pa).status,403);
+githubReply=(url,o)=>url.includes('/invitations?')?{code:200,body:[{id:7,invitee:{login:'student-b'}}]}:{code:204};
+github.length=0;
+assert.equal(call('/admin/projects/remove','POST',{student_id:'b'},faculty).ok,true);
+assert.ok(github.some(g=>g.method==='DELETE'&&g.url.endsWith('/invitations/7')),'Pending invite cancelled');
+assert.equal(call('/me/project','GET',{},pb).data.membership,null);
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'student-b'},pb).status,403,'Closed sign-up');
+props.delete('PROJECT_SIGNUP');props.delete('POD_CAPACITY');props.delete('GITHUB_TOKEN');
 // All internal helper functions must stay private to google.script.run.
 // Google's string digest overload can replace Unicode; receipts hash blob bytes.
 const originalDigest=sandbox.Utilities.computeDigest;
@@ -357,6 +405,6 @@ const actualBytes=files.get(unicodeReceipt.file_id).getBlob().value;
 assert.equal(unicodeReceipt.sha256,createHash('sha256').update(actualBytes).digest('hex'));
 assert.equal(unicodeReceipt.byte_length,actualBytes.length);
 sandbox.Utilities.computeDigest=originalDigest;
-const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

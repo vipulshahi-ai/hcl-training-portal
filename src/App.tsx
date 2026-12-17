@@ -29,6 +29,7 @@ import {
 import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
 import { FacultyAttendance } from './FacultyAttendance';
+import { StudentProjects, FacultyProjects } from './Projects';
 import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
 import { PdfCache } from './pdfCache';
 import type {
@@ -759,31 +760,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
                 data.journey ? <StudentJourney resources={data.resources} onResource={resource} onChange={load} onPractice={(id)=>{setPracticeId(id);go('practice');}} /> : <SubmissionsPage data={data} reload={load} notify={setToast} />
               )}
               {page === 'practice' && <PracticePage key={practiceId} quizId={practiceId} data={data} reload={load} />}
-              {page === 'projects' && (
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>Project workspace</h2>
-                    <Pill>Not allocated</Pill>
-                  </div>
-                  <Empty icon={<Users size={30} />} title="Your next team project starts here.">
-                    No project group has been allocated to this account. Your instructor will
-                    publish project choices and open group formation.
-                  </Empty>
-                  <div className="project-steps">
-                    {[
-                      'Choose a project',
-                      'Form your group',
-                      'Build your first version',
-                      'Review & improve',
-                    ].map((step, i) => (
-                      <div key={step}>
-                        <span>{['◉', '♧', '◇', '✓'][i]}</span>
-                        <strong>{step}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+              {page === 'projects' && <StudentProjects onChange={load} />}
               <footer className="workspace-footer">
                 <span>HCL Training · Learning Workspace</span>
                 <span>
@@ -1555,7 +1532,7 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
 function Faculty({ onLogout }: { onLogout: () => void }) {
   const [students, setStudents] = useState<Student[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance'>('roster'),
+    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'projects'>('roster'),
     [search, setSearch] = useState(''),
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
@@ -1682,6 +1659,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
           </button>
           <button className={page === 'learning' ? 'selected' : ''} onClick={() => setPage('learning')}>Learning & reports</button>
           <button className={page === 'attendance' ? 'selected' : ''} onClick={() => setPage('attendance')}>Class attendance</button>
+          <button className={page === 'projects' ? 'selected' : ''} onClick={() => setPage('projects')}>Project pods</button>
         </div>
         {page === 'roster' ? (
           <section className="panel">
@@ -1835,7 +1813,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
               ))
             )}
           </section>
-        ) : page === 'attendance' ? <FacultyAttendance onSaved={load} /> : <FacultyJourney />}
+        ) : page === 'attendance' ? <FacultyAttendance onSaved={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
         <footer className="workspace-footer">
           <span>HCL Training · Faculty workspace</span>
           <span>Roster records remain private.</span>
