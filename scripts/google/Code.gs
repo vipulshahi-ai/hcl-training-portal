@@ -2709,6 +2709,9 @@ function attendanceRoute_(ctx, path, method, b) {
  *   GITHUB_ORG      owner of the pod repos (default gu-code-dev)
  *   POD_CAPACITY    students per pod (default 5)
  *   PROJECT_SIGNUP  "closed" stops new sign-ups (default open)
+ *   PROJECT_LOCK_AT last time students can join, leave or switch pods
+ *                   (ISO time, default 2026-12-22T23:59:00+05:30). After it,
+ *                   only faculty can move students.
  */
 Object.assign(PORTAL_SCHEMA_, {
   project_members: ['student_id', 'project_id', 'pod_id', 'repo', 'github_username', 'state', 'invite_status', 'joined_at', 'updated_at'],
@@ -2726,11 +2729,13 @@ var PORTAL_PODS_ = ['a', 'b'];
 var GITHUB_USERNAME_ = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
 function projectSettings_() {
-  var p = PropertiesService.getScriptProperties();
+  var p = PropertiesService.getScriptProperties(), lockAt = p.getProperty('PROJECT_LOCK_AT') || '2026-12-22T23:59:00+05:30', lock = Date.parse(lockAt);
   return {
     org: p.getProperty('GITHUB_ORG') || 'gu-code-dev',
     capacity: Number(p.getProperty('POD_CAPACITY')) || 5,
-    open: String(p.getProperty('PROJECT_SIGNUP') || 'open').toLowerCase() !== 'closed',
+    lock_at: lockAt,
+    locked: !isNaN(lock) && Date.now() > lock,
+    open: String(p.getProperty('PROJECT_SIGNUP') || 'open').toLowerCase() !== 'closed' && !(Date.now() > lock),
     token: p.getProperty('GITHUB_TOKEN') || '',
   };
 }
@@ -2809,7 +2814,7 @@ function projectView_(ctx, s) {
     var st = students[m.student_id] || {};
     return { name: st.name || 'Student', github_username: m.github_username, invite_status: m.invite_status, you: m.student_id === s.student_id };
   }) : [];
-  return { open: settings.open, capacity: settings.capacity, org: settings.org, projects: projects, membership: mine ? safeMember_(mine) : null, team: team };
+  return { open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, projects: projects, membership: mine ? safeMember_(mine) : null, team: team };
 }
 function projectSummary_(ctx, studentId) {
   var m = projectMembers_(ctx).find(function (x) { return x.student_id === studentId; });
@@ -2820,6 +2825,7 @@ function projectSummary_(ctx, studentId) {
 function joinProject_(ctx, s, b) {
   studentOnly_(s);
   var settings = projectSettings_();
+  if (settings.locked) fail_(403, 'Pod choices are locked. Ask your instructor to make changes.');
   if (!settings.open) fail_(403, 'Project sign-up is closed. Ask your instructor.');
   var project = PORTAL_PROJECTS_.find(function (p) { return p.id === b.project_id; }), pod = String(b.pod_id || '').toLowerCase();
   if (!project || PORTAL_PODS_.indexOf(pod) < 0) fail_(400, 'Choose a project and a pod.');
@@ -2827,7 +2833,7 @@ function joinProject_(ctx, s, b) {
   if (!GITHUB_USERNAME_.test(user)) fail_(400, 'Enter a valid GitHub username, for example octocat.');
   setupProjects_(ctx);
   var t = table_(ctx, 'project_members'), members = projectMembers_(ctx);
-  if (members.some(function (m) { return m.student_id === s.student_id; })) fail_(409, 'You already joined a project. Ask your instructor to change it.');
+  if (members.some(function (m) { return m.student_id === s.student_id; })) fail_(409, 'You are already in a pod. Leave it first to join another.');
   if (members.some(function (m) { return m.github_username.toLowerCase() === user.toLowerCase(); })) fail_(409, 'This GitHub username is already used by another student.');
   var taken = members.filter(function (m) { return m.project_id === project.id && m.pod_id === pod; }).length;
   if (taken >= settings.capacity) fail_(409, podLabel_(pod) + ' of ' + project.title + ' is full. Choose another pod.');
@@ -2860,7 +2866,7 @@ function refreshInvite_(ctx, s) {
 function facultyProjects_(ctx) {
   var settings = projectSettings_(), members = projectMembers_(ctx), students = table_(ctx, 'students').data;
   return {
-    open: settings.open, capacity: settings.capacity, org: settings.org, token_set: !!settings.token,
+    open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, token_set: !!settings.token,
     total_students: records_(ctx, 'students').filter(reportableStudent_).length,
     pods: PORTAL_PROJECTS_.reduce(function (out, p) {
       return out.concat(PORTAL_PODS_.map(function (pod) {
@@ -2873,23 +2879,58 @@ function facultyProjects_(ctx) {
     }, []),
   };
 }
+// Removes repository access and cancels a pending invite. Best effort: the
+// seat is freed even if GitHub is down; faculty can tidy GitHub by hand.
+function revokeAccess_(settings, member) {
+  if (!settings.token) return false;
+  github_(settings, 'DELETE', '/repos/' + member.repo + '/collaborators/' + encodeURIComponent(member.github_username));
+  var invites = github_(settings, 'GET', '/repos/' + member.repo + '/invitations?per_page=100');
+  (Array.isArray(invites.body) ? invites.body : []).forEach(function (i) {
+    if (i && i.invitee && String(i.invitee.login).toLowerCase() === member.github_username.toLowerCase()) github_(settings, 'DELETE', '/repos/' + member.repo + '/invitations/' + i.id);
+  });
+  return true;
+}
+function vacate_(ctx, settings, member, by) {
+  var revoked = revokeAccess_(settings, member), stamp = now_();
+  member.history = (member.history || []).concat([{ project_id: member.project_id, pod_id: member.pod_id, github_username: member.github_username, removed_at: stamp, removed_by: by }]).slice(-10);
+  member.state = 'REMOVED'; member.updated_at = stamp;
+  put_(ctx, 'project_members', member.student_id, member);
+  return revoked;
+}
 function removeMember_(ctx, b) {
   var settings = projectSettings_(), t = table_(ctx, 'project_members'), member = t.data[String(b.student_id || '')];
   if (!member || member.state !== 'JOINED') fail_(404, 'This student is not in a pod.');
-  var note = 'Seat freed.';
-  if (settings.token) {
-    github_(settings, 'DELETE', '/repos/' + member.repo + '/collaborators/' + encodeURIComponent(member.github_username));
-    var invites = github_(settings, 'GET', '/repos/' + member.repo + '/invitations?per_page=100');
-    (invites.body || []).forEach(function (i) {
-      if (i && i.invitee && String(i.invitee.login).toLowerCase() === member.github_username.toLowerCase()) github_(settings, 'DELETE', '/repos/' + member.repo + '/invitations/' + i.id);
-    });
-    note = 'Seat freed and repository access removed.';
-  }
+  var revoked = vacate_(ctx, settings, member, 'faculty');
+  return finishWrite_(ctx, 'faculty', 'remove_project_member', member.student_id, { message: revoked ? 'Seat freed and repository access removed.' : 'Seat freed.' });
+}
+function leaveProject_(ctx, s) {
+  studentOnly_(s);
+  var settings = projectSettings_();
+  if (settings.locked) fail_(403, 'Pod choices are locked. Ask your instructor to make changes.');
+  var member = projectMembers_(ctx).find(function (m) { return m.student_id === s.student_id; });
+  if (!member) fail_(404, 'You have not joined a project yet.');
+  vacate_(ctx, settings, member, 'student');
+  finishWrite_(ctx, s.student_id, 'leave_project', member.repo, { left: member.repo });
+  return projectView_(ctx, s);
+}
+// Faculty can move a student at any time, also after the lock. Capacity still applies.
+function moveMember_(ctx, b) {
+  var settings = projectSettings_(), t = table_(ctx, 'project_members'), member = t.data[String(b.student_id || '')];
+  if (!member || member.state !== 'JOINED') fail_(404, 'This student is not in a pod.');
+  var project = PORTAL_PROJECTS_.find(function (p) { return p.id === b.project_id; }), pod = String(b.pod_id || '').toLowerCase();
+  if (!project || PORTAL_PODS_.indexOf(pod) < 0) fail_(400, 'Choose a project and a pod.');
+  if (member.project_id === project.id && member.pod_id === pod) fail_(400, 'The student is already in this pod.');
+  var taken = projectMembers_(ctx).filter(function (m) { return m.project_id === project.id && m.pod_id === pod; }).length;
+  if (taken >= settings.capacity) fail_(409, podLabel_(pod) + ' of ' + project.title + ' is full.');
+  revokeAccess_(settings, member);
   var stamp = now_();
-  member.history = (member.history || []).concat([{ project_id: member.project_id, pod_id: member.pod_id, github_username: member.github_username, removed_at: stamp }]).slice(-10);
-  member.state = 'REMOVED'; member.updated_at = stamp;
+  member.history = (member.history || []).concat([{ project_id: member.project_id, pod_id: member.pod_id, github_username: member.github_username, removed_at: stamp, removed_by: 'faculty-move' }]).slice(-10);
+  member.project_id = project.id; member.pod_id = pod; member.repo = podRepo_(settings, project.id, pod);
+  member.invite_status = 'WAITING'; member.invite_error = ''; member.joined_at = stamp; member.updated_at = stamp;
   put_(ctx, 'project_members', member.student_id, member);
-  return finishWrite_(ctx, 'faculty', 'remove_project_member', member.student_id, { message: note });
+  sendInvite_(settings, member);
+  put_(ctx, 'project_members', member.student_id, member);
+  return finishWrite_(ctx, 'faculty', 'move_project_member', member.student_id, { message: 'Moved to ' + project.title + ' ' + podLabel_(pod) + '.' });
 }
 function refreshAllInvites_(ctx) {
   var settings = projectSettings_();
@@ -2908,8 +2949,10 @@ function projectRoute_(ctx, s, path, method, b) {
   if (path === '/me/project' && method === 'GET') { studentOnly_(s); return projectView_(ctx, s); }
   if (path === '/me/project/join' && method === 'POST') return joinProject_(ctx, s, b);
   if (path === '/me/project/refresh' && method === 'POST') return refreshInvite_(ctx, s);
+  if (path === '/me/project/leave' && method === 'POST') return leaveProject_(ctx, s);
   if (path === '/admin/projects' && method === 'GET') { facultyOnly_(s); return facultyProjects_(ctx); }
   if (path === '/admin/projects/remove' && method === 'POST') { facultyOnly_(s); return removeMember_(ctx, b); }
+  if (path === '/admin/projects/move' && method === 'POST') { facultyOnly_(s); return moveMember_(ctx, b); }
   if (path === '/admin/projects/refresh' && method === 'POST') { facultyOnly_(s); return refreshAllInvites_(ctx); }
   return undefined;
 }

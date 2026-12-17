@@ -61,8 +61,11 @@ How it works:
 - Apps Script saves the seat in the `project_members` tab first.
 - Then it invites the student to `gu-code-dev/<project>-pod-<a|b>` with write access.
 - The student accepts the invite on GitHub and clicks **Check access**.
-- Faculty see all 12 pods in the **Project pods** tab. Faculty can remove a
-  student. This frees the seat and removes GitHub access.
+- A student can leave the pod and join another before the lock time. Leaving
+  removes repository access and cancels a pending invite.
+- Faculty see all 12 pods in the **Project pods** tab. Faculty can move a
+  student to another pod (also after the lock) or remove a student. Both
+  remove the old GitHub access.
 
 Script Properties:
 
@@ -72,6 +75,7 @@ Script Properties:
 | `GITHUB_ORG` | No | Default `gu-code-dev`. |
 | `POD_CAPACITY` | No | Default `5`. |
 | `PROJECT_SIGNUP` | No | Set `closed` to stop new sign-ups. Delete it to open again. |
+| `PROJECT_LOCK_AT` | No | Last time students can join, leave or switch pods. Default `2026-12-22T23:59:00+05:30` (22 Dec 2026, 11:59 PM IST). After it, only faculty can move students. |
 
 Without `GITHUB_TOKEN`, seats still save. Invites wait. After you add the token,
 use **Send waiting invites and check access** in the Project pods tab.

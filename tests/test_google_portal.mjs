@@ -397,7 +397,31 @@ assert.equal(call('/admin/projects/remove','POST',{student_id:'b'},faculty).ok,t
 assert.ok(github.some(g=>g.method==='DELETE'&&g.url.endsWith('/invitations/7')),'Pending invite cancelled');
 assert.equal(call('/me/project','GET',{},pb).data.membership,null);
 assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'student-b'},pb).status,403,'Closed sign-up');
-props.delete('PROJECT_SIGNUP');props.delete('POD_CAPACITY');props.delete('GITHUB_TOKEN');
+props.delete('PROJECT_SIGNUP');
+// Students can leave and switch pods until the lock time; faculty can move after it.
+githubReply=(url,o)=>o.method==='GET'?(url.includes('/invitations?')?{code:200,body:[]}:{code:200,body:{login:'Student-B'}}):{code:201,body:{}};
+assert.equal(call('/me/project/join','POST',{project_id:'hireflow',pod_id:'a',github_username:'student-b'},pb).ok,true);
+assert.equal(call('/me/project/join','POST',{project_id:'hireflow',pod_id:'b',github_username:'student-b'},pb).status,409,'One pod at a time');
+github.length=0;
+let left=call('/me/project/leave','POST',{},pb);
+assert.equal(left.ok,true);assert.equal(left.data.membership,null);
+assert.ok(github.some(g=>g.method==='DELETE'&&g.url.endsWith('/repos/gu-code-dev/hireflow-pod-a/collaborators/Student-B')),'Leaving removes repo access');
+assert.equal(call('/me/project/join','POST',{project_id:'hireflow',pod_id:'b',github_username:'student-b'},pb).data.membership.pod_id,'b','Rejoin another pod');
+assert.equal(call('/me/project','GET',{},pb).data.locked,false);
+props.set('PROJECT_LOCK_AT','2020-01-01T00:00:00+05:30');
+const lockedView=call('/me/project','GET',{},pb).data;assert.equal(lockedView.locked,true);assert.equal(lockedView.open,false);
+assert.equal(call('/me/project/leave','POST',{},pb).status,403,'No leaving after the lock');
+assert.equal(call('/me/project/join','POST',{project_id:'kisanmandi',pod_id:'a',github_username:'student-a'},pa).status,403,'No joining after the lock');
+github.length=0;
+const moved=call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'b'},faculty);
+assert.equal(moved.ok,true);
+assert.ok(github.some(g=>g.method==='PUT'&&g.url.includes('/kisanmandi-pod-b/collaborators/Student-B')),'Move invites to the new pod');
+assert.ok(github.some(g=>g.method==='DELETE'&&g.url.includes('/hireflow-pod-b/collaborators/')),'Move removes old access');
+assert.equal(call('/me/project','GET',{},pb).data.membership.repo,'gu-code-dev/kisanmandi-pod-b');
+assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'b'},faculty).status,400);
+assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'a'},pb).status,403,'Students cannot use faculty move');
+props.delete('PROJECT_LOCK_AT');
+props.delete('POD_CAPACITY');props.delete('GITHUB_TOKEN');
 // All internal helper functions must stay private to google.script.run.
 // Google's string digest overload can replace Unicode; receipts hash blob bytes.
 const originalDigest=sandbox.Utilities.computeDigest;

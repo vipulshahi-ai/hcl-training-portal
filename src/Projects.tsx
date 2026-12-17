@@ -32,6 +32,8 @@ type Membership = {
 type Teammate = { name: string; github_username: string; invite_status: string; you: boolean };
 type ProjectView = {
   open: boolean;
+  locked?: boolean;
+  lock_at?: string;
   capacity: number;
   org: string;
   projects: Project[];
@@ -47,6 +49,29 @@ const statusText: Record<string, [string, string]> = {
 };
 const repoUrl = (repo: string) => `https://github.com/${repo}`;
 
+const lockText = (at?: string) =>
+  at
+    ? new Date(at).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }) + ' IST'
+    : '';
+
+function Deadline({ locked, at }: { locked?: boolean; at?: string }) {
+  if (!at) return null;
+  return (
+    <p className={`project-deadline ${locked ? 'locked' : ''}`}>
+      {locked
+        ? `Pod choices are locked since ${lockText(at)}. Only your instructor can change pods now.`
+        : `You can join, leave or switch pods until ${lockText(at)}. After that, only your instructor can change pods.`}
+    </p>
+  );
+}
+
 function Status({ value }: { value: string }) {
   const [text, tone] = statusText[value] || [value, ''];
   return <span className={`pill ${tone}`}>{text}</span>;
@@ -57,7 +82,8 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [choice, setChoice] = useState<{ project: Project; pod: Pod } | null>(null),
-    [username, setUsername] = useState('');
+    [username, setUsername] = useState(''),
+    [leaving, setLeaving] = useState(false);
   const joinPanel = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (choice) joinPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -190,7 +216,36 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
             </li>
           ))}
         </ul>
-        <p className="muted">To change your pod, ask your instructor.</p>
+        <Deadline locked={view.locked} at={view.lock_at} />
+        {view.locked ? null : leaving ? (
+          <div className="project-leave">
+            <span>
+              Leave {project?.title} Pod {m.pod_id.toUpperCase()}? You lose access to the repository
+              and your seat goes to someone else.
+            </span>
+            <button
+              className="button small primary"
+              disabled={busy}
+              onClick={() => {
+                setLeaving(false);
+                void run(() => post<ProjectView>('/me/project/leave', {}));
+              }}
+            >
+              Yes, leave this pod
+            </button>
+            <button
+              className="button small outline"
+              disabled={busy}
+              onClick={() => setLeaving(false)}
+            >
+              Stay
+            </button>
+          </div>
+        ) : (
+          <button className="text-btn" disabled={busy} onClick={() => setLeaving(true)}>
+            Joined by mistake? Leave this pod and pick another
+          </button>
+        )}
       </section>
     );
   }
@@ -213,7 +268,10 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
           {error}
         </div>
       )}
-      {!view.open && <p className="muted">Sign-up is closed now. Your instructor will open it.</p>}
+      <Deadline locked={view.locked} at={view.lock_at} />
+      {!view.open && !view.locked && (
+        <p className="muted">Sign-up is closed now. Your instructor will open it.</p>
+      )}
       <div className="project-grid">
         {view.projects.map((p) => (
           <article key={p.id} className="project-card">
@@ -295,7 +353,8 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
             <a href="https://github.com/signup" target="_blank" rel="noreferrer">
               Create one
             </a>{' '}
-            first. You can join only one pod. To change it later, ask your instructor.
+            first. You can be in only one pod at a time. You can leave and switch before{' '}
+            {lockText(view.lock_at)}.
           </p>
           <div className="project-confirm-actions">
             <button className="button primary" disabled={busy || !username.trim()}>
@@ -333,6 +392,8 @@ type FacultyPod = {
 };
 type FacultyView = {
   open: boolean;
+  locked?: boolean;
+  lock_at?: string;
   capacity: number;
   org: string;
   token_set: boolean;
@@ -391,6 +452,10 @@ export function FacultyProjects() {
           <p>
             {joined} of {view.total_students} students joined. Up to {view.capacity} per pod.
             Sign-up is {view.open ? 'open' : 'closed'}.
+            {view.lock_at &&
+              (view.locked
+                ? ` Pods locked since ${lockText(view.lock_at)}.`
+                : ` Students can switch pods until ${lockText(view.lock_at)}.`)}
             {!view.token_set && ' GITHUB_TOKEN is not set, so invites are waiting.'}
           </p>
         </div>
@@ -443,6 +508,30 @@ export function FacultyProjects() {
                     </a>
                     <Status value={m.invite_status} />
                     {m.invite_error && <small className="project-error">{m.invite_error}</small>}
+                    <select
+                      className="project-move"
+                      aria-label={`Move ${m.name} to another pod`}
+                      value=""
+                      disabled={busy}
+                      onChange={(e) => {
+                        const [project_id, pod_id] = e.target.value.split(':');
+                        if (project_id)
+                          void act(
+                            '/admin/projects/move',
+                            { student_id: m.student_id, project_id, pod_id },
+                            `${m.name} moved. A new invite was sent.`,
+                          );
+                      }}
+                    >
+                      <option value="">Move to…</option>
+                      {view.pods
+                        .filter((x) => x.repo !== pod.repo && x.members.length < view.capacity)
+                        .map((x) => (
+                          <option key={x.repo} value={`${x.project_id}:${x.pod_id}`}>
+                            {x.title} · {x.label}
+                          </option>
+                        ))}
+                    </select>
                     {confirming === m.student_id ? (
                       <span className="project-remove">
                         <button
