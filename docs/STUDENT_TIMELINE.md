@@ -24,7 +24,7 @@ The timeline shows seven open Docker steps:
 
 **To do** means you can start. **Working** means you marked the step as started. **Teacher will review** means your teacher must check your submission. **Make changes** means you should read the feedback and send updated work. **Done** means you met the completion rule.
 
-The portal checks quiz answers and required submission fields. Your teacher checks hands-on work and reflections and gives course marks. Reach 14/20 in the Docker practice quiz to finish its step. Practice scores do not add course marks.
+The portal checks quiz answers and required submission fields. Your teacher checks hands-on work and reflections and gives course marks. Reach 21/30 in Quiz 1 to finish its step. A passing result from the earlier Quiz 1 keeps the step done; new attempts save separately. Practice scores do not add course marks.
 
 Steps 1–3 need one command/result and three choices. Step 4 also needs a source file or GitHub link. Reflection uses three scenario choices and a next-goal choice. The release check uses four choices. These six activities do not ask for paragraph answers.
 

@@ -1775,6 +1775,20 @@ td .pill {
   line-height: 1.8;
   letter-spacing: -0.02em;
 }
+.practice-code {
+  margin: 16px 0 0;
+  padding: 16px;
+  border: 1px solid #dedbd3;
+  border-radius: 10px;
+  background: #f5f4ef;
+  color: #26392c;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
 .answer-options {
   display: flex;
   flex-direction: column;

@@ -279,7 +279,7 @@ function route_(ctx,path,method,b,token) {
     if(!row||(s.role!=='faculty'&&row.student_id!==s.student_id)||!row.attachment)fail_(404,'Attachment not found.');
     return blob_(DriveApp.getFileById(row.attachment.file_id));
   }
-  if((path==='/practice'||/^\/practice\/[a-z0-9-]+$/.test(path))&&method==='GET') {var quiz=quizDefinition_(path==='/practice'?'taskboard-foundations':path.split('/')[2]);return {id:quiz.id,version:quiz.version,title:quiz.title,graded:false,questions:quiz.questions.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,options:q.options};})};}
+  if((path==='/practice'||/^\/practice\/[a-z0-9-]+$/.test(path))&&method==='GET') {var quiz=quizDefinition_(path==='/practice'?'taskboard-foundations':path.split('/')[2]);return {id:quiz.id,version:quiz.version,title:quiz.title,graded:false,questions:quiz.questions.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,code:q.code,options:q.options};})};}
   if(path==='/practice/submit'&&method==='POST')return practiceSubmit_(ctx,s,b);
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;

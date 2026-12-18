@@ -91,15 +91,15 @@
   },
   {
     "id": "m18-practice-quiz",
-    "source_title": "Docker practice quiz - final resources",
-    "source_instructions": "Open the 20-question practice quiz based on final Hands-on Parts 1-4 and the conceptual guides. Answers are checked automatically on the server. All attempts, scores and feedback are saved. Score at least 14/20 (70%) to complete this practice checkpoint; retry to improve. Your best matching-version attempt determines completion, while your latest attempt is also shown. Practice scores add no faculty-reviewed course marks.",
-    "title": "Try the Docker quiz",
+    "source_title": "Quiz 1 - Docker Parts 1-4",
+    "source_instructions": "Answer 30 short questions from Hands-on Parts 1-4. Read commands and Dockerfile snippets. Choose the best answer for each scenario. The portal checks and saves your answers. Reach 21/30 (70%) on this quiz to meet the current practice target. Read the fixes and retry. Earlier attempts stay in your history. Practice scores do not add course marks.",
+    "title": "Try Quiz 1: Docker Parts 1-4",
     "bullets": [
-      "Review Parts 1–4 and the concept guides.",
-      "Answer 20 questions.",
-      "The portal checks your answers and saves each attempt.",
-      "Score 14/20 to finish this step.",
-      "Try again to improve. The portal keeps your best score.",
+      "Review Hands-on Parts 1-4.",
+      "Read each command or Dockerfile snippet.",
+      "Answer 30 questions.",
+      "Save your answers. Read the score and fixes.",
+      "Reach 21/30 on this quiz. Try again to improve.",
       "Practice scores do not add course marks."
     ]
   },

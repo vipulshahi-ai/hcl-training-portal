@@ -1394,7 +1394,7 @@ function SubmissionsPage({
 function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () => Promise<void>; quizId: string }) {
   const [questions, setQuestions] = useState<Question[] | null>(null),
     [quizVersion, setQuizVersion] = useState('1'),
-    [quizTitle, setQuizTitle] = useState('Module 18 Docker practice'),
+    [quizTitle, setQuizTitle] = useState(quizId === 'docker-module18-final' ? 'Quiz 1 - Docker Parts 1-4' : 'Module 18 Docker practice'),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<PracticeResult | null>(null),
     [error, setError] = useState(''),
@@ -1439,8 +1439,7 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
           <Pill tone="teal">Ungraded practice</Pill>
           <h2>{quizTitle}</h2>
           <p>
-            Practice from the final Docker resources. Learn from the explanation
-            after every answer.
+            {quizId === 'docker-module18-final' ? 'Answer 30 questions from Hands-on Parts 1-4. Read commands, Dockerfiles and error scenarios. Reach 21/30. Submit to see the answers and fixes.' : 'Practise from the course resources. Submit to see the answers and fixes.'}
           </p>
         </div>
         {!questions && (
@@ -1481,6 +1480,7 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
                   <Pill>{q.topic}</Pill>
                 </div>
                 <h3>{q.prompt}</h3>
+                {q.code && <pre className="practice-code"><code>{q.code}</code></pre>}
                 <div className="answer-options">
                   {q.options.map((option, index) => (
                     <label

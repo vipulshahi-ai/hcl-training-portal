@@ -9,7 +9,7 @@ Use the [student workspace](https://vipulshahi-ai.github.io/hcl-training-portal/
 | Part 3 - Custom images and C# API | 2 | Faculty accepts evidence at 1.2 or above |
 | Part 4 - Connected Campus Task Tracker | 3 | Faculty accepts evidence at 1.8 or above |
 | Review common mistakes | 3 | Faculty accepts reflection at 2 or above |
-| Final-resource Docker practice quiz | 0 | Best matching-version score at least 14/20 |
+| Final-resource Docker practice quiz | 0 | Current best score at least 21/30; an explicitly credited earlier pass stays complete |
 | Check a release plan | 10 | Faculty accepts the release check at 6 or above |
 
 There are seven assigned checkpoints and 20 faculty-reviewed marks. Later modules remain planned. None of the activities has a deadline currently. If faculty adds a due date, late work remains allowed and is labelled Late.
@@ -25,7 +25,7 @@ There are seven assigned checkpoints and 20 faculty-reviewed marks. Later module
 7. Save. Read See answers and fixes for the score, correct choice and explanation.
 8. Retry when you need practice. Each saved version keeps its own choices and feedback.
 9. Your teacher reviews the task and gives course marks. An automatic quiz score does not prove that Docker ran on your laptop.
-10. The separate Docker practice quiz keeps its 20 questions and 70% completion target. Your best matching-version passing attempt still counts.
+10. Quiz 1 now has 30 focused questions from Parts 1–4. Reach 21/30 (70%). The portal keeps current best and latest scores separately. An earlier passing Quiz 1 result retains completion credit, without becoming a score on the new quiz.
 
 The six short activities add 19 command, filter, port, error and release questions. They replace the four required paragraph fields for these tasks. Existing/custom activities without a short-activity binding keep their own form. Earlier work and frozen assessment snapshots remain available.
 

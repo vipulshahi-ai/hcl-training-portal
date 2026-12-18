@@ -82,7 +82,7 @@ export type Dashboard = {
   imported_at: string | null;
 };
 export type Auth = { token: string; role: 'student' | 'faculty' | 'demo' };
-export type Question = { id: string; topic: string; prompt: string; options: string[] };
+export type Question = { id: string; topic: string; prompt: string; code?: string; options: string[] };
 export type PracticeResult = {
   score: number;
   maximum: number;

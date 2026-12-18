@@ -58,6 +58,7 @@ type Item = {
   latest: Entry | null;
   review: Review | null;
   attempts: number;
+  completion_credit?: {quiz_version:string;score:number;maximum:number;submitted_at:string} | null;
   practice?: { score: number; maximum: number; submitted_at: string; best_score?:number; best_maximum?:number; pass_percent?:number; passed?:boolean } | null;
 };
 type Journey = {
@@ -138,6 +139,7 @@ function Evidence({ item }: { item: Item }) {
   const e = item.latest;
   return (
     <>
+      {item.completion_credit && <p className="journey-note">Earlier quiz: {item.completion_credit.score}/{item.completion_credit.maximum}. This step stays complete. New quiz scores save separately.</p>}
       {e && (
         <div className="journey-evidence">
           <p>
@@ -295,6 +297,7 @@ export function StudentJourney({ onPractice, resources = [], onResource, onChang
                     <li>Reach {m.practice_pass_percent || 0}% to finish this step.</li>
                     <li>The portal checks your answers and saves your score.</li>
                     <li>Practice scores do not add course marks.</li>
+                    {item.completion_credit && <li>You passed an earlier quiz. This step stays done. Try the new quiz to practise.</li>}
                     {item.practice && <li>Latest score: {item.practice.score}/{item.practice.maximum}. Best score: {item.practice.best_score ?? item.practice.score}/{item.practice.best_maximum ?? item.practice.maximum}.</li>}
                   </ul>
                   <button className="button primary" onClick={()=>onPractice(m.quiz_id || 'taskboard-foundations')}>{item.practice?'Try quiz again':'Start quiz'}</button>

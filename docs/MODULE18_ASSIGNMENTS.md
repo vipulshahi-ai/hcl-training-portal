@@ -1,3 +1,5 @@
+> Historical assignment plan. Use [the current activities and Quiz 1 rules](MODULE18_ASSESSMENTS.md) for student work.
+
 # Module 18: assigned work
 
 Open the [student workspace](https://vipulshahi-ai.github.io/hcl-training-portal/students/), sign in with your own HCL ID, then choose **My learning journey**.

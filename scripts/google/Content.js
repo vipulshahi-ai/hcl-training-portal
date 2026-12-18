@@ -455,24 +455,28 @@ var PORTAL_CONTENT_ = {
       "id": "m18-practice-quiz",
       "module_id": "m18",
       "sequence": 6,
-      "title": "Docker practice quiz - final resources",
+      "title": "Quiz 1 - Docker Parts 1-4",
       "kind": "QUIZ",
       "maximum": 0,
       "pass_score": 0,
       "published": true,
       "due_date": "",
       "quiz_id": "docker-module18-final",
-      "quiz_version": "1",
+      "quiz_version": "2",
       "practice_pass_percent": 70,
-      "instructions": "Open the 20-question practice quiz based on final Hands-on Parts 1-4 and the conceptual guides. Answers are checked automatically on the server. All attempts, scores and feedback are saved. Score at least 14/20 (70%) to complete this practice checkpoint; retry to improve. Your best matching-version attempt determines completion, while your latest attempt is also shown. Practice scores add no faculty-reviewed course marks.",
+      "instructions": "Answer 30 short questions from Hands-on Parts 1-4. Read commands and Dockerfile snippets. Choose the best answer for each scenario. The portal checks and saves your answers. Reach 21/30 (70%) on this quiz to meet the current practice target. Read the fixes and retry. Earlier attempts stay in your history. Practice scores do not add course marks.",
       "rubric": "Automatic objective feedback. Completion requires at least 70% on this quiz/version; faculty-reviewed course contribution is zero.",
       "resource_ids": [
         "m18-hands-1",
         "m18-hands-2",
         "m18-hands-3",
-        "m18-hands-4",
-        "m18-docker-guide",
-        "m18-cicd-guide"
+        "m18-hands-4"
+      ],
+      "practice_completion_credit": [
+        {
+          "quiz_version": "1",
+          "pass_percent": 70
+        }
       ]
     },
     {
@@ -515,249 +519,609 @@ var PORTAL_CONTENT_ = {
   "quizzes": [
     {
       "id": "docker-module18-final",
-      "version": "1",
-      "title": "Module 18 - Docker foundations and connected tracker",
+      "version": "2",
+      "title": "Quiz 1 - Docker Parts 1-4: commands, images and troubleshooting",
       "pass_percent": 70,
       "questions": [
         {
-          "id": "final-http",
-          "topic": "Part 1 - HTTP",
-          "prompt": "What changes when you open your page through http://127.0.0.1:8080 instead of file://?",
+          "id": "p14-file-http",
+          "topic": "Part 1 - File and HTTP",
+          "prompt": "Both addresses show the same HTML. Which statement explains the difference?",
+          "code": "file:///D:/GU_docker/P1/index.html\nhttp://127.0.0.1:8081/index.html",
           "options": [
-            "The browser sends an HTTP request to a server listening on a host port",
-            "The HTML becomes a Docker image automatically",
-            "Chrome runs the C# API inside the page"
-          ],
-          "answer": 0,
-          "explanation": "file:// reads a local file; HTTP contacts a listening server. Serving a file does not itself containerize it."
-        },
-        {
-          "id": "final-engine",
-          "topic": "Part 1 - Docker setup",
-          "prompt": "docker --version prints a client version. What further evidence supports readiness to run the guide's Linux containers?",
-          "options": [
-            "Only a screenshot of the desktop icon",
-            "Docker Client and Server respond and the engine reports Linux containers",
-            "The HTML file has a .html extension"
+            "Both addresses need Nginx to read the file.",
+            "The first reads a local file. The second asks a web server over HTTP.",
+            "The HTML file itself opens port 8081.",
+            "The second address reads the file without a server."
           ],
           "answer": 1,
-          "explanation": "A client installation alone does not prove the daemon is running. Check client/server connectivity and the Linux engine."
+          "explanation": "A file URL reads storage directly. An HTTP URL contacts a server at an address and port; the server sends the response.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-1",
+              "printed_pages": "3-7"
+            }
+          ]
         },
         {
-          "id": "final-loopback",
-          "topic": "Part 2 - Ports",
-          "prompt": "What does -p 127.0.0.1:8080:80 publish?",
+          "id": "p14-favicon",
+          "topic": "Part 1 - Read an HTTP error",
+          "prompt": "The page displays correctly. Which conclusion fits these request logs?",
+          "code": "GET /index.html 200\nGET /favicon.ico 404",
           "options": [
-            "Container port 8080 on every host interface at port 80",
-            "Every API port to the campus network",
-            "Host loopback port 8080 forwards to container port 80"
+            "The whole website failed because one request returned 404.",
+            "Docker deleted index.html.",
+            "The server cannot listen on its port.",
+            "The HTML request succeeded. Only the requested icon was not found."
+          ],
+          "answer": 3,
+          "explanation": "Check each requested path. A missing favicon does not make the successful HTML response fail.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-1",
+              "printed_pages": "29"
+            }
+          ]
+        },
+        {
+          "id": "p14-python-bind",
+          "topic": "Part 1 - Read a server command",
+          "prompt": "You run this from the folder containing index.html. What does the command do?",
+          "code": "python -m http.server 8081 --bind 127.0.0.1",
+          "options": [
+            "Runs Python\u2019s HTTP server on this laptop\u2019s loopback address and port 8081, serving the current folder.",
+            "Creates a Docker image named http.server.",
+            "Shares every laptop folder with the whole class.",
+            "Makes the HTML file choose its own network port."
+          ],
+          "answer": 0,
+          "explanation": "-m runs the http.server module. 8081 selects the port. --bind 127.0.0.1 limits access to this computer. Run it from the intended web folder.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-1",
+              "printed_pages": "26-29,32"
+            }
+          ]
+        },
+        {
+          "id": "p14-daemon",
+          "topic": "Part 1 - Diagnose Docker readiness",
+          "prompt": "docker version shows Client details, then a Server connection error. What should you check first?",
+          "code": "docker version\nClient: ...\nCannot connect to the Docker daemon",
+          "options": [
+            "Rebuild index.html as a C# project.",
+            "Assume Docker is ready because the Client exists.",
+            "Check that Docker Desktop\u2019s engine is running and the selected Docker context reaches that engine.",
+            "Delete all Docker images to repair the client."
           ],
           "answer": 2,
-          "explanation": "The mapping is host IP:host port:container port. Binding 127.0.0.1 limits normal access to the local host."
+          "explanation": "The CLI can exist while the engine is unavailable. Check Docker Desktop and the intended context; do not remove unrelated containers or images.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-1",
+              "printed_pages": "57-59"
+            }
+          ]
         },
         {
-          "id": "final-mount",
-          "topic": "Part 2 - Files",
-          "prompt": "Your HTML is bind-mounted read-only into Nginx. Where is the original source file?",
+          "id": "p14-linux",
+          "topic": "Part 1 - Check container mode",
+          "prompt": "Which result confirms Linux-container mode for the guide\u2019s nginx:alpine image?",
+          "code": "docker info --format '{{.OSType}}'",
           "options": [
-            "In the mapped host folder; the mount exposes it to the container",
-            "Only in a newly created C# DLL",
-            "In the Docker daemon's command history"
-          ],
-          "answer": 0,
-          "explanation": "A bind mount exposes a host path. Read-only restricts container-side writes; it does not move the source into an image layer."
-        },
-        {
-          "id": "final-stop",
-          "topic": "Part 2 - Lifecycle",
-          "prompt": "After docker stop on your lab container, which statement is correct?",
-          "options": [
-            "The image and the host source are always deleted",
-            "The stopped container still exists until it is removed",
-            "Every other container is stopped too"
+            "windows",
+            "linux",
+            "net10.0",
+            "8080"
           ],
           "answer": 1,
-          "explanation": "Stopping ends the container's running process. Removing the named container is a separate action; images and host files are separate objects."
+          "explanation": "linux reports the engine\u2019s container operating-system mode. Check Docker settings and WSL separately; this output alone does not prove the WSL backend setting.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-1",
+              "printed_pages": "57,59"
+            }
+          ]
         },
         {
-          "id": "final-remove",
-          "topic": "Part 2 - Lifecycle",
-          "prompt": "You remove only your stopped Nginx lab container. What normally remains?",
+          "id": "p14-pull-tag",
+          "topic": "Part 2 - Pull a published image",
+          "prompt": "What happens when this command succeeds?",
+          "code": "docker pull nginx:alpine",
           "options": [
-            "No Docker images or host HTML files",
-            "Only its running process",
-            "The image and the bind-mounted host files"
+            "Docker downloads the Nginx image tagged alpine. It does not start a container.",
+            "Docker builds our C# API from Program.cs.",
+            "Docker starts a container and opens host port 80.",
+            "alpine is the name of a running container."
+          ],
+          "answer": 0,
+          "explanation": "nginx is the repository and alpine is its tag. Docker uses Docker Hub when no registry is specified. Pulling stores an image; running creates a container.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "printed_pages": "62"
+            }
+          ]
+        },
+        {
+          "id": "p14-run-flags",
+          "topic": "Part 2 - Create or restart",
+          "prompt": "Which statement correctly explains run, -d and --name in this command?",
+          "code": "docker run -d --name m18-html nginx:alpine",
+          "options": [
+            "run only restarts an existing container; -d deletes its image.",
+            "The command publishes port 8080 automatically.",
+            "--name renames nginx:alpine in the image registry.",
+            "run creates a new container; -d detaches it; --name sets its name. Use start for an existing stopped container."
+          ],
+          "answer": 3,
+          "explanation": "docker run creates a container from an image. docker start restarts an existing stopped container. This example has no -p host-port mapping.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "printed_pages": "64,68b"
+            }
+          ]
+        },
+        {
+          "id": "p14-ps-filter",
+          "topic": "Part 2 - Read ps and filter",
+          "prompt": "Which containers does this command list?",
+          "code": "docker ps -a --filter status=exited",
+          "options": [
+            "Only running containers, because ps ignores -a.",
+            "Every image that has never run.",
+            "Containers whose status is exited.",
+            "Every container that publishes a port."
           ],
           "answer": 2,
-          "explanation": "Removing a container does not by itself remove its image or delete files in a host bind-mount directory."
+          "explanation": "docker ps lists containers; -a includes all states. --filter limits that set. status=exited selects stopped containers in that state.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "printed_pages": "60,65,67"
+            }
+          ]
         },
         {
-          "id": "final-independence",
-          "topic": "Part 3 - Images",
-          "prompt": "Two named containers start from the same Nginx image with different host ports. Why can both run?",
+          "id": "p14-port-map",
+          "topic": "Part 2 - Read a published port",
+          "prompt": "Nginx listens on port 80 in the container. Which browser address matches this mapping?",
+          "code": "-p 127.0.0.1:8080:80",
           "options": [
-            "They are separate container instances and use distinct published host ports",
-            "An image can contain only one process across all containers",
-            "The second container replaces the first image automatically"
+            "http://127.0.0.1:8080",
+            "http://127.0.0.1:80",
+            "http://127.0.0.1:127",
+            "http://nginx:alpine"
           ],
           "answer": 0,
-          "explanation": "An image can create multiple independent containers. Each has its own writable layer and network configuration."
+          "explanation": "The order is host IP:host port:container port. The browser uses host port 8080. Loopback binding keeps this published endpoint local to the laptop.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "printed_pages": "64-66"
+            }
+          ]
         },
         {
-          "id": "final-copy",
-          "topic": "Part 3 - Rebuild",
-          "prompt": "Your Dockerfile COPYs index.html into an image and no bind mount is used. You edit the host HTML. What updates the deployed page?",
+          "id": "p14-bind-readonly",
+          "topic": "Part 2 - Read a bind mount",
+          "prompt": "Which statement explains this file mount?",
+          "code": "--mount type=bind,source=D:\\GU_docker\\P1\\index.html,target=/usr/share/nginx/html/index.html,readonly",
           "options": [
-            "Refresh Chrome only",
-            "Rebuild the image and recreate the web container from that image",
-            "Run docker logs without changing the image"
-          ],
-          "answer": 1,
-          "explanation": "COPY captures files at build time. Host edits do not rewrite the existing image or the running container."
-        },
-        {
-          "id": "final-build-context",
-          "topic": "Part 3 - Build",
-          "prompt": "What does the build context supply to a Docker build?",
-          "options": [
-            "All passwords stored on the student laptop",
-            "The process list of every running container",
-            "The allowed source files that COPY can use, subject to .dockerignore"
+            "Docker moves the original file permanently into the image.",
+            "readonly stops the student editing the original Windows file.",
+            "The source stays on Windows. Nginx reads it through the mount; the container cannot write through this read-only mount.",
+            "Every host file becomes read-only and shared."
           ],
           "answer": 2,
-          "explanation": "The build context supplies files to the builder. Use the intended project directory and exclude secrets and unnecessary files."
+          "explanation": "A bind mount exposes the selected host path. readonly restricts writes through the container mount; it does not make the original host file uneditable.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "printed_pages": "64,64a"
+            }
+          ]
         },
         {
-          "id": "final-multistage",
-          "topic": "Part 3 - C# API",
-          "prompt": "Why use an SDK build stage and an ASP.NET runtime stage for the guide's API?",
+          "id": "p14-lifecycle",
+          "topic": "Part 2 - Stop and remove",
+          "prompt": "After these commands, what remains from this lab?",
+          "code": "docker stop m18-html\ndocker rm m18-html",
           "options": [
-            "Compile/publish with the SDK and copy the published output into a suitable runtime image",
-            "The browser compiles C# instead of the SDK",
-            "A runtime stage removes the need to test the API"
-          ],
-          "answer": 0,
-          "explanation": "The SDK builds the project; the compatible runtime runs its published output. Multi-stage builds can avoid shipping the full SDK."
-        },
-        {
-          "id": "final-tests",
-          "topic": "Part 3 - Verification",
-          "prompt": "The API image built successfully. What is the stronger next verification?",
-          "options": [
-            "Assume every endpoint works because compilation passed",
-            "Run it and test /health and /api/tasks against expected responses",
-            "Compare only the exact image size printed in the PDF"
+            "The stopped m18-html container still exists after rm succeeds.",
+            "The nginx:alpine image and the original bind-mounted Windows HTML file remain.",
+            "All Nginx images and every HTML file are deleted.",
+            "The original web process keeps serving port 8080."
           ],
           "answer": 1,
-          "explanation": "A successful build is not a behavior test. Run the service and compare actual endpoint responses with expectations."
+          "explanation": "stop ends the container process; rm removes that container. Neither command automatically deletes the image or the bind-mounted host file.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "printed_pages": "67-68b"
+            }
+          ]
         },
         {
-          "id": "final-alias",
-          "topic": "Part 4 - Networking",
-          "prompt": "Inside the web container, why does Nginx use http://api:8080 rather than http://localhost:8080 for the upstream?",
+          "id": "p14-port-conflict",
+          "topic": "Part 2 - Fix a host-port conflict",
+          "prompt": "Docker reports that host port 8080 is already allocated. Which response is best?",
+          "code": "docker run -d --name m18-web-check -p 127.0.0.1:8080:80 nginx:alpine",
           "options": [
-            "localhost always means the Windows host",
-            "api is a special public internet address",
-            "The shared Docker network resolves the API alias; localhost refers to the web container itself"
+            "Stop every process on the laptop without checking ownership.",
+            "Change only the container port to 8082 even though Nginx still listens on 80.",
+            "Rebuild the image; the occupied host port will disappear.",
+            "Identify the current port owner. Use an available host port, such as 8082, and open that port in the browser."
+          ],
+          "answer": 3,
+          "explanation": "Inspect the listener before changing anything. For an available host port, use 127.0.0.1:8082:80 and browse to port 8082. Check whether a failed run left your named container before retrying.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "printed_pages": "60,64"
+            }
+          ]
+        },
+        {
+          "id": "p14-html-dockerfile",
+          "topic": "Part 3 - Read FROM and COPY",
+          "prompt": "What do these Dockerfile instructions do?",
+          "code": "FROM nginx:alpine\nCOPY index.html /usr/share/nginx/html/index.html",
+          "options": [
+            "Start two running containers.",
+            "Create a live bind mount to the Windows file.",
+            "Start from the Nginx image and copy the build-context HTML file into Nginx\u2019s web path in the new image.",
+            "Install the .NET SDK and compile C# source."
           ],
           "answer": 2,
-          "explanation": "Containers have separate network namespaces. On the user-defined network, the API alias identifies the API container."
+          "explanation": "FROM selects a base image. COPY adds a file during the build. It does not create a live link to the Windows file.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "79"
+            }
+          ]
         },
         {
-          "id": "final-no-host-api",
-          "topic": "Part 4 - Networking",
-          "prompt": "The API has no published host port. How can Nginx still contact it?",
+          "id": "p14-context",
+          "topic": "Part 3 - Read build context and ignore rules",
+          "prompt": "Which files can this Docker build use as local COPY sources?",
+          "code": "docker build -t m18-api:v1 api\n# api/.dockerignore contains: bin, obj, .git (one pattern per line)",
           "options": [
-            "Both containers share the user-defined network and Nginx connects to api:8080",
-            "Chrome opens the API's C# source file directly",
-            "Every container port is automatically public on Windows"
+            "Files in the api build context, subject to its .dockerignore rules. -t sets the resulting image name and tag.",
+            "Every file on the Windows disk, regardless of the context.",
+            "Only files already in a running container.",
+            "Only files in the parent folder; api is the container name."
           ],
           "answer": 0,
-          "explanation": "Container-to-container communication uses the shared network and internal listening port; host publication is a separate operation."
+          "explanation": "The final argument selects the context. Docker normally reads its Dockerfile there. Ignore rules exclude matching inputs; do not exclude required source files.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "89-89c"
+            }
+          ]
         },
         {
-          "id": "final-javascript",
-          "topic": "Part 4 - Browser",
-          "prompt": "Which component executes the frontend JavaScript that calls fetch('/api/tasks')?",
+          "id": "p14-rebuild",
+          "topic": "Part 3 - Fix an old copied page",
+          "prompt": "You use COPY, with no bind mount. You edit index.html, but the running page still shows old text. What should you do?",
+          "code": "COPY index.html /usr/share/nginx/html/index.html",
           "options": [
-            "The Docker image tag",
-            "The browser; Nginx serves the JavaScript file and proxies the request",
-            "The .dockerignore parser"
+            "Refresh the browser only; COPY updates the image live.",
+            "Run docker logs to replace the HTML inside the image.",
+            "Restart the old container without rebuilding; it will read the host source.",
+            "Save the file, rebuild the image, recreate your lab web container from it, and check the HTTP response."
+          ],
+          "answer": 3,
+          "explanation": "COPY captures build-time input. A source edit does not change an existing image or container. Check the saved source, rebuilt image and newly created container.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "82-82g"
+            }
+          ]
+        },
+        {
+          "id": "p14-instances",
+          "topic": "Part 3 - Run one image twice",
+          "prompt": "Both containers must run on this laptop. Why do these host-port choices work?",
+          "code": "docker run -d --name web-a -p 127.0.0.1:8080:80 nginx:alpine\ndocker run -d --name web-b -p 127.0.0.1:8082:80 nginx:alpine",
+          "options": [
+            "The second command replaces the first running container.",
+            "The containers are separate instances. Each can listen on its own port 80 because the published host ports differ.",
+            "One image can start only one container.",
+            "Container ports must always equal the host ports."
           ],
           "answer": 1,
-          "explanation": "The browser executes client JavaScript. A relative /api/tasks request goes to the page's origin, where Nginx forwards the configured API path."
+          "explanation": "An image can create multiple containers. Each has its own writable layer and network namespace. The host endpoint must avoid an address/port conflict.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "69-76"
+            }
+          ]
         },
         {
-          "id": "final-api-failure",
-          "topic": "Part 4 - Diagnosis",
-          "prompt": "Nginx remains running but the API stops. Which observation is plausible?",
+          "id": "p14-sdk-runtime",
+          "topic": "Part 3 - Choose the build image",
+          "prompt": "This project targets net10.0. The restore step fails because the SDK is missing. Which change fits the guide?",
+          "code": "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS build\nWORKDIR /src\nCOPY TaskBoard.Api.csproj ./\nRUN dotnet restore",
           "options": [
-            "All copied HTML disappears from the image",
-            "The browser starts the API automatically",
-            "Static HTML still loads, while a fresh API task request fails"
+            "Use mcr.microsoft.com/dotnet/sdk:10.0 for the build stage. Use aspnet:10.0 later to run the published web app.",
+            "Replace dotnet restore with a browser refresh.",
+            "Use nginx:alpine to compile the C# project.",
+            "Rename aspnet to SDK in the stage alias; that installs the tools."
+          ],
+          "answer": 0,
+          "explanation": "The SDK includes build tools. The ASP.NET Core runtime image runs a published web app but lacks the SDK. Choose versions compatible with the project target.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "85d-87a"
+            }
+          ]
+        },
+        {
+          "id": "p14-workdir",
+          "topic": "Part 3 - Follow Dockerfile paths",
+          "prompt": "Where does this COPY place the project file inside the build stage?",
+          "code": "WORKDIR /src\nCOPY TaskBoard.Api.csproj ./",
+          "options": [
+            "D:\\src\\TaskBoard.Api.csproj on Windows.",
+            "/app/TaskBoard.Api.csproj, because COPY ignores WORKDIR.",
+            "/src/TaskBoard.Api.csproj",
+            "Inside the Docker registry instead of the image."
           ],
           "answer": 2,
-          "explanation": "Static serving and upstream API requests are separate paths. Diagnose the failing path using network membership, logs and health/API checks."
+          "explanation": "WORKDIR sets the current directory for later instructions. The relative destination ./ means /src here; it is a Linux path inside the stage.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "87a-87b"
+            }
+          ]
         },
         {
-          "id": "final-three-checks",
-          "topic": "Part 4 - Verification",
-          "prompt": "Why check the webpage, /api/tasks and /health separately?",
+          "id": "p14-restore-cache",
+          "topic": "Part 3 - Understand restore order",
+          "prompt": "Why does the guide restore after copying the project file, then copy Program.cs?",
+          "code": "COPY TaskBoard.Api.csproj ./\nRUN dotnet restore\nCOPY Program.cs ./",
           "options": [
-            "They exercise static serving, application data and health routing; one success does not prove all three",
-            "They must always return identical HTML",
-            "Checking the webpage proves all future API requests work"
-          ],
-          "answer": 0,
-          "explanation": "Separate checks isolate static, application and health behavior and help locate a proxy or upstream problem."
-        },
-        {
-          "id": "final-compose",
-          "topic": "Conceptual guide - Compose",
-          "prompt": "What would Compose add to the manual two-container setup?",
-          "options": [
-            "Replace the need for application images and Dockerfiles entirely",
-            "Declare and manage service/network configuration together; readiness still needs appropriate checks",
-            "Compile every programming language without tools"
+            "Program.cs is never needed to compile the API.",
+            "Restore reads project dependencies. If only Program.cs changes, Docker can often reuse the earlier restore layer.",
+            "The project XML becomes the running API process.",
+            "This order uploads the image to Docker Hub."
           ],
           "answer": 1,
-          "explanation": "Compose manages declared services and related configuration. It does not replace application builds or guarantee that a service is healthy merely because it started."
+          "explanation": "Dependency inputs come before application source. A source-only edit can leave the restore layer reusable; dependency changes may invalidate it.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "87b-87d"
+            }
+          ]
         },
         {
-          "id": "final-ci",
-          "topic": "Conceptual guide - CI/CD",
-          "prompt": "A behavior test fails in your proposed release pipeline. What should happen before release?",
+          "id": "p14-publish-output",
+          "topic": "Part 3 - Read dotnet publish",
+          "prompt": "The restore step already succeeded. What does this build-time command produce?",
+          "code": "RUN dotnet publish -c Release -o /out --no-restore",
           "options": [
-            "Ignore it if the image has a short name",
-            "Publish first and delete the logs",
-            "Block release, inspect the evidence, fix the issue and rerun the relevant checks"
+            "A new running container on Windows port 8080.",
+            "An image uploaded to Docker Hub automatically.",
+            "Only the original Program.cs file, without compilation.",
+            "Release deployment files in /out, including the DLL and supporting files. It skips another restore."
+          ],
+          "answer": 3,
+          "explanation": "-c chooses the configuration; -o chooses the output folder. Keep the published files together. This command prepares app files; Docker image publishing is a separate operation.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "87c-87d"
+            }
+          ]
+        },
+        {
+          "id": "p14-stages",
+          "topic": "Part 3 - Read COPY --from",
+          "prompt": "What does the second stage receive from the first stage?",
+          "code": "FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\n# restore and publish create /out\nFROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime\nWORKDIR /app\nCOPY --from=build /out .",
+          "options": [
+            "Every SDK tool and all Windows source folders are copied automatically.",
+            "The named build stage starts as a second API container.",
+            "The published files from /out go into /app. The final stage does not inherit the full SDK stage.",
+            "The dot copies the Windows desktop into the image."
           ],
           "answer": 2,
-          "explanation": "A failed quality gate should prevent release until the issue is understood and corrected. Build success alone does not override failing behavior tests."
+          "explanation": "Each FROM starts a stage. --from=build selects the earlier stage as the source; the destination dot uses /app. The final image uses the runtime base and selected output.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "88-88b"
+            }
+          ]
         },
         {
-          "id": "final-kubernetes",
-          "topic": "Conceptual guide - Kubernetes",
-          "prompt": "Which mapping is correct?",
+          "id": "p14-startup",
+          "topic": "Part 3 - Read runtime settings",
+          "prompt": "Which statement correctly explains this final-stage configuration?",
+          "code": "ENV ASPNETCORE_HTTP_PORTS=8080\nEXPOSE 8080\nUSER $APP_UID\nENTRYPOINT [\"dotnet\", \"TaskBoard.Api.dll\"]",
           "options": [
-            "Pod: running workload unit; Deployment: desired replicas/rollouts; Service: stable network access to matching Pods",
-            "Pod: source repository; Deployment: PDF file; Service: image compiler",
-            "Service: guaranteed persistent database for all Pods"
-          ],
-          "answer": 0,
-          "explanation": "Pods host containers, Deployments manage desired state and rollout, and Services provide stable access to selected Pods. These are distinct responsibilities."
-        },
-        {
-          "id": "final-honesty",
-          "topic": "Evidence and reflection",
-          "prompt": "Your release pipeline is a design exercise and you did not deploy to Kubernetes. What should the submission say?",
-          "options": [
-            "Claim a deployment succeeded because the guide shows one",
-            "Clearly label the proposed steps and distinguish them from checks you actually ran",
-            "Omit all failing checks and blockers"
+            "EXPOSE creates a Windows host listener automatically.",
+            "The app uses port 8080 and the selected app user; ENTRYPOINT starts the DLL. EXPOSE alone does not publish a Windows port.",
+            "ENTRYPOINT runs only during docker build.",
+            "USER compiles the project and uploads the image."
           ],
           "answer": 1,
-          "explanation": "Evidence must distinguish observed results from plans. A proposed pipeline can be assessed honestly without inventing deployment output."
+          "explanation": "ENV configures this app\u2019s HTTP port. USER selects the process user. ENTRYPOINT starts dotnet at container runtime. Use -p separately for a host endpoint.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "88a-90a"
+            }
+          ]
+        },
+        {
+          "id": "p14-target-sdk",
+          "topic": "Part 3 - Compare named stages",
+          "prompt": "What do these commands let you check?",
+          "code": "docker build --target build -t m18-sdk api\ndocker run --rm --entrypoint dotnet m18-sdk --list-sdks",
+          "options": [
+            "Build the named SDK stage, then list its installed SDKs in a temporary container. --rm removes that container after it exits.",
+            "Delete the SDK image after building the runtime image.",
+            "Publish the final API image to a registry.",
+            "List only the SDKs installed directly on Windows."
+          ],
+          "answer": 0,
+          "explanation": "--target selects a Dockerfile stage. --entrypoint overrides startup for this inspection. Compare it with the runtime image; --rm removes the temporary container, not its image.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "printed_pages": "92-92c"
+            }
+          ]
+        },
+        {
+          "id": "p14-image-publish",
+          "topic": "Part 3 - Share an image",
+          "prompt": "You own the Docker Hub namespace myteam, have signed in, and may push there. The image exists locally. Which sequence shares it?",
+          "code": "Local image: m18-api:v1\nDestination: myteam/task-api:lab1",
+          "options": [
+            "docker tag alone; the new tag uploads all layers automatically.",
+            "dotnet publish -o /out; no Docker push is needed to share the image.",
+            "docker pull myteam/task-api:lab1; pull uploads the local image.",
+            "docker tag m18-api:v1 myteam/task-api:lab1; then docker push myteam/task-api:lab1"
+          ],
+          "answer": 3,
+          "explanation": "tag gives the local image a registry-ready name. push uploads it to a namespace you can access. Other users can pull it if permitted. dotnet publish prepares app output, not this registry upload.",
+          "source_refs": [
+            {
+              "url": "https://docs.docker.com/learn/content/share-your-image-on-docker-hub/",
+              "note": "Requested image-publishing extension to Part 3"
+            }
+          ]
+        },
+        {
+          "id": "p14-localhost",
+          "topic": "Part 4 - Find the right upstream",
+          "prompt": "Nginx and the API run in different containers on the same user-defined network. The API has alias api. Which upstream fits?",
+          "code": "Nginx container -> API listening on port 8080",
+          "options": [
+            "http://localhost:8080 inside the Nginx container.",
+            "http://api:8080",
+            "http://127.0.0.1:8083 using the earlier Windows host mapping.",
+            "http://TaskBoard.Api.csproj"
+          ],
+          "answer": 1,
+          "explanation": "localhost inside the web container means that web container. The alias api resolves to the API on their shared network; use its internal listening port.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "printed_pages": "28-30,38-40,54"
+            }
+          ]
+        },
+        {
+          "id": "p14-private-api",
+          "topic": "Part 4 - Read network flags",
+          "prompt": "Why can Nginx contact this API even though the command has no -p option?",
+          "code": "docker run -d --name m18-task-api --network m18-task-net --network-alias api m18-api:v1",
+          "options": [
+            "Docker automatically publishes every EXPOSE port to Windows.",
+            "The browser reads Program.cs directly from the API image.",
+            "Nginx joins m18-task-net and connects to api:8080. Container-to-container traffic does not need a published host port.",
+            "The alias api creates a public internet DNS record."
+          ],
+          "answer": 2,
+          "explanation": "--network joins the chosen network; --network-alias adds a name on it. The API listens internally on 8080. A host mapping is a separate concern.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "printed_pages": "38-42"
+            }
+          ]
+        },
+        {
+          "id": "p14-proxy-path",
+          "topic": "Part 4 - Read Nginx routing",
+          "prompt": "With this exact configuration, which upstream path receives GET /api/tasks?",
+          "code": "location /api/ {\n    proxy_pass http://api:8080;\n}",
+          "options": [
+            "http://api:8080/tasks",
+            "The Windows file /api/tasks.html.",
+            "No request: Nginx only supports static files.",
+            "http://api:8080/api/tasks"
+          ],
+          "answer": 3,
+          "explanation": "This proxy_pass has no replacement URI path, so it preserves /api/tasks. Adding a trailing slash here changes URI replacement behavior and can break the API route.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "printed_pages": "28-30"
+            }
+          ]
+        },
+        {
+          "id": "p14-browser-js",
+          "topic": "Part 4 - Follow fetch",
+          "prompt": "The page opens at http://127.0.0.1:8080. Where does this JavaScript execute, and which URL does it request?",
+          "code": "fetch('/api/tasks')",
+          "options": [
+            "It executes in the browser and requests http://127.0.0.1:8080/api/tasks. Nginx forwards that path to the API.",
+            "It executes in the Dockerfile and requests /out.",
+            "It executes in the image tag and requests api directly through public DNS.",
+            "It executes in Nginx as C# code and reads TaskBoard.Api.csproj."
+          ],
+          "answer": 0,
+          "explanation": "Nginx serves the frontend file; the browser runs its JavaScript. A relative /api/tasks URL uses the page\u2019s origin and follows the configured proxy route.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "printed_pages": "14-27,43-46"
+            }
+          ]
+        },
+        {
+          "id": "p14-bad-gateway",
+          "topic": "Part 4 - Diagnose a 502",
+          "prompt": "Static HTML opens, but /api/tasks returns 502. The API container stopped. What should you do next?",
+          "code": "docker ps -a --filter name=m18-task\ndocker logs m18-task-api\ndocker logs m18-task-web",
+          "options": [
+            "Treat the working HTML page as proof that the API is healthy.",
+            "Change the HTML title; this repairs upstream connectivity.",
+            "Read the API failure, fix its cause, restart your API if appropriate, and verify the network alias plus /health and /api/tasks.",
+            "Delete every Docker network and image on the laptop."
+          ],
+          "answer": 2,
+          "explanation": "Static serving can work while upstream requests fail. Check status and logs, then the shared network, alias and internal port. Retest the failing endpoints after the fix.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "printed_pages": "39-40,51"
+            }
+          ]
+        },
+        {
+          "id": "p14-verify-paths",
+          "topic": "Part 4 - Check the whole application",
+          "prompt": "After recreating the web container, / returns the page but /api/tasks returns HTML. Which conclusion and next check fit?",
+          "code": "Check separately:\n/\n/health\n/api/tasks",
+          "options": [
+            "A 200 response proves every route returned the right content.",
+            "Static serving works, but the API request did not return the expected JSON. Check the proxy path and inspect each response.",
+            "The HTML page proves the API has the correct task data.",
+            "All three routes must return identical HTML."
+          ],
+          "answer": 1,
+          "explanation": "Check response content as well as status. Test the page, health route and task-data route separately. A successful page load does not prove correct API routing.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "printed_pages": "43-46,51-54"
+            }
+          ]
         }
       ]
     }

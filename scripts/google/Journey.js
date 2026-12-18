@@ -238,16 +238,29 @@ function journeyData_(ctx, id) {
         attempt = matched[0] || null,
         best = matched.slice().sort(function(a,b){return b.score/b.maximum-a.score/a.maximum;})[0] || null,
         requiredPercent = Number(m.practice_pass_percent || 0),
-        complete = best && best.maximum > 0 && best.score*100 >= best.maximum*requiredPercent;
+        currentPass = !!(best && best.maximum > 0 && best.score*100 >= best.maximum*requiredPercent),
+        // Explicit transition credit preserves an earned pass without treating
+        // old answers as an attempt at the new question set.
+        previousPass = practice.find(function(g) {
+          return g.quiz_id === quizId && g.maximum > 0 && (m.practice_completion_credit || []).some(function(c) {
+            return String(c.quiz_version) !== quizVersion && String(g.quiz_version) === String(c.quiz_version) &&
+              Number.isFinite(c.pass_percent) && c.pass_percent >= 0 && c.pass_percent <= 100 &&
+              g.score*100 >= g.maximum*c.pass_percent;
+          });
+        }),
+        complete = currentPass || !!previousPass;
       return {
         milestone: m,
         state: m.published ? (complete ? 'COMPLETED' : attempt ? 'IN_PROGRESS' : 'NOT_STARTED') : 'PLANNED',
         latest: null,
         review: null,
         attempts: matched.length,
+        completion_credit: !currentPass && previousPass
+          ? {quiz_version:String(previousPass.quiz_version),score:previousPass.score,maximum:previousPass.maximum,submitted_at:previousPass.submitted_at}
+          : null,
         practice: attempt
           ? { score: attempt.score, maximum: attempt.maximum, submitted_at: attempt.submitted_at,
-              best_score:best.score,best_maximum:best.maximum,pass_percent:requiredPercent,passed:!!complete }
+              best_score:best.score,best_maximum:best.maximum,pass_percent:requiredPercent,passed:currentPass }
           : null,
       };
     }
@@ -780,6 +793,7 @@ function reportsGenerate_(ctx) {
                   : '')
               : '') +
             (i.practice ? '<p><b>Practice:</b> latest '+i.practice.score+'/'+i.practice.maximum+'; best '+i.practice.best_score+'/'+i.practice.best_maximum+'; completion target '+i.practice.pass_percent+'%. Practice is excluded from faculty-reviewed marks.</p>' : '') +
+            (i.completion_credit ? '<p><b>Earlier completion retained:</b> '+i.completion_credit.score+'/'+i.completion_credit.maximum+' on quiz version '+htmlEscape_(i.completion_credit.quiz_version)+'. New quiz attempts are recorded separately.</p>' : '') +
             (i.review
               ? '<p><b>Faculty feedback:</b> ' + htmlEscape_(i.review.feedback) + '</p>'
               : '') +

@@ -25,7 +25,7 @@ GitHub hosts these workspace pages and keeps their address in the browser. A Goo
 8. Status becomes **Awaiting review**. Read the faculty marks and feedback. If improvements are requested, submit a new version; it needs a new review.
    New entries preserve their assessment instructions/rubric. Submissions after a specified due date ends in India time are accepted and labelled **Late**. Activities without a due date remain open.
 9. **Completed** means faculty accepted the latest version and its score met the checkpoint threshold. Unassessed work is not presented as a zero mark.
-10. **Practice & tests** contains the final-resource 20-question Docker quiz. It is automatically checked and saved; at least 14/20 completes its practice checkpoint. Best and latest results are shown separately. Practice adds no faculty-reviewed marks. **My submissions** opens the milestone submission workflow. See [Module 18 activities and grading](MODULE18_ASSESSMENTS.md) for all seven activities and the evidence checklist.
+10. **Practice & tests** contains Quiz 1: 30 questions from Docker Parts 1–4. It is automatically checked and saved; at least 21/30 completes its practice checkpoint. An earlier passing Quiz 1 retains completion credit, with new scores saved separately. Best and latest results are shown separately. Practice adds no faculty-reviewed marks. **My submissions** opens the milestone submission workflow. See [Module 18 activities and grading](MODULE18_ASSESSMENTS.md) for all seven activities and the evidence checklist.
 11. Sign out after use. Sessions last 30 minutes and remain in browser memory. Prepare long notes offline; refreshing requires a new sign-in.
 
 ## Faculty: attendance
