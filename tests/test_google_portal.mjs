@@ -430,7 +430,7 @@ githubReply=()=>({code:204});
 assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'ACTIVE');
 githubReply=()=>({code:422,body:{}});
 props.set('PROJECT_SIGNUP','closed');
-const pc=call('/admin/projects','GET',{},faculty).data;assert.equal(pc.pods.length,12);assert.equal(pc.token_set,true);
+const pc=call('/admin/projects','GET',{},faculty).data;assert.equal(pc.pods.length,12);assert.equal(pc.token_set,true);assert.ok(Array.isArray(pc.not_joined));assert.equal(pc.joined_students+pc.not_joined.length,pc.total_students);assert.ok(pc.not_joined.every(n=>!pc.pods.some(p=>p.members.some(m=>m.student_id===n.student_id))),'not_joined excludes pod members');
 assert.equal(pc.pods.find(p=>p.repo==='gu-code-dev/parkeasy-pod-a').members[0].hcl_id,'HCLTFP9991001');
 assert.equal(call('/admin/projects','GET',{},pa).status,403);
 githubReply=(url,o)=>url.includes('/invitations?')?{code:200,body:[{id:7,invitee:{login:'student-b'}}]}:{code:204};

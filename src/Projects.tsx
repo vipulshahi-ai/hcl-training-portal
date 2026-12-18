@@ -398,8 +398,43 @@ type FacultyView = {
   org: string;
   token_set: boolean;
   total_students: number;
+  joined_students?: number;
+  not_joined?: { student_id: string; hcl_id: string; name: string; campus?: string }[];
   pods: FacultyPod[];
 };
+
+function csvCell(v: unknown) {
+  const t = String(v ?? '').replace(/^[=+\-@]/, "'$&");
+  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+function downloadEnrolment(view: FacultyView) {
+  const rows: unknown[][] = [
+    ['Status', 'Name', 'HCL ID', 'Campus', 'Project', 'Pod', 'GitHub', 'Access'],
+  ];
+  view.pods.forEach((p) =>
+    p.members.forEach((m) =>
+      rows.push([
+        'Joined',
+        m.name,
+        m.hcl_id,
+        m.campus,
+        p.title,
+        p.label,
+        m.github_username,
+        m.invite_status,
+      ]),
+    ),
+  );
+  (view.not_joined || []).forEach((s) => rows.push(['Not joined', s.name, s.hcl_id, s.campus]));
+  const blob = new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\r\n')], {
+    type: 'text/csv',
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `project-enrolment-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
 export function FacultyProjects() {
   const [view, setView] = useState<FacultyView | null>(null),
@@ -443,7 +478,8 @@ export function FacultyProjects() {
         )}
       </section>
     );
-  const joined = view.pods.reduce((n, p) => n + p.members.length, 0);
+  const joined = view.joined_students ?? view.pods.reduce((n, p) => n + p.members.length, 0);
+  const notJoined = view.not_joined || [];
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -468,6 +504,9 @@ export function FacultyProjects() {
         >
           <RefreshCw size={15} /> Send waiting invites and check access
         </button>
+        <button className="button small outline" onClick={() => downloadEnrolment(view)}>
+          Download list (CSV)
+        </button>
       </div>
       {error && (
         <div className="error-box" role="alert">
@@ -475,6 +514,28 @@ export function FacultyProjects() {
         </div>
       )}
       {note && <p className="muted">{note}</p>}
+      {view.not_joined && (
+        <details className="not-joined" open={notJoined.length > 0}>
+          <summary>
+            Not joined yet ({notJoined.length} of {view.total_students})
+          </summary>
+          {notJoined.length === 0 ? (
+            <p className="muted">Every student has joined a pod.</p>
+          ) : (
+            <ul>
+              {notJoined.map((s) => (
+                <li key={s.student_id}>
+                  {s.name}{' '}
+                  <small>
+                    {s.hcl_id}
+                    {s.campus ? ` · ${s.campus}` : ''}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
       <div className="project-grid faculty">
         {view.pods.map((pod) => (
           <article key={pod.repo} className="project-card">
