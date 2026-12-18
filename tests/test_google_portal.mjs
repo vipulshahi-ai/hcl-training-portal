@@ -41,6 +41,8 @@ vm.runInContext(readFileSync(new URL('../scripts/google/Content.js',import.meta.
 vm.runInContext(readFileSync(new URL('../scripts/google/Activities.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Attendance.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/Projects.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/Passwords.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
   const s=sheet(name);s.cells=[['record_id',...sandbox.PORTAL_SCHEMA_[name],'record_json']];sheets.set(name,s);
 }
@@ -59,7 +61,22 @@ for(const old of sandbox.PORTAL_CONTENT_.module18_milestones) {
   delete current.activity_id; delete current.activity_version;
   sandbox.put_(sandbox.context_(),'milestones',old.id,current);
 }
-const call=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
+const rawCall=(path,method='GET',body={},token='')=>JSON.parse(JSON.stringify(sandbox.portalApi({path,method,body,token})));
+// Students set a password on first sign-in; later sign-ins send it. Most
+// contracts below only need a signed-in student, so this helper does that.
+const studentPasswords=new Map();
+const call=(path,method='GET',body={},token='')=>{
+  const hcl=String(body.hcl_id||'').trim().toUpperCase();
+  if(path==='/auth/hcl/id-login'&&studentPasswords.has(hcl)&&body.password===undefined)body={...body,password:studentPasswords.get(hcl)};
+  const reply=rawCall(path,method,body,token);
+  if(path==='/auth/hcl/id-login'&&reply.ok&&reply.data.must_set_password){
+    const password='Portal'+hcl.slice(-4)+'pass';
+    assert.equal(rawCall('/me/dashboard','GET',{},reply.data.access_token).status,403,'Nothing works before a password is set');
+    assert.equal(rawCall('/auth/set-password','POST',{password,confirm_owner:true},reply.data.access_token).ok,true);
+    studentPasswords.set(hcl,password);
+  }
+  return reply;
+};
 assert.equal(call('/me/dashboard').status,401);
 assert.equal(call('/admin/students').status,401);
 assert.equal(sandbox.portalApi(undefined).status,403,'An anonymous caller cannot initialize the registry');
@@ -374,6 +391,108 @@ assert.equal(sandbox.shortActivityReport_({...shortFile,short_activity:{...short
 assert.equal(call('/me/journey/submit','POST',shortBody,bToken).ok,true,'Create reportable synthetic evidence for the report check');
 assert.equal(call('/admin/learning/reports','POST',{},faculty).ok,true);
 assert.ok([...files.values()].some(f=>f.getBlob().name==='Learning-report.html'&&f.getBlob().getDataAsString().includes('Quick check')));
+
+// Project sign-up: seat saved before GitHub, capacity, one pod per student,
+// username checks, invites with the private token, and faculty removal.
+const github=[];let githubReply=()=>({code:201,body:{}});
+sandbox.UrlFetchApp={fetch:(url,o)=>{github.push({url,method:o.method,auth:o.headers.Authorization,payload:o.payload});const r=githubReply(url,o);return {getResponseCode:()=>r.code,getContentText:()=>r.body===undefined?'':JSON.stringify(r.body)};}};
+const pa=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991001'}).data.access_token, pb=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991002'}).data.access_token;
+let view=call('/me/project','GET',{},pa).data;
+assert.equal(view.projects.length,6);assert.equal(view.membership,null);assert.equal(view.projects[0].pods[0].repo,'gu-code-dev/kisanmandi-pod-a');
+assert.equal(JSON.stringify(view).includes('ghp_'),false);
+// No token yet: the seat is saved and the invite waits.
+let joined=call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'a',github_username:'@student-a'},pa);
+assert.equal(joined.ok,true);assert.equal(joined.data.membership.invite_status,'WAITING');assert.equal(github.length,0);
+assert.equal(call('/me/dashboard','GET',{},pa).data.project.title,'ParkEasy');
+assert.equal(call('/me/project/join','POST',{project_id:'greencycle',pod_id:'b',github_username:'other'},pa).status,409,'One pod per student');
+props.set('POD_CAPACITY','1');
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'a',github_username:'student-b'},pb).status,409,'Full pod');
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'Student-A'},pb).status,409,'Username used twice');
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'bad name!'},pb).status,400);
+assert.equal(call('/me/project/join','POST',{project_id:'nope',pod_id:'b',github_username:'student-b'},pb).status,400);
+props.set('GITHUB_TOKEN','test-token');
+githubReply=url=>url.endsWith('/users/ghost')?{code:404,body:{}}:{code:200,body:{login:'Student-B'}};
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'ghost'},pb).status,400,'Unknown GitHub user');
+githubReply=(url,o)=>o.method==='get'||o.method==='GET'?{code:200,body:{login:'Student-B'}}:{code:201,body:{}};
+joined=call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'student-b'},pb);
+assert.equal(joined.data.membership.invite_status,'INVITED');assert.equal(joined.data.membership.github_username,'Student-B');
+const invite=github.find(g=>g.method==='PUT');
+assert.equal(invite.url,'https://api.github.com/repos/gu-code-dev/parkeasy-pod-b/collaborators/Student-B');assert.equal(invite.auth,'Bearer test-token');
+assert.equal(JSON.parse(invite.payload).permission,'push');
+assert.equal(JSON.stringify(joined).includes('test-token'),false,'The token never reaches the browser');
+assert.equal(joined.data.team.length,1);
+const podB=call('/me/project','GET',{},pa).data.projects.find(p=>p.id==='parkeasy').pods.find(p=>p.id==='b');
+assert.deepEqual(podB.members,['Test Student B'],'Pod cards list member names');assert.equal(JSON.stringify(podB).includes('HCLTFP'),false);assert.equal(JSON.stringify(podB).includes('Student-B'),false,'No GitHub usernames on pod cards');assert.equal(JSON.stringify(call('/me/project','GET',{},pa).data.team).includes('Student-B'),false,'Only own pod team');
+// Retry for the waiting student sends the invite; acceptance becomes ACTIVE.
+githubReply=()=>({code:201,body:{}});
+assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'INVITED');
+githubReply=()=>({code:204});
+assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'ACTIVE');
+githubReply=()=>({code:422,body:{}});
+props.set('PROJECT_SIGNUP','closed');
+const pc=call('/admin/projects','GET',{},faculty).data;assert.equal(pc.pods.length,12);assert.equal(pc.token_set,true);
+assert.equal(pc.pods.find(p=>p.repo==='gu-code-dev/parkeasy-pod-a').members[0].hcl_id,'HCLTFP9991001');
+assert.equal(call('/admin/projects','GET',{},pa).status,403);
+githubReply=(url,o)=>url.includes('/invitations?')?{code:200,body:[{id:7,invitee:{login:'student-b'}}]}:{code:204};
+github.length=0;
+assert.equal(call('/admin/projects/remove','POST',{student_id:'b'},faculty).ok,true);
+assert.ok(github.some(g=>g.method==='DELETE'&&g.url.endsWith('/invitations/7')),'Pending invite cancelled');
+assert.equal(call('/me/project','GET',{},pb).data.membership,null);
+assert.equal(call('/me/project/join','POST',{project_id:'parkeasy',pod_id:'b',github_username:'student-b'},pb).status,403,'Closed sign-up');
+props.delete('PROJECT_SIGNUP');
+// Students can leave and switch pods until the lock time; faculty can move after it.
+githubReply=(url,o)=>o.method==='GET'?(url.includes('/invitations?')?{code:200,body:[]}:{code:200,body:{login:'Student-B'}}):{code:201,body:{}};
+assert.equal(call('/me/project/join','POST',{project_id:'hireflow',pod_id:'a',github_username:'student-b'},pb).ok,true);
+assert.equal(call('/me/project/join','POST',{project_id:'hireflow',pod_id:'b',github_username:'student-b'},pb).status,409,'One pod at a time');
+github.length=0;
+let left=call('/me/project/leave','POST',{},pb);
+assert.equal(left.ok,true);assert.equal(left.data.membership,null);
+assert.ok(github.some(g=>g.method==='DELETE'&&g.url.endsWith('/repos/gu-code-dev/hireflow-pod-a/collaborators/Student-B')),'Leaving removes repo access');
+assert.equal(call('/me/project/join','POST',{project_id:'hireflow',pod_id:'b',github_username:'student-b'},pb).data.membership.pod_id,'b','Rejoin another pod');
+assert.equal(call('/me/project','GET',{},pb).data.locked,false);
+props.set('PROJECT_LOCK_AT','2020-01-01T00:00:00+05:30');
+const lockedView=call('/me/project','GET',{},pb).data;assert.equal(lockedView.locked,true);assert.equal(lockedView.open,false);
+assert.equal(call('/me/project/leave','POST',{},pb).status,403,'No leaving after the lock');
+assert.equal(call('/me/project/join','POST',{project_id:'kisanmandi',pod_id:'a',github_username:'student-a'},pa).status,403,'No joining after the lock');
+github.length=0;
+const moved=call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'b'},faculty);
+assert.equal(moved.ok,true);
+assert.ok(github.some(g=>g.method==='PUT'&&g.url.includes('/kisanmandi-pod-b/collaborators/Student-B')),'Move invites to the new pod');
+assert.ok(github.some(g=>g.method==='DELETE'&&g.url.includes('/hireflow-pod-b/collaborators/')),'Move removes old access');
+assert.equal(call('/me/project','GET',{},pb).data.membership.repo,'gu-code-dev/kisanmandi-pod-b');
+assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'b'},faculty).status,400);
+assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'a'},pb).status,403,'Students cannot use faculty move');
+props.delete('PROJECT_LOCK_AT');
+props.delete('POD_CAPACITY');props.delete('GITHUB_TOKEN');
+
+// Passwords: hashed only, required once set, attempt limit, faculty reset.
+const pwHcl='HCLTFP9991002', pwKnown=studentPasswords.get(pwHcl);
+assert.ok(pwKnown);
+const acct=sandbox.table_(sandbox.context_(),'accounts').data.b;
+assert.ok(acct.password_hash&&acct.password_salt);assert.equal(JSON.stringify(sheets.get('accounts').cells).includes(pwKnown),false,'No plain password in Sheets');
+assert.equal(JSON.stringify(sheets.get('settings').cells).includes(pwKnown),false,'No password in save receipts');
+assert.equal(JSON.stringify(sheets.get('audit').cells).includes(pwKnown),false);
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl}).status,401,'Password needed once set');
+for(let i=0;i<5;i++)assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:'wrong-pass-'+i}).status,401);
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:pwKnown}).status,429,'Locked after 5 wrong passwords');
+[...cache.keys()].filter(k=>k.startsWith('password-fails:')||k.startsWith('student-login:')).forEach(k=>cache.delete(k));
+const good=rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:pwKnown});assert.equal(good.ok,true);assert.equal(good.data.must_set_password,false);
+assert.equal(rawCall('/auth/set-password','POST',{password:'Another123',confirm_owner:true},good.data.access_token).status,403,'No silent change without reset');
+let roster=rawCall('/admin/students','GET',{},faculty).data.students;
+assert.equal(roster.find(r=>r.hcl_id===pwHcl).password_status,'SET');assert.equal(JSON.stringify(roster).includes('password_hash'),false);
+assert.equal(rawCall('/admin/students/b/password-reset','POST',{allow:true},good.data.access_token).status,403);
+assert.equal(rawCall('/admin/students/b/password-reset','POST',{allow:true},faculty).data.password_status,'RESET_ALLOWED');
+const resetLogin=rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl});assert.equal(resetLogin.ok,true);assert.equal(resetLogin.data.must_set_password,true);
+const rt=resetLogin.data.access_token;
+assert.equal(rawCall('/auth/set-password','POST',{password:'short1',confirm_owner:true},rt).status,400);
+assert.equal(rawCall('/auth/set-password','POST',{password:'onlyletters',confirm_owner:true},rt).status,400);
+assert.equal(rawCall('/auth/set-password','POST',{password:'Newpass1234'},rt).status,400,'Ownership must be confirmed');
+assert.equal(rawCall('/auth/set-password','POST',{password:'x'+pwHcl+'1',confirm_owner:true},rt).status,400,'No HCL ID in password');
+assert.equal(rawCall('/auth/set-password','POST',{password:'Newpass1234',confirm_owner:true},rt).ok,true);
+assert.equal(rawCall('/me/dashboard','GET',{},rt).ok,true,'Session works after setting the password');
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:pwKnown}).status,401,'Old password no longer works');
+assert.equal(rawCall('/auth/hcl/id-login','POST',{hcl_id:pwHcl,password:'Newpass1234'}).ok,true);
+studentPasswords.set(pwHcl,'Newpass1234');
 // All internal helper functions must stay private to google.script.run.
 // Google's string digest overload can replace Unicode; receipts hash blob bytes.
 const originalDigest=sandbox.Utilities.computeDigest;
@@ -383,6 +502,6 @@ const actualBytes=files.get(unicodeReceipt.file_id).getBlob().value;
 assert.equal(unicodeReceipt.sha256,createHash('sha256').update(actualBytes).digest('hex'));
 assert.equal(unicodeReceipt.byte_length,actualBytes.length);
 sandbox.Utilities.computeDigest=originalDigest;
-const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js','Passwords.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

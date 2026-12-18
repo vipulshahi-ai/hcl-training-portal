@@ -36,6 +36,7 @@ export type Student = {
   campus: string;
   training_batch: string;
   account_state?: string;
+  password_status?: 'NOT_SET' | 'SET' | 'RESET_ALLOWED';
   attendance?: Attendance;
 };
 export type Attendance = {
@@ -73,7 +74,7 @@ export type Dashboard = {
   progress: { resource_id: string; state: string; resource_version?: string; current_version?: boolean }[];
   learning: { completed: number; required: number };
   journey?: {completed:number; assigned:number; submitted:number; score:number; assessed_maximum:number; assigned_maximum:number};
-  project: null;
+  project: { title: string; pod: string; repo: string; invite_status: string } | null;
   upcoming_tests: unknown[];
   demo: boolean;
   storage_mode: string;
@@ -81,7 +82,13 @@ export type Dashboard = {
   source_updated_at: string | null;
   imported_at: string | null;
 };
-export type Auth = { token: string; role: 'student' | 'faculty' | 'demo' };
+export type Auth = {
+  token: string;
+  role: 'student' | 'faculty' | 'demo';
+  mustSetPassword?: boolean;
+  name?: string;
+  hclId?: string;
+};
 export type Question = { id: string; topic: string; prompt: string; code?: string; options: string[] };
 export type PracticeResult = {
   score: number;

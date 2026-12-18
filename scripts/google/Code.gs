@@ -1531,6 +1531,7 @@ function setupPortal_() {
     var ctx = context_();
     seedResources_(ctx);
     setupJourney_(ctx);
+    setupProjects_(ctx);
     var result = syncRoster_(ctx);
     SpreadsheetApp.flush();
     console.log(JSON.stringify({registry:ctx.book.getUrl(),drive:DriveApp.getFolderById(PORTAL_FOLDERS_.root).getUrl(),imported:result}));
@@ -1643,12 +1644,12 @@ function session_(ctx,token) {
   }
   return s;
 }
-function newSession_(ctx,role,student) {
+function newSession_(ctx,role,student,mustSetPassword) {
   var token=Utilities.getUuid()+Utilities.getUuid(), stamp=now_(), subject=student ? student.student_id : 'faculty';
   put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),student_id:student?student.student_id:null,role:role,
-    auth_method:student?'hcl-id-only':'faculty-key',identity_verified:!student,issued_at:stamp,
+    auth_method:student?(mustSetPassword?'hcl-id-only':'hcl-id-password'):'faculty-key',identity_verified:!student,must_set_password:!!mustSetPassword,issued_at:stamp,
     expires_at:new Date(Date.now()+30*60*1000).toISOString(),revoked_at:null});
-  return finishWrite_(ctx,subject,'login',role,{access_token:token,role:role,identity_verified:!student});
+  return finishWrite_(ctx,subject,'login',role,{access_token:token,role:role,identity_verified:!student,must_set_password:!!mustSetPassword,name:student?student.name:'',hcl_id:student?student.hcl_id:''});
 }
 function studentOnly_(s) {if(s.role!=='student') fail_(403,'Use a student account for this action.');}
 function facultyOnly_(s) {if(s.role!=='faculty') fail_(403,'Faculty access is required.');}
@@ -1672,7 +1673,7 @@ function dashboard_(ctx,s) {
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
     journey:{completed:journey.completed,assigned:journey.assigned,score:journey.score,assessed_maximum:journey.assessed_maximum,assigned_maximum:journey.assigned_maximum,submitted:records_(ctx,'journey_entries').filter(own).length},
-    project:null,upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
+    project:projectSummary_(ctx,id),upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
     source_updated_at:meta.source_modified_at||null,imported_at:meta.roster_imported_at||null};
 }
 function safeSubmission_(r) {var out=Object.assign({},r);delete out.file_id;delete out.attachment;return out;}
@@ -1733,7 +1734,7 @@ function route_(ctx,path,method,b,token) {
   var props=PropertiesService.getScriptProperties(), idOnly=props.getProperty('HCL_ID_ONLY')==='true';
   if(path==='/health'&&method==='GET')return {status:'ok',storage_mode:'google-sheets-drive',demo_available:false,local_faculty_access:true,
     release:typeof PORTAL_RELEASE_ === 'undefined'?'development':PORTAL_RELEASE_,
-    faculty_google_client_id:'',hcl_id_only:idOnly,strict_exams_enabled:false};
+    faculty_google_client_id:'',hcl_id_only:idOnly,student_passwords:true,strict_exams_enabled:false};
   if(path==='/auth/hcl/id-login'&&method==='POST') {
     if(!idOnly) fail_(404,'HCL ID-only access is unavailable.');
     var hcl=String(b.hcl_id||'').trim().toUpperCase();
@@ -1742,7 +1743,7 @@ function route_(ctx,path,method,b,token) {
     if(count>=10)fail_(429,'Please wait five minutes before signing in again.');cache.put(bucket,String(count+1),300);
     var student=records_(ctx,'students').find(function(r){return r.hcl_id===hcl;}), a=student&&table_(ctx,'accounts').data[student.student_id];
     if(!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0)fail_(401,'This HCL ID is not available. Check your ID or contact your instructor.');
-    return newSession_(ctx,'student',student);
+    return newSession_(ctx,'student',student,passwordGate_(hcl,a,String(b.password||'')));
   }
   if(path==='/auth/admin'&&method==='POST') {
     var stored=props.getProperty('FACULTY_KEY_HASH'),actual=hash_(String(b.key||''));
@@ -1753,6 +1754,10 @@ function route_(ctx,path,method,b,token) {
   }
   var s=session_(ctx,token), match;
   if(path==='/auth/logout'&&method==='POST') {s.revoked_at=now_();put_(ctx,'sessions',hash_(token),s);return finishWrite_(ctx,s.student_id||'faculty','logout',s.session_id,{message:'Signed out.'});}
+  // A student who has no password yet (or was allowed a reset) must set one first.
+  if(path==='/auth/set-password'&&method==='POST')return setPassword_(ctx,s,b,token);
+  if(s.must_set_password)fail_(403,'Set your password first.');
+  if((match=path.match(/^\/admin\/students\/([a-z0-9-]+)\/password-reset$/))&&method==='POST'){facultyOnly_(s);return allowPasswordReset_(ctx,match[1],b);}
   if(path==='/me/dashboard'&&method==='GET'){studentOnly_(s);return dashboard_(ctx,s);}
   if((match=path.match(/^\/resources\/([a-z0-9-]+)\/download$/))&&method==='GET') {
     var resource=table_(ctx,'resources').data[match[1]];
@@ -1774,11 +1779,13 @@ function route_(ctx,path,method,b,token) {
   }
   if((path==='/practice'||/^\/practice\/[a-z0-9-]+$/.test(path))&&method==='GET') {var quiz=quizDefinition_(path==='/practice'?'taskboard-foundations':path.split('/')[2]);return {id:quiz.id,version:quiz.version,title:quiz.title,graded:false,questions:quiz.questions.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,code:q.code,options:q.options};})};}
   if(path==='/practice/submit'&&method==='POST')return practiceSubmit_(ctx,s,b);
+  var projectResult=projectRoute_(ctx,s,path,method,b);
+  if(projectResult!==undefined)return projectResult;
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
   if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
-  if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
+  if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{password_status:passwordStatus_(table_(ctx,'accounts').data[student.student_id]),account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
   if(path==='/admin/roster/sync'&&method==='POST')return syncRoster_(ctx);
   if(path==='/admin/submissions'&&method==='GET')return {submissions:records_(ctx,'submissions').map(function(row){
@@ -3071,4 +3078,334 @@ function attendanceRoute_(ctx, path, method, b) {
     });
   }
   fail_(404, 'Attendance action not found.');
+}
+
+/* Capstone project sign-up and GitHub repository access.
+ * A student picks one project pod and gives a GitHub username. The server
+ * checks the username and the pod size, saves the choice, then sends a
+ * collaborator invite to the pod repository. The GitHub token stays in the
+ * private Script Property GITHUB_TOKEN and is never sent to the browser.
+ *
+ * Script Properties (all optional except GITHUB_TOKEN for invites):
+ *   GITHUB_TOKEN    fine-grained token with Administration read and write on the pod repos
+ *   GITHUB_ORG      owner of the pod repos (default gu-code-dev)
+ *   POD_CAPACITY    students per pod (default 5)
+ *   PROJECT_SIGNUP  "closed" stops new sign-ups (default open)
+ *   PROJECT_LOCK_AT last time students can join, leave or switch pods
+ *                   (ISO time, default 2026-12-22T23:59:00+05:30). After it,
+ *                   only faculty can move students.
+ */
+Object.assign(PORTAL_SCHEMA_, {
+  project_members: ['student_id', 'project_id', 'pod_id', 'repo', 'github_username', 'state', 'invite_status', 'joined_at', 'updated_at'],
+});
+
+var PORTAL_PROJECTS_ = [
+  { id: 'kisanmandi', title: 'KisanMandi', summary: 'A farm produce marketplace that shows farmers what their crop is worth before they sell.' },
+  { id: 'parkeasy', title: 'ParkEasy', summary: 'Smart parking with live occupancy, demand forecasts and fair prices.' },
+  { id: 'greencycle', title: 'GreenCycle', summary: 'Doorstep recycling with planned routes, a points ledger and fraud checks.' },
+  { id: 'hireflow', title: 'HireFlow', summary: 'A career co-pilot for internships and jobs: clear matches, honest resumes, tidy applications.' },
+  { id: 'gu-space', title: 'GU-space', summary: 'University chat for students and faculty: channels, search and AI catch-up.' },
+  { id: 'newssnap', title: 'NewsSnap', summary: 'Multilingual news in 60-second snaps: one story, every source, your language.' },
+];
+var PORTAL_PODS_ = ['a', 'b'];
+var GITHUB_USERNAME_ = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
+
+function projectSettings_() {
+  var p = PropertiesService.getScriptProperties(), lockAt = p.getProperty('PROJECT_LOCK_AT') || '2026-12-22T23:59:00+05:30', lock = Date.parse(lockAt);
+  return {
+    org: p.getProperty('GITHUB_ORG') || 'gu-code-dev',
+    capacity: Number(p.getProperty('POD_CAPACITY')) || 5,
+    lock_at: lockAt,
+    locked: !isNaN(lock) && Date.now() > lock,
+    open: String(p.getProperty('PROJECT_SIGNUP') || 'open').toLowerCase() !== 'closed' && !(Date.now() > lock),
+    token: p.getProperty('GITHUB_TOKEN') || '',
+  };
+}
+function setupProjects_(ctx) {
+  if (ctx.book.getSheetByName('project_members')) return;
+  // Reads run without the script lock, so two first visits could race here.
+  try { ctx.book.insertSheet('project_members'); } catch (e) { if (ctx.book.getSheetByName('project_members')) return; throw e; }
+  var sh = ctx.book.getSheetByName('project_members'),
+    headers = ['record_id'].concat(PORTAL_SCHEMA_.project_members, ['record_json']);
+  sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontFamily('Open Sans').setFontWeight('bold').setBackground('#B0322C').setFontColor('#FFFFFF');
+  sh.setFrozenRows(1);
+  sh.setHiddenGridlines(true);
+  sh.setColumnWidths(2, headers.length - 2, 155);
+  sh.hideColumns(1);
+  sh.hideColumns(headers.length);
+}
+function projectMembers_(ctx) {
+  setupProjects_(ctx);
+  return records_(ctx, 'project_members').filter(function (m) { return m.state === 'JOINED'; });
+}
+function podRepo_(settings, projectId, podId) { return settings.org + '/' + projectId + '-pod-' + podId; }
+function podLabel_(podId) { return 'Pod ' + podId.toUpperCase(); }
+
+function github_(settings, method, path, payload) {
+  if (!settings.token) return { code: 0, body: null };
+  var options = {
+    method: method,
+    muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + settings.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+  };
+  if (payload) { options.contentType = 'application/json'; options.payload = JSON.stringify(payload); }
+  var r = UrlFetchApp.fetch('https://api.github.com' + path, options), text = r.getContentText(), body = null;
+  try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+  return { code: r.getResponseCode(), body: body };
+}
+function inviteMessage_(code) {
+  if (code === 0) return 'Invite waiting: the course lead has not connected GitHub yet.';
+  if (code === 401) return 'Invite failed: the course GitHub token is invalid or expired. Tell your instructor.';
+  if (code === 403) return 'Invite failed: GitHub refused the request. Tell your instructor.';
+  if (code === 404) return 'Invite failed: the repository or user was not found. Tell your instructor.';
+  if (code === 422) return 'Invite failed: GitHub limit reached for today. Try again tomorrow.';
+  return 'Invite failed: GitHub did not answer. Try again in a few minutes.';
+}
+// Sends (or resends) the invite. 201 = invite sent, 204 = already has access.
+function sendInvite_(settings, member) {
+  var res = github_(settings, 'PUT', '/repos/' + member.repo + '/collaborators/' + encodeURIComponent(member.github_username), { permission: 'push' });
+  if (res.code === 201) { member.invite_status = 'INVITED'; member.invite_error = ''; }
+  else if (res.code === 204) { member.invite_status = 'ACTIVE'; member.invite_error = ''; }
+  else { member.invite_status = res.code === 0 ? 'WAITING' : 'FAILED'; member.invite_error = inviteMessage_(res.code); }
+  member.invite_checked_at = now_();
+  return member;
+}
+// 204 = the student accepted and now has access.
+function checkAccess_(settings, member) {
+  var res = github_(settings, 'GET', '/repos/' + member.repo + '/collaborators/' + encodeURIComponent(member.github_username));
+  if (res.code === 204) { member.invite_status = 'ACTIVE'; member.invite_error = ''; }
+  member.invite_checked_at = now_();
+  return member;
+}
+function safeMember_(m) {
+  return { project_id: m.project_id, pod_id: m.pod_id, repo: m.repo, github_username: m.github_username, invite_status: m.invite_status, invite_error: m.invite_error || '', joined_at: m.joined_at };
+}
+function projectView_(ctx, s) {
+  var settings = projectSettings_(), members = projectMembers_(ctx), mine = members.find(function (m) { return m.student_id === s.student_id; }), students = table_(ctx, 'students').data;
+  var projects = PORTAL_PROJECTS_.map(function (p) {
+    return Object.assign({}, p, {
+      pods: PORTAL_PODS_.map(function (pod) {
+        // Names only (no HCL IDs or GitHub usernames), so students can join friends.
+        var inPod = members.filter(function (m) { return m.project_id === p.id && m.pod_id === pod; }), taken = inPod.length;
+        var names = inPod.map(function (m) { return (students[m.student_id] || {}).name || 'Student'; }).sort();
+        return { id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod), taken: taken, capacity: settings.capacity, full: taken >= settings.capacity, members: names };
+      }),
+    });
+  });
+  var team = mine ? members.filter(function (m) { return m.project_id === mine.project_id && m.pod_id === mine.pod_id; }).map(function (m) {
+    var st = students[m.student_id] || {};
+    return { name: st.name || 'Student', github_username: m.github_username, invite_status: m.invite_status, you: m.student_id === s.student_id };
+  }) : [];
+  return { open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, projects: projects, membership: mine ? safeMember_(mine) : null, team: team };
+}
+function projectSummary_(ctx, studentId) {
+  var m = projectMembers_(ctx).find(function (x) { return x.student_id === studentId; });
+  if (!m) return null;
+  var p = PORTAL_PROJECTS_.find(function (x) { return x.id === m.project_id; }) || { title: m.project_id };
+  return { title: p.title, pod: podLabel_(m.pod_id), repo: m.repo, invite_status: m.invite_status };
+}
+function joinProject_(ctx, s, b) {
+  studentOnly_(s);
+  var settings = projectSettings_();
+  if (settings.locked) fail_(403, 'Pod choices are locked. Ask your instructor to make changes.');
+  if (!settings.open) fail_(403, 'Project sign-up is closed. Ask your instructor.');
+  var project = PORTAL_PROJECTS_.find(function (p) { return p.id === b.project_id; }), pod = String(b.pod_id || '').toLowerCase();
+  if (!project || PORTAL_PODS_.indexOf(pod) < 0) fail_(400, 'Choose a project and a pod.');
+  var user = String(b.github_username || '').trim().replace(/^@/, '');
+  if (!GITHUB_USERNAME_.test(user)) fail_(400, 'Enter a valid GitHub username, for example octocat.');
+  setupProjects_(ctx);
+  var t = table_(ctx, 'project_members'), members = projectMembers_(ctx);
+  if (members.some(function (m) { return m.student_id === s.student_id; })) fail_(409, 'You are already in a pod. Leave it first to join another.');
+  if (members.some(function (m) { return m.github_username.toLowerCase() === user.toLowerCase(); })) fail_(409, 'This GitHub username is already used by another student.');
+  var taken = members.filter(function (m) { return m.project_id === project.id && m.pod_id === pod; }).length;
+  if (taken >= settings.capacity) fail_(409, podLabel_(pod) + ' of ' + project.title + ' is full. Choose another pod.');
+  if (settings.token) {
+    var check = github_(settings, 'GET', '/users/' + encodeURIComponent(user));
+    if (check.code === 404) fail_(400, 'GitHub has no user named ' + user + '. Check the spelling.');
+    if (check.code === 200 && check.body && check.body.login) user = check.body.login;
+  }
+  var stamp = now_(), old = t.data[s.student_id] || {};
+  var member = { student_id: s.student_id, project_id: project.id, pod_id: pod, repo: podRepo_(settings, project.id, pod), github_username: user,
+    state: 'JOINED', invite_status: 'WAITING', invite_error: '', joined_at: stamp, updated_at: stamp, history: (old.history || []).slice(-10) };
+  // Save the seat first, so a GitHub outage never loses the student's choice.
+  put_(ctx, 'project_members', s.student_id, member);
+  sendInvite_(settings, member);
+  put_(ctx, 'project_members', s.student_id, member);
+  finishWrite_(ctx, s.student_id, 'join_project', member.repo, safeMember_(member));
+  return projectView_(ctx, s);
+}
+function refreshInvite_(ctx, s) {
+  studentOnly_(s);
+  var settings = projectSettings_(), member = projectMembers_(ctx).find(function (m) { return m.student_id === s.student_id; });
+  if (!member) fail_(404, 'You have not joined a project yet.');
+  if (member.invite_status === 'WAITING' || member.invite_status === 'FAILED') sendInvite_(settings, member);
+  else if (member.invite_status === 'INVITED') checkAccess_(settings, member);
+  member.updated_at = now_();
+  put_(ctx, 'project_members', s.student_id, member);
+  finishWrite_(ctx, s.student_id, 'refresh_project_invite', member.repo, safeMember_(member));
+  return projectView_(ctx, s);
+}
+function facultyProjects_(ctx) {
+  var settings = projectSettings_(), members = projectMembers_(ctx), students = table_(ctx, 'students').data;
+  return {
+    open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, token_set: !!settings.token,
+    total_students: records_(ctx, 'students').filter(reportableStudent_).length,
+    pods: PORTAL_PROJECTS_.reduce(function (out, p) {
+      return out.concat(PORTAL_PODS_.map(function (pod) {
+        return { project_id: p.id, title: p.title, pod_id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod),
+          members: members.filter(function (m) { return m.project_id === p.id && m.pod_id === pod; }).map(function (m) {
+            var st = students[m.student_id] || {};
+            return Object.assign(safeMember_(m), { student_id: m.student_id, hcl_id: st.hcl_id, name: st.name, campus: st.campus });
+          }) };
+      }));
+    }, []),
+  };
+}
+// Removes repository access and cancels a pending invite. Best effort: the
+// seat is freed even if GitHub is down; faculty can tidy GitHub by hand.
+function revokeAccess_(settings, member) {
+  if (!settings.token) return false;
+  github_(settings, 'DELETE', '/repos/' + member.repo + '/collaborators/' + encodeURIComponent(member.github_username));
+  var invites = github_(settings, 'GET', '/repos/' + member.repo + '/invitations?per_page=100');
+  (Array.isArray(invites.body) ? invites.body : []).forEach(function (i) {
+    if (i && i.invitee && String(i.invitee.login).toLowerCase() === member.github_username.toLowerCase()) github_(settings, 'DELETE', '/repos/' + member.repo + '/invitations/' + i.id);
+  });
+  return true;
+}
+function vacate_(ctx, settings, member, by) {
+  var revoked = revokeAccess_(settings, member), stamp = now_();
+  member.history = (member.history || []).concat([{ project_id: member.project_id, pod_id: member.pod_id, github_username: member.github_username, removed_at: stamp, removed_by: by }]).slice(-10);
+  member.state = 'REMOVED'; member.updated_at = stamp;
+  put_(ctx, 'project_members', member.student_id, member);
+  return revoked;
+}
+function removeMember_(ctx, b) {
+  var settings = projectSettings_(), t = table_(ctx, 'project_members'), member = t.data[String(b.student_id || '')];
+  if (!member || member.state !== 'JOINED') fail_(404, 'This student is not in a pod.');
+  var revoked = vacate_(ctx, settings, member, 'faculty');
+  return finishWrite_(ctx, 'faculty', 'remove_project_member', member.student_id, { message: revoked ? 'Seat freed and repository access removed.' : 'Seat freed.' });
+}
+function leaveProject_(ctx, s) {
+  studentOnly_(s);
+  var settings = projectSettings_();
+  if (settings.locked) fail_(403, 'Pod choices are locked. Ask your instructor to make changes.');
+  var member = projectMembers_(ctx).find(function (m) { return m.student_id === s.student_id; });
+  if (!member) fail_(404, 'You have not joined a project yet.');
+  vacate_(ctx, settings, member, 'student');
+  finishWrite_(ctx, s.student_id, 'leave_project', member.repo, { left: member.repo });
+  return projectView_(ctx, s);
+}
+// Faculty can move a student at any time, also after the lock. Capacity still applies.
+function moveMember_(ctx, b) {
+  var settings = projectSettings_(), t = table_(ctx, 'project_members'), member = t.data[String(b.student_id || '')];
+  if (!member || member.state !== 'JOINED') fail_(404, 'This student is not in a pod.');
+  var project = PORTAL_PROJECTS_.find(function (p) { return p.id === b.project_id; }), pod = String(b.pod_id || '').toLowerCase();
+  if (!project || PORTAL_PODS_.indexOf(pod) < 0) fail_(400, 'Choose a project and a pod.');
+  if (member.project_id === project.id && member.pod_id === pod) fail_(400, 'The student is already in this pod.');
+  var taken = projectMembers_(ctx).filter(function (m) { return m.project_id === project.id && m.pod_id === pod; }).length;
+  if (taken >= settings.capacity) fail_(409, podLabel_(pod) + ' of ' + project.title + ' is full.');
+  revokeAccess_(settings, member);
+  var stamp = now_();
+  member.history = (member.history || []).concat([{ project_id: member.project_id, pod_id: member.pod_id, github_username: member.github_username, removed_at: stamp, removed_by: 'faculty-move' }]).slice(-10);
+  member.project_id = project.id; member.pod_id = pod; member.repo = podRepo_(settings, project.id, pod);
+  member.invite_status = 'WAITING'; member.invite_error = ''; member.joined_at = stamp; member.updated_at = stamp;
+  put_(ctx, 'project_members', member.student_id, member);
+  sendInvite_(settings, member);
+  put_(ctx, 'project_members', member.student_id, member);
+  return finishWrite_(ctx, 'faculty', 'move_project_member', member.student_id, { message: 'Moved to ' + project.title + ' ' + podLabel_(pod) + '.' });
+}
+function refreshAllInvites_(ctx) {
+  var settings = projectSettings_();
+  if (!settings.token) fail_(400, 'Add GITHUB_TOKEN to Script Properties first.');
+  projectMembers_(ctx).forEach(function (m) {
+    if (m.invite_status === 'WAITING' || m.invite_status === 'FAILED') sendInvite_(settings, m);
+    else if (m.invite_status === 'INVITED') checkAccess_(settings, m);
+    else return;
+    m.updated_at = now_();
+    put_(ctx, 'project_members', m.student_id, m);
+  });
+  finishWrite_(ctx, 'faculty', 'refresh_project_invites', 'all', { refreshed: true });
+  return facultyProjects_(ctx);
+}
+function projectRoute_(ctx, s, path, method, b) {
+  if (path === '/me/project' && method === 'GET') { studentOnly_(s); return projectView_(ctx, s); }
+  if (path === '/me/project/join' && method === 'POST') return joinProject_(ctx, s, b);
+  if (path === '/me/project/refresh' && method === 'POST') return refreshInvite_(ctx, s);
+  if (path === '/me/project/leave' && method === 'POST') return leaveProject_(ctx, s);
+  if (path === '/admin/projects' && method === 'GET') { facultyOnly_(s); return facultyProjects_(ctx); }
+  if (path === '/admin/projects/remove' && method === 'POST') { facultyOnly_(s); return removeMember_(ctx, b); }
+  if (path === '/admin/projects/move' && method === 'POST') { facultyOnly_(s); return moveMember_(ctx, b); }
+  if (path === '/admin/projects/refresh' && method === 'POST') { facultyOnly_(s); return refreshAllInvites_(ctx); }
+  return undefined;
+}
+
+/* Student passwords on top of HCL ID sign-in.
+ * - No password yet: the student signs in with the HCL ID only, then must set
+ *   a password and confirm the account is theirs before anything else.
+ * - Password set: sign-in needs the HCL ID and the password.
+ * - Faculty "Allow reset": the next sign-in works with the HCL ID only and
+ *   forces a new password.
+ * Only a salted, stretched SHA-256 hash is stored (in the accounts record),
+ * never the password. The browser sends the password over HTTPS through
+ * google.script.run; it is never logged or written to save receipts.
+ */
+var PASSWORD_MIN_ = 8, PASSWORD_MAX_ = 128, PASSWORD_ROUNDS_ = 300;
+var PASSWORD_FAILS_ = 5, PASSWORD_BLOCK_SECONDS_ = 900;
+
+function passwordHash_(password, salt, rounds) {
+  var value = salt + ':' + password;
+  for (var i = 0; i < rounds; i++) value = hash_(salt + ':' + value);
+  return value;
+}
+function passwordStatus_(a) {
+  if (!a || !a.password_hash) return 'NOT_SET';
+  return a.reset_allowed ? 'RESET_ALLOWED' : 'SET';
+}
+function sameText_(a, b) {
+  a = String(a); b = String(b);
+  var diff = a.length ^ b.length;
+  for (var i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+// Decides whether a student sign-in may proceed. Returns true when the
+// student must set a new password before using the workspace.
+function passwordGate_(hcl, a, password) {
+  var status = passwordStatus_(a);
+  if (status !== 'SET') return true;
+  var cache = CacheService.getScriptCache(), key = 'password-fails:' + hash_(hcl), fails = Number(cache.get(key) || 0);
+  if (fails >= PASSWORD_FAILS_) fail_(429, 'Too many wrong passwords. Wait 15 minutes, or ask your instructor to allow a reset.');
+  if (!password) fail_(401, 'This account has a password. Enter your password to sign in.');
+  if (!sameText_(passwordHash_(password, a.password_salt, a.password_rounds || PASSWORD_ROUNDS_), a.password_hash)) {
+    cache.put(key, String(fails + 1), PASSWORD_BLOCK_SECONDS_);
+    fail_(401, 'Wrong HCL ID or password. Forgot it? Ask your instructor to allow a reset.');
+  }
+  cache.put(key, '0', 1);
+  return false;
+}
+function setPassword_(ctx, s, b, token) {
+  studentOnly_(s);
+  if (!s.must_set_password) fail_(403, 'Your password is already set. Ask your instructor to allow a reset to change it.');
+  var password = String(b.password || '');
+  if (password.length < PASSWORD_MIN_ || password.length > PASSWORD_MAX_) fail_(400, 'Use a password of ' + PASSWORD_MIN_ + ' to ' + PASSWORD_MAX_ + ' characters.');
+  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) fail_(400, 'Use at least one letter and one number.');
+  var student = table_(ctx, 'students').data[s.student_id];
+  if (password.toUpperCase().indexOf(String(student.hcl_id)) >= 0) fail_(400, 'Do not use your HCL ID in the password.');
+  if (b.confirm_owner !== true) fail_(400, 'Confirm that this account belongs to you.');
+  var a = table_(ctx, 'accounts').data[s.student_id], salt = Utilities.getUuid(), stamp = now_();
+  a.password_salt = salt; a.password_rounds = PASSWORD_ROUNDS_;
+  a.password_hash = passwordHash_(password, salt, PASSWORD_ROUNDS_);
+  a.password_set_at = stamp; a.owner_confirmed_at = stamp; a.reset_allowed = false;
+  put_(ctx, 'accounts', s.student_id, a);
+  s.must_set_password = false;
+  put_(ctx, 'sessions', hash_(token), s);
+  return finishWrite_(ctx, s.student_id, 'set_password', s.student_id, { message: 'Your password is saved. Use it with your HCL ID next time.' });
+}
+function allowPasswordReset_(ctx, studentId, b) {
+  var a = table_(ctx, 'accounts').data[studentId];
+  if (!a) fail_(404, 'Student not found.');
+  if (!a.password_hash) fail_(400, 'This student has not set a password yet.');
+  a.reset_allowed = b.allow !== false;
+  a.reset_changed_at = now_();
+  put_(ctx, 'accounts', studentId, a);
+  return finishWrite_(ctx, 'faculty', a.reset_allowed ? 'allow_password_reset' : 'cancel_password_reset', studentId, { student_id: studentId, password_status: passwordStatus_(a) });
 }

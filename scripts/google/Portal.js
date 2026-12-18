@@ -38,6 +38,7 @@ function setupPortal_() {
     var ctx = context_();
     seedResources_(ctx);
     setupJourney_(ctx);
+    setupProjects_(ctx);
     var result = syncRoster_(ctx);
     SpreadsheetApp.flush();
     console.log(JSON.stringify({registry:ctx.book.getUrl(),drive:DriveApp.getFolderById(PORTAL_FOLDERS_.root).getUrl(),imported:result}));
@@ -150,12 +151,12 @@ function session_(ctx,token) {
   }
   return s;
 }
-function newSession_(ctx,role,student) {
+function newSession_(ctx,role,student,mustSetPassword) {
   var token=Utilities.getUuid()+Utilities.getUuid(), stamp=now_(), subject=student ? student.student_id : 'faculty';
   put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),student_id:student?student.student_id:null,role:role,
-    auth_method:student?'hcl-id-only':'faculty-key',identity_verified:!student,issued_at:stamp,
+    auth_method:student?(mustSetPassword?'hcl-id-only':'hcl-id-password'):'faculty-key',identity_verified:!student,must_set_password:!!mustSetPassword,issued_at:stamp,
     expires_at:new Date(Date.now()+30*60*1000).toISOString(),revoked_at:null});
-  return finishWrite_(ctx,subject,'login',role,{access_token:token,role:role,identity_verified:!student});
+  return finishWrite_(ctx,subject,'login',role,{access_token:token,role:role,identity_verified:!student,must_set_password:!!mustSetPassword,name:student?student.name:'',hcl_id:student?student.hcl_id:''});
 }
 function studentOnly_(s) {if(s.role!=='student') fail_(403,'Use a student account for this action.');}
 function facultyOnly_(s) {if(s.role!=='faculty') fail_(403,'Faculty access is required.');}
@@ -179,7 +180,7 @@ function dashboard_(ctx,s) {
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
     journey:{completed:journey.completed,assigned:journey.assigned,score:journey.score,assessed_maximum:journey.assessed_maximum,assigned_maximum:journey.assigned_maximum,submitted:records_(ctx,'journey_entries').filter(own).length},
-    project:null,upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
+    project:projectSummary_(ctx,id),upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
     source_updated_at:meta.source_modified_at||null,imported_at:meta.roster_imported_at||null};
 }
 function safeSubmission_(r) {var out=Object.assign({},r);delete out.file_id;delete out.attachment;return out;}
@@ -240,7 +241,7 @@ function route_(ctx,path,method,b,token) {
   var props=PropertiesService.getScriptProperties(), idOnly=props.getProperty('HCL_ID_ONLY')==='true';
   if(path==='/health'&&method==='GET')return {status:'ok',storage_mode:'google-sheets-drive',demo_available:false,local_faculty_access:true,
     release:typeof PORTAL_RELEASE_ === 'undefined'?'development':PORTAL_RELEASE_,
-    faculty_google_client_id:'',hcl_id_only:idOnly,strict_exams_enabled:false};
+    faculty_google_client_id:'',hcl_id_only:idOnly,student_passwords:true,strict_exams_enabled:false};
   if(path==='/auth/hcl/id-login'&&method==='POST') {
     if(!idOnly) fail_(404,'HCL ID-only access is unavailable.');
     var hcl=String(b.hcl_id||'').trim().toUpperCase();
@@ -249,7 +250,7 @@ function route_(ctx,path,method,b,token) {
     if(count>=10)fail_(429,'Please wait five minutes before signing in again.');cache.put(bucket,String(count+1),300);
     var student=records_(ctx,'students').find(function(r){return r.hcl_id===hcl;}), a=student&&table_(ctx,'accounts').data[student.student_id];
     if(!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0)fail_(401,'This HCL ID is not available. Check your ID or contact your instructor.');
-    return newSession_(ctx,'student',student);
+    return newSession_(ctx,'student',student,passwordGate_(hcl,a,String(b.password||'')));
   }
   if(path==='/auth/admin'&&method==='POST') {
     var stored=props.getProperty('FACULTY_KEY_HASH'),actual=hash_(String(b.key||''));
@@ -260,6 +261,10 @@ function route_(ctx,path,method,b,token) {
   }
   var s=session_(ctx,token), match;
   if(path==='/auth/logout'&&method==='POST') {s.revoked_at=now_();put_(ctx,'sessions',hash_(token),s);return finishWrite_(ctx,s.student_id||'faculty','logout',s.session_id,{message:'Signed out.'});}
+  // A student who has no password yet (or was allowed a reset) must set one first.
+  if(path==='/auth/set-password'&&method==='POST')return setPassword_(ctx,s,b,token);
+  if(s.must_set_password)fail_(403,'Set your password first.');
+  if((match=path.match(/^\/admin\/students\/([a-z0-9-]+)\/password-reset$/))&&method==='POST'){facultyOnly_(s);return allowPasswordReset_(ctx,match[1],b);}
   if(path==='/me/dashboard'&&method==='GET'){studentOnly_(s);return dashboard_(ctx,s);}
   if((match=path.match(/^\/resources\/([a-z0-9-]+)\/download$/))&&method==='GET') {
     var resource=table_(ctx,'resources').data[match[1]];
@@ -281,11 +286,13 @@ function route_(ctx,path,method,b,token) {
   }
   if((path==='/practice'||/^\/practice\/[a-z0-9-]+$/.test(path))&&method==='GET') {var quiz=quizDefinition_(path==='/practice'?'taskboard-foundations':path.split('/')[2]);return {id:quiz.id,version:quiz.version,title:quiz.title,graded:false,questions:quiz.questions.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,code:q.code,options:q.options};})};}
   if(path==='/practice/submit'&&method==='POST')return practiceSubmit_(ctx,s,b);
+  var projectResult=projectRoute_(ctx,s,path,method,b);
+  if(projectResult!==undefined)return projectResult;
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
   if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
-  if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
+  if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{password_status:passwordStatus_(table_(ctx,'accounts').data[student.student_id]),account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
   if(path==='/admin/roster/sync'&&method==='POST')return syncRoster_(ctx);
   if(path==='/admin/submissions'&&method==='GET')return {submissions:records_(ctx,'submissions').map(function(row){

@@ -29,6 +29,7 @@ import {
 import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
 import { FacultyAttendance } from './FacultyAttendance';
+import { StudentProjects, FacultyProjects } from './Projects';
 import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
 import { PdfCache } from './pdfCache';
 import type {
@@ -127,15 +128,16 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
     local_faculty_access: boolean;
     faculty_google_client_id: string;
     hcl_id_only: boolean;
+    student_passwords?: boolean;
   } | null>(null);
   useEffect(() => {
     api<typeof health>('/health')
       .then(setHealth)
       .catch(() => setError('The workspace service is not reachable yet.'));
   }, []);
-  const finish = (r: { access_token: string; role: Auth['role'] }) => {
+  const finish = (r: { access_token: string; role: Auth['role']; must_set_password?: boolean; name?: string; hcl_id?: string }) => {
     setBearer(r.access_token);
-    onLogin({ token: r.access_token, role: r.role });
+    onLogin({ token: r.access_token, role: r.role, mustSetPassword: r.must_set_password, name: r.name, hclId: r.hcl_id });
   };
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -154,11 +156,11 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
         setMode('login');
       } else
         finish(
-          await post<{ access_token: string; role: Auth['role'] }>(
+          await post<{ access_token: string; role: Auth['role']; must_set_password?: boolean; name?: string; hcl_id?: string }>(
             mode === 'faculty' ? '/auth/admin' : health?.hcl_id_only ? '/auth/hcl/id-login' : '/auth/hcl/login',
             mode === 'faculty'
               ? { key: form.get('key') }
-              : { hcl_id: form.get('hcl_id'), password: form.get('password') },
+              : { hcl_id: form.get('hcl_id'), password: form.get('password') || '' },
           ),
         );
     } catch (e) {
@@ -310,17 +312,21 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
                     />
                   </label>
                 )}
-                {(!health?.hcl_id_only || mode === 'activate') && <label>
+                {(!health?.hcl_id_only || mode === 'activate' || health?.student_passwords) && <label>
                   {mode === 'activate' ? 'Create your password' : 'Password'}
                   <div className="password-input">
                     <input
                       name="password"
                       type={show ? 'text' : 'password'}
-                      required
+                      required={!health?.hcl_id_only || mode === 'activate'}
                       minLength={mode === 'activate' ? 15 : 1}
                       maxLength={128}
                       placeholder={
-                        mode === 'activate' ? 'At least 15 characters' : 'Enter your password'
+                        mode === 'activate'
+                          ? 'At least 15 characters'
+                          : health?.hcl_id_only
+                            ? 'Leave empty if you have not set one yet'
+                            : 'Enter your password'
                       }
                       autoComplete={mode === 'activate' ? 'new-password' : 'current-password'}
                     />
@@ -360,7 +366,7 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
           <div className="login-help">
             <ShieldCheck size={19} />
             <p>
-              {mode === 'faculty' ? 'Faculty access uses a separate private key. Student HCL IDs do not grant access to these controls.' : health?.hcl_id_only ? 'Temporary access: enter only your HCL ID from the attendance roster. No password is required. Use only your own ID.' : 'Accounts are prepared from the approved attendance roster. For activation or password recovery, contact your instructor.'}
+              {mode === 'faculty' ? 'Faculty access uses a separate private key. Student HCL IDs do not grant access to these controls.' : health?.hcl_id_only ? (health?.student_passwords ? 'First time? Enter your HCL ID, leave the password empty, then set your password. Forgot it? Ask your instructor to allow a reset.' : 'Temporary access: enter only your HCL ID from the attendance roster. No password is required. Use only your own ID.') : 'Accounts are prepared from the approved attendance roster. For activation or password recovery, contact your instructor.'}
             </p>
           </div>
           {health?.demo_available && (
@@ -510,10 +516,91 @@ function App() {
         />
       </>
     );
+  if (auth.role === 'student' && auth.mustSetPassword)
+    return <SetPassword auth={auth} onDone={() => setAuth({ ...auth, mustSetPassword: false })} onLogout={logout} />;
   return auth.role === 'faculty' ? (
     <Faculty onLogout={logout} />
   ) : (
     <StudentWorkspace auth={auth} onLogout={logout} />
+  );
+}
+
+function SetPassword({ auth, onDone, onLogout }: { auth: Auth; onDone: () => void; onLogout: () => void }) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [show, setShow] = useState(false);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget),
+      password = String(form.get('password') || ''),
+      again = String(form.get('again') || '');
+    setError('');
+    if (password !== again) return setError('The two passwords do not match.');
+    setBusy(true);
+    try {
+      await post('/auth/set-password', { password, confirm_owner: form.get('owner') === 'yes' });
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="modal-backdrop">
+      <section className="activation-modal set-password" role="dialog" aria-modal="true" aria-label="Set your password">
+        <span className="success-icon">
+          <ShieldCheck size={30} />
+        </span>
+        <h2>Set your password</h2>
+        <p>
+          Signed in as <strong>{auth.name}</strong> ({auth.hclId}). From now on you will sign in with your HCL ID
+          and this password.
+        </p>
+        {error && <ErrorBox message={error} />}
+        <form onSubmit={save}>
+          <label>
+            New password
+            <div className="password-input">
+              <input
+                name="password"
+                type={show ? 'text' : 'password'}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                placeholder="At least 8 characters, with a letter and a number"
+              />
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={show ? 'Hide password' : 'Show password'}
+                onClick={() => setShow(!show)}
+              >
+                {show ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </label>
+          <label>
+            Type it again
+            <input name="again" type={show ? 'text' : 'password'} required minLength={8} maxLength={128} autoComplete="new-password" />
+          </label>
+          <label className="owner-check">
+            <input type="checkbox" name="owner" value="yes" required />
+            <span>
+              I confirm that this account ({auth.hclId}, {auth.name}) belongs to me. I will not share my password.
+            </span>
+          </label>
+          <button className="button primary login-submit" disabled={busy}>
+            {busy ? <LoaderCircle size={18} className="spin" /> : null}
+            Save password and continue
+          </button>
+        </form>
+        <button className="text-btn" onClick={onLogout}>
+          This is not my account. Sign out
+        </button>
+      </section>
+    </div>
   );
 }
 
@@ -759,31 +846,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
                 data.journey ? <StudentJourney resources={data.resources} onResource={resource} onChange={load} onPractice={(id)=>{setPracticeId(id);go('practice');}} /> : <SubmissionsPage data={data} reload={load} notify={setToast} />
               )}
               {page === 'practice' && <PracticePage key={practiceId} quizId={practiceId} data={data} reload={load} />}
-              {page === 'projects' && (
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>Project workspace</h2>
-                    <Pill>Not allocated</Pill>
-                  </div>
-                  <Empty icon={<Users size={30} />} title="Your next team project starts here.">
-                    No project group has been allocated to this account. Your instructor will
-                    publish project choices and open group formation.
-                  </Empty>
-                  <div className="project-steps">
-                    {[
-                      'Choose a project',
-                      'Form your group',
-                      'Build your first version',
-                      'Review & improve',
-                    ].map((step, i) => (
-                      <div key={step}>
-                        <span>{['◉', '♧', '◇', '✓'][i]}</span>
-                        <strong>{step}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+              {page === 'projects' && <StudentProjects onChange={load} />}
               <footer className="workspace-footer">
                 <span>HCL Training · Learning Workspace</span>
                 <span>
@@ -1555,7 +1618,7 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
 function Faculty({ onLogout }: { onLogout: () => void }) {
   const [students, setStudents] = useState<Student[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance'>('roster'),
+    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'projects'>('roster'),
     [search, setSearch] = useState(''),
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
@@ -1585,6 +1648,18 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
         { identity_verified: true },
       );
       setActivation({ student, token: r.activation_token });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function setReset(student: Student, allow: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      await post(`/admin/students/${student.student_id}/password-reset`, { allow });
+      await load();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -1682,6 +1757,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
           </button>
           <button className={page === 'learning' ? 'selected' : ''} onClick={() => setPage('learning')}>Learning & reports</button>
           <button className={page === 'attendance' ? 'selected' : ''} onClick={() => setPage('attendance')}>Class attendance</button>
+          <button className={page === 'projects' ? 'selected' : ''} onClick={() => setPage('projects')}>Project pods</button>
         </div>
         {page === 'roster' ? (
           <section className="panel">
@@ -1740,7 +1816,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
                     <th>Campus</th>
                     <th>Attendance</th>
                     <th>Account</th>
-                    <th>Access</th>
+                    <th>Password</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1760,7 +1836,11 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
                         </Pill>
                       </td>
                       <td>
-                        {s.account_state === 'ID_ONLY' ? <span className="muted">HCL ID only</span> : <ActivationButton student={s} busy={busy} issue={issue} />}
+                        {s.account_state === 'ID_ONLY' ? (
+                          <PasswordCell student={s} busy={busy} onChange={setReset} />
+                        ) : (
+                          <ActivationButton student={s} busy={busy} issue={issue} />
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -1835,7 +1915,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
               ))
             )}
           </section>
-        ) : page === 'attendance' ? <FacultyAttendance onSaved={load} /> : <FacultyJourney />}
+        ) : page === 'attendance' ? <FacultyAttendance onSaved={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
         <footer className="workspace-footer">
           <span>HCL Training · Faculty workspace</span>
           <span>Roster records remain private.</span>
@@ -1868,6 +1948,35 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
             </button>
           </section>
         </div>
+      )}
+    </div>
+  );
+}
+
+function PasswordCell({
+  student,
+  busy,
+  onChange,
+}: {
+  student: Student;
+  busy: boolean;
+  onChange: (s: Student, allow: boolean) => void;
+}) {
+  const status = student.password_status || 'NOT_SET';
+  return (
+    <div className="password-cell">
+      <Pill tone={status === 'SET' ? 'teal' : status === 'RESET_ALLOWED' ? 'amber' : ''}>
+        {status === 'SET' ? 'Password set' : status === 'RESET_ALLOWED' ? 'Reset allowed' : 'Not set'}
+      </Pill>
+      {status === 'SET' && (
+        <button className="button small outline" disabled={busy} onClick={() => onChange(student, true)}>
+          Allow reset
+        </button>
+      )}
+      {status === 'RESET_ALLOWED' && (
+        <button className="text-btn" disabled={busy} onClick={() => onChange(student, false)}>
+          Cancel reset
+        </button>
       )}
     </div>
   );
