@@ -72,7 +72,9 @@ After editing questions, update their version and the live milestone binding del
 - [x] Review the final guides and protect the old quiz configuration.
 - [x] Author and review 30 questions with unique IDs, four choices, answer keys and explanations.
 - [x] Add readable code blocks and retain earned completion separately from new quiz results.
-- [ ] Pass required checks and publish the source/assets.
-- [ ] Deploy the existing Apps Script app and update only the linked practice definition.
+- [x] Pass required checks and publish the source/assets.
+- [x] Deploy the existing Apps Script app and update only the linked practice definition.
 - [ ] Verify a synthetic 21/30 attempt, saved Drive/Sheet evidence, progress and faculty history.
-- [ ] Update the release ledger and private KT evidence.
+- [x] Update the release ledger and private KT evidence.
+
+Live release: application 0.10.0 / Apps Script 24, 18 December 2026. CI 50233855837 passed. The faculty config shows the new quiz version and target; the native checkpoint row and retained earlier completions were verified. A new live trial attempt remains pending a signed-in synthetic test profile. No genuine student attempts or marks were changed.

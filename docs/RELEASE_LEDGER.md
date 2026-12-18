@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.10.0 | Version 24, 18 December 2026 11:11 AM IST | ef11548a47df52a3a9dd792286933bc1edd63b8d | Deployed; 30-question Quiz 1, live faculty configuration and retained completion verified; live trial pending test sign-in |
 | 0.9.1 | Version 15, 14 December 2026 9:39 PM IST | 5c26973ebe089adf6b9c694cc328b9f7aa87684d | Deployed; exact-byte receipts verified in Drive and Sheet; latest evidence visible to faculty |
 | 0.9.0 | Version 14, 14 December 2026 9:24 PM IST | 12ee63756dab2dedca73de9fd6c4a10da9095ac9 | Deployed; short activities and PDF cache; superseded by receipt correction |
 | 0.8.0 | Version 13, 14 December 2026 6:34 PM IST | 28e027cb650b2ed54e2c65697bd4db507501f220 | Deployed; live student timeline, next-step selection, quiz navigation and saved attachment visibility verified |
@@ -12,6 +13,18 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.10.0
+
+Quiz 1 now has 30 focused multiple-choice questions from Docker Hands-on Parts 1–4. It covers commands, ports and files, Dockerfile instructions, SDK/runtime images, named stages, published application output, image tagging/pushing, container networking, Nginx routes and error diagnosis. Commands and Dockerfiles use readable code blocks. The broader Compose/CI/CD/Kubernetes questions were removed from this quiz; the separate release-plan activity remains available.
+
+The new question version is 2, with the same quiz ID and a 21/30 target. Earlier attempts keep their snapshots and scores. Explicit earlier passing-version credit retains an earned checkpoint completion without turning old answers into a new attempt. A current passing best score also survives a lower retry. Practice adds zero faculty course marks.
+
+The checkout was synchronized with newer main changes for project pods and student passwords before publishing. The live baseline matched current main modulo whitespace; both final editor files matched the reviewed release. The existing deployment retained its owner and audience.
+
+Verification: 18 Python tests, seven JavaScript suites, TypeScript and production build passed after merging; [GitHub CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50233855837). Live faculty config shows open Quiz 1, the new version, 30-question instructions and 70% target. Both earlier completed students retain 1/7. Targeted Sheet readback and native visual checks confirmed the quiz definition and preserved neighboring cells/formatting. A new live synthetic attempt awaits the test profile’s existing password; its grading and persistence path passed the service contracts. No genuine student attempts or marks were changed.
+
+See [Quiz 1 coverage and release checklist](QUIZ1_DOCKER_PARTS1_4.md).
 
 ## Application 0.9.1
 
