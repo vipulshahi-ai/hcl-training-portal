@@ -101,7 +101,7 @@ function ProjectGuide() {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      setError('The download did not finish. Open the guide and use the PDF download button.');
+      setError('The download did not finish. Please try Download PDF again.');
     } finally {
       setDownloading(false);
     }
@@ -115,10 +115,7 @@ function ProjectGuide() {
         <p>Use your own project and issue. NewsSnap is the example in this guide.</p>
       </div>
       <div className="project-guide-actions">
-        <a className="button primary" href={projectGuideUrl} target="_blank" rel="noreferrer">
-          <ExternalLink size={16} aria-hidden="true" /> Open guide
-        </a>
-        <button className="button outline" onClick={() => void downloadGuide()} disabled={downloading}>
+        <button className="button primary" onClick={() => void downloadGuide()} disabled={downloading}>
           {downloading ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
           {downloading ? 'Downloading…' : 'Download PDF'}
         </button>
