@@ -8,6 +8,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api, post } from './api';
+import { PodReviews, type ProjectReview } from './ProjectReviews';
 import './projects.css';
 
 type Pod = {
@@ -39,6 +40,7 @@ type ProjectView = {
   projects: Project[];
   membership: Membership | null;
   team: Teammate[];
+  reviews?: ProjectReview[];
 };
 
 const statusText: Record<string, [string, string]> = {
@@ -216,6 +218,7 @@ export function StudentProjects({ onChange }: { onChange: () => void }) {
             </li>
           ))}
         </ul>
+        <PodReviews key={m.repo} repo={m.repo} reviews={view.reviews} student />
         <Deadline locked={view.locked} at={view.lock_at} />
         {view.locked ? null : leaving ? (
           <div className="project-leave">
@@ -389,6 +392,7 @@ type FacultyPod = {
   label: string;
   repo: string;
   members: FacultyMember[];
+  reviews?: ProjectReview[];
 };
 type FacultyView = {
   open: boolean;
@@ -569,6 +573,7 @@ export function FacultyProjects() {
                 ))}
               </ul>
             )}
+            <PodReviews repo={pod.repo} reviews={pod.reviews} />
           </article>
         ))}
       </div>

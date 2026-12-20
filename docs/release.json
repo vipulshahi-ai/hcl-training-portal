@@ -1,5 +1,5 @@
 {
-  "application_version": "0.10.0",
+  "application_version": "0.11.0",
   "backend": "google-apps-script",
   "registry_schema": 1,
   "journey_seed": "2026-12-14.2",

@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.10.0";
+var PORTAL_RELEASE_ = "0.11.0";
 var PORTAL_CONTENT_ = {
   "modules": [
     {
@@ -3097,6 +3097,7 @@ function attendanceRoute_(ctx, path, method, b) {
  */
 Object.assign(PORTAL_SCHEMA_, {
   project_members: ['student_id', 'project_id', 'pod_id', 'repo', 'github_username', 'state', 'invite_status', 'joined_at', 'updated_at'],
+  project_reviews: ['review_id', 'student_id', 'project_id', 'pod_id', 'repo', 'issue', 'pr_number', 'pr_url', 'state', 'submitted_at', 'checked_at', 'file_id'],
 });
 
 var PORTAL_PROJECTS_ = [
@@ -3196,7 +3197,7 @@ function projectView_(ctx, s) {
     var st = students[m.student_id] || {};
     return { name: st.name || 'Student', github_username: m.github_username, invite_status: m.invite_status, you: m.student_id === s.student_id };
   }) : [];
-  return { open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, projects: projects, membership: mine ? safeMember_(mine) : null, team: team };
+  return { open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, projects: projects, membership: mine ? safeMember_(mine) : null, team: team, reviews: mine ? projectReviews_(ctx, mine.repo) : [] };
 }
 function projectSummary_(ctx, studentId) {
   var m = projectMembers_(ctx).find(function (x) { return x.student_id === studentId; });
@@ -3252,7 +3253,7 @@ function facultyProjects_(ctx) {
     total_students: records_(ctx, 'students').filter(reportableStudent_).length,
     pods: PORTAL_PROJECTS_.reduce(function (out, p) {
       return out.concat(PORTAL_PODS_.map(function (pod) {
-        return { project_id: p.id, title: p.title, pod_id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod),
+        return { project_id: p.id, title: p.title, pod_id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod), reviews: projectReviews_(ctx, podRepo_(settings, p.id, pod)),
           members: members.filter(function (m) { return m.project_id === p.id && m.pod_id === pod; }).map(function (m) {
             var st = students[m.student_id] || {};
             return Object.assign(safeMember_(m), { student_id: m.student_id, hcl_id: st.hcl_id, name: st.name, campus: st.campus });
@@ -3328,6 +3329,9 @@ function refreshAllInvites_(ctx) {
   return facultyProjects_(ctx);
 }
 function projectRoute_(ctx, s, path, method, b) {
+  if (path === '/me/project/reviews' && method === 'POST') return addProjectReview_(ctx, s, b);
+  if (path === '/me/project/reviews/refresh' && method === 'POST') { studentOnly_(s); return refreshProjectReview_(ctx, s, b); }
+  if (path === '/admin/projects/reviews/refresh' && method === 'POST') { facultyOnly_(s); return refreshProjectReview_(ctx, s, b); }
   if (path === '/me/project' && method === 'GET') { studentOnly_(s); return projectView_(ctx, s); }
   if (path === '/me/project/join' && method === 'POST') return joinProject_(ctx, s, b);
   if (path === '/me/project/refresh' && method === 'POST') return refreshInvite_(ctx, s);
@@ -3337,6 +3341,87 @@ function projectRoute_(ctx, s, path, method, b) {
   if (path === '/admin/projects/move' && method === 'POST') { facultyOnly_(s); return moveMember_(ctx, b); }
   if (path === '/admin/projects/refresh' && method === 'POST') { facultyOnly_(s); return refreshAllInvites_(ctx); }
   return undefined;
+}
+
+function setupProjectReviews_(ctx) {
+  if (ctx.book.getSheetByName('project_reviews')) return;
+  try { ctx.book.insertSheet('project_reviews'); } catch (e) { if (ctx.book.getSheetByName('project_reviews')) return; throw e; }
+  var sheet = ctx.book.getSheetByName('project_reviews'), headers = ['record_id'].concat(PORTAL_SCHEMA_.project_reviews, ['record_json']);
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontFamily('Open Sans').setFontWeight('bold').setBackground('#B0322C').setFontColor('#FFFFFF');
+  sheet.setFrozenRows(1); sheet.setHiddenGridlines(true); sheet.setColumnWidths(2, headers.length - 2, 155);
+  sheet.hideColumns(1); sheet.hideColumns(headers.length);
+}
+function projectReviews_(ctx, repo) {
+  setupProjectReviews_(ctx);
+  var students = table_(ctx, 'students').data;
+  return records_(ctx, 'project_reviews').filter(function (r) { return r.repo === repo; }).map(function (r) {
+    return { review_id: r.review_id, issue: r.issue, pr_number: r.pr_number, pr_url: r.pr_url, state: r.state,
+      name: (students[r.student_id] || {}).name || 'Student', github_username: r.github_username,
+      submitted_at: r.submitted_at, checked_at: r.checked_at };
+  }).sort(function (a, b) { return b.submitted_at.localeCompare(a.submitted_at); });
+}
+function projectMemberForReview_(ctx, s) {
+  studentOnly_(s);
+  var member = projectMembers_(ctx).find(function (m) { return m.student_id === s.student_id; });
+  if (!member) fail_(403, 'Join a project pod before you add a PR.');
+  if (member.invite_status !== 'ACTIVE') fail_(403, 'Accept your pod invitation and click Check access first.');
+  return member;
+}
+function readProjectPull_(repo, number) {
+  var settings = projectSettings_(), path = '/repos/' + repo + '/pulls/' + number;
+  var response;
+  try {
+    response = github_(settings, 'GET', path);
+    // Pod repositories are public. A token used for invitations may lack PR
+    // read permission; use an unauthenticated public read in that case.
+    if ([0, 401, 403, 404].indexOf(response.code) >= 0) {
+      var result = UrlFetchApp.fetch('https://api.github.com' + path, {method:'get',muteHttpExceptions:true,
+        headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+      response = {code:result.getResponseCode(),body:JSON.parse(result.getContentText())};
+    }
+  } catch (e) { fail_(503, 'GitHub could not check this PR. Please try again in a few minutes.'); }
+  if (response.code === 404) fail_(400, 'GitHub could not find this PR. Check the link.');
+  if (response.code !== 200 || !response.body) fail_(503, 'GitHub could not check this PR. Please try again in a few minutes.');
+  var pr = response.body;
+  if (Number(pr.number) !== Number(number) || !pr.base || !pr.base.repo ||
+      String(pr.base.repo.full_name).toLowerCase() !== repo.toLowerCase() || pr.base.ref !== 'dev')
+    fail_(400, 'Choose a PR for your own pod with dev as its base branch.');
+  if (!pr.user || !pr.user.login || ['open', 'closed'].indexOf(pr.state) < 0) fail_(503, 'GitHub returned incomplete PR details. Try again later.');
+  return {github_username:pr.user.login,state:pr.merged_at ? 'MERGED' : pr.state === 'closed' ? 'CLOSED' : pr.draft ? 'DRAFT' : 'OPEN'};
+}
+function saveProjectReview_(ctx, s, row, operation) {
+  var folder = folderChild_(folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.submissions), row.student_id), 'Project PR reviews'), row.project_id + '-pod-' + row.pod_id);
+  var evidence = jsonFile_(folder, 'PR-' + row.pr_number + '-' + Utilities.getUuid() + '.json', row);
+  row.file_id = evidence.file_id; row.artifact = evidence;
+  put_(ctx, 'project_reviews', row.review_id, row);
+  var result = projectReviews_(ctx, row.repo).find(function (r) { return r.review_id === row.review_id; });
+  return finishWrite_(ctx, s.student_id || 'faculty', operation, row.review_id, result);
+}
+function addProjectReview_(ctx, s, b) {
+  var member = projectMemberForReview_(ctx, s), issue = String(b.issue || '').trim(), url = String(b.pr_url || '').trim();
+  if (issue.length < 2 || issue.length > 120 || /[\x00-\x1f]/.test(issue)) fail_(400, 'Enter an issue, for example Issue 1. Use up to 120 characters.');
+  var match = url.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/([1-9][0-9]{0,8})\/?$/i);
+  if (!match || (match[1] + '/' + match[2]).toLowerCase() !== member.repo.toLowerCase()) fail_(400, 'Paste a PR link from your own project pod.');
+  setupProjectReviews_(ctx);
+  var id = member.repo.toLowerCase() + ':' + match[3], old = table_(ctx, 'project_reviews').data[id];
+  if (old) fail_(409, 'This PR is already in the pod list. Use Check status to update it.');
+  var check = readProjectPull_(member.repo, match[3]);
+  if (check.github_username.toLowerCase() !== member.github_username.toLowerCase()) fail_(403, 'Add a PR you opened with your registered GitHub account.');
+  if (check.state !== 'OPEN') fail_(400, check.state === 'DRAFT' ? 'On GitHub, choose Ready for review first. Then add the PR here.' : 'This PR is already closed or merged. Add an open PR for review.');
+  var stamp = now_(), row = {review_id:id,student_id:s.student_id,project_id:member.project_id,pod_id:member.pod_id,repo:member.repo,
+    issue:issue,pr_number:Number(match[3]),pr_url:'https://github.com/' + member.repo + '/pull/' + match[3],
+    github_username:check.github_username,state:check.state,submitted_at:stamp,checked_at:stamp};
+  return saveProjectReview_(ctx, s, row, 'add_project_pr');
+}
+function refreshProjectReview_(ctx, s, b) {
+  setupProjectReviews_(ctx);
+  var row = table_(ctx, 'project_reviews').data[String(b.review_id || '')];
+  if (!row) fail_(404, 'PR entry not found.');
+  if (s.role !== 'faculty' && projectMemberForReview_(ctx, s).repo !== row.repo) fail_(404, 'PR entry not found.');
+  var check = readProjectPull_(row.repo, row.pr_number), updated = Object.assign({}, row, {state:check.state,checked_at:now_()});
+  if (check.github_username.toLowerCase() !== row.github_username.toLowerCase()) fail_(409, 'The PR author no longer matches this entry. Ask faculty to check it.');
+  delete updated.file_id; delete updated.artifact;
+  return saveProjectReview_(ctx, s, updated, 'refresh_project_pr');
 }
 
 /* Student passwords on top of HCL ID sign-in.

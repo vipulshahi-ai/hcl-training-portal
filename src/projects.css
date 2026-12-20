@@ -224,3 +224,36 @@
   padding: 4px 6px;
   max-width: 170px;
 }
+.pod-prs {
+  margin-top: 22px;
+  border-top: 1px solid #e6ebe6;
+  padding-top: 16px;
+}
+.pod-pr-heading, .pod-pr-main, .pod-pr-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.pod-pr-heading { justify-content: space-between; }
+.pod-pr-heading h3 { margin: 0; font-size: 1rem; }
+.pod-prs > p, .pod-pr-form > p { margin: 10px 0; font-size: .88rem; color: #4d6260; }
+.pod-pr-form {
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid #e8c9c6;
+  border-radius: 10px;
+  display: grid;
+  gap: 12px;
+  background: #fffafa;
+}
+.pod-pr-form label { display: grid; gap: 6px; }
+.pod-pr-form input { width: 100%; min-width: 0; }
+.pod-pr-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
+.pod-pr-list li { padding: 13px; border: 1px solid #e0e8e6; border-radius: 10px; display: grid; gap: 8px; background: #fff; }
+.pod-pr-main { overflow-wrap: anywhere; }
+.pod-pr-main a { display: inline-flex; align-items: center; gap: 4px; }
+.pod-pr-author { font-size: .9rem; overflow-wrap: anywhere; }
+.pod-pr-footer { justify-content: space-between; font-size: .8rem; color: #4d6260; }
+.pod-pr-message { color: #245f53 !important; }
+.pod-pr-history summary { cursor: pointer; font-weight: 600; }

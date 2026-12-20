@@ -14,6 +14,14 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
 
+## Application 0.11.0 - prepared
+
+Project pods now have a + Add PR form and Open PRs for review list. The server derives identity and pod membership, verifies the PR repository, author and dev base, rejects duplicates and saves Sheets rows with Drive receipts. Faculty see each pod's entries. Check status explicitly refreshes GitHub state; merged/closed records remain in Other PRs. This does not send GitHub review requests or approve/merge PRs.
+
+Verification before deployment: 18 Python tests, all seven JavaScript suites, TypeScript and the Google production build passed. Contracts cover spoofed identity, cross-pod access, author/base checks, drafts, closed PRs, duplicate entries, GitHub failure, state refresh and exact-byte Drive receipts. Live deployment and readback remain pending.
+
+See [usage and storage](PROJECT_PR_REVIEWS.md).
+
 ## Application 0.10.0
 
 Quiz 1 now has 30 focused multiple-choice questions from Docker Hands-on Parts 1–4. It covers commands, ports and files, Dockerfile instructions, SDK/runtime images, named stages, published application output, image tagging/pushing, container networking, Nginx routes and error diagnosis. Commands and Dockerfiles use readable code blocks. The broader Compose/CI/CD/Kubernetes questions were removed from this quiz; the separate release-plan activity remains available.
