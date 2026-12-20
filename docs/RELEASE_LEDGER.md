@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.11.0 | Version 25, 20 December 2026 2:10 PM IST | 771281cf1c4847cac3ae7fe58fe28284742806ef | Deployed; exact source/HTML and faculty pod lists verified; live student PR save awaits existing QA password |
 | 0.10.0 | Version 24, 18 December 2026 11:11 AM IST | ef11548a47df52a3a9dd792286933bc1edd63b8d | Deployed; 30-question Quiz 1, live faculty configuration and retained completion verified; live trial pending test sign-in |
 | 0.9.1 | Version 15, 14 December 2026 9:39 PM IST | 5c26973ebe089adf6b9c694cc328b9f7aa87684d | Deployed; exact-byte receipts verified in Drive and Sheet; latest evidence visible to faculty |
 | 0.9.0 | Version 14, 14 December 2026 9:24 PM IST | 12ee63756dab2dedca73de9fd6c4a10da9095ac9 | Deployed; short activities and PDF cache; superseded by receipt correction |
@@ -14,11 +15,11 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
 
-## Application 0.11.0 - prepared
+## Application 0.11.0
 
 Project pods now have a + Add PR form and Open PRs for review list. The server derives identity and pod membership, verifies the PR repository, author and dev base, rejects duplicates and saves Sheets rows with Drive receipts. Faculty see each pod's entries. Check status explicitly refreshes GitHub state; merged/closed records remain in Other PRs. This does not send GitHub review requests or approve/merge PRs.
 
-Verification before deployment: 18 Python tests, all seven JavaScript suites, TypeScript and the Google production build passed. Contracts cover spoofed identity, cross-pod access, author/base checks, drafts, closed PRs, duplicate entries, GitHub failure, state refresh and exact-byte Drive receipts. Live deployment and readback remain pending.
+Verification before deployment: 18 Python tests, all seven JavaScript suites, TypeScript and the Google production build passed. Contracts cover spoofed identity, cross-pod access, author/base checks, drafts, closed PRs, duplicate entries, GitHub failure, state refresh and exact-byte Drive receipts. The existing Apps Script deployment was updated to Version 25 on 20 December 2026 at 2:10 PM IST, keeping its owner, audience and URL. Both editor files matched the reviewed local source. The live baseline matched the preceding release. [GitHub Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50602287167). Faculty sign-in and all 12 pod PR sections are verified. The QA profile is already a member of NewsSnap Pod B with access ready. Its existing password is not stored in the credential documentation. Live PR save, Sheet/Drive receipts and the guide screenshots remain pending that student sign-in; no password or genuine student work was changed.
 
 See [usage and storage](PROJECT_PR_REVIEWS.md).
 
