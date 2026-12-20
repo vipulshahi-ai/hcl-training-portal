@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.11.1 | Version 26, 20 December 2026 2:55 PM IST | 7250cba36729ff75f73fbd2cd6b02d50b55f0f6f | Deployed; public PDF bytes verified; signed-in button check awaits QA sign-in |
 | 0.11.0 | Version 25, 20 December 2026 2:10 PM IST | 771281cf1c4847cac3ae7fe58fe28284742806ef | Deployed; student PR save, exact Sheet/Drive receipt and faculty display verified |
 | 0.10.0 | Version 24, 18 December 2026 11:11 AM IST | ef11548a47df52a3a9dd792286933bc1edd63b8d | Deployed; 30-question Quiz 1, live faculty configuration and retained completion verified; live trial pending test sign-in |
 | 0.9.1 | Version 15, 14 December 2026 9:39 PM IST | 5c26973ebe089adf6b9c694cc328b9f7aa87684d | Deployed; exact-byte receipts verified in Drive and Sheet; latest evidence visible to faculty |
@@ -14,6 +15,14 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.11.1
+
+Student Project workspace now starts with **Getting started with your project**, **Open guide** and **Download PDF**. The card appears before pod selection and above joined-pod details. The public PDF keeps a stable filename; its 2,977,310 downloaded bytes match the final guide exactly (SHA-256 `24727efdaea692444f202f0102587e8565403307f370510952b3c25cfbef71b9`). GitHub serves it as `application/pdf` with CORS `*`, supporting downloads from the Google iframe. Existing identity, pod, submission and marking logic is unchanged.
+
+TypeScript, production build, embedding and backend contract checks passed locally; [GitHub CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50607057856). [GitHub Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50607070781). Both Apps Script editor files matched the reviewed local source; the existing web app was updated to Version 26 without changing its owner, audience or URL. Reloading the student wrapper loaded the updated deployment and returned to sign-in. The QA password is not available to the agent, so the signed-in card/button check remains pending. No credential reset or student data change was performed. The in-app browser's native PDF viewer remained blank; the independent HTTP download verified the PDF bytes, but no successful browser-viewer rendering is claimed.
+
+See [guide maintenance](PROJECT_GETTING_STARTED_GUIDE.md).
 
 ## Application 0.11.0
 
