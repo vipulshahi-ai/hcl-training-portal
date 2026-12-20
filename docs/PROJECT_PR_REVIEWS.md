@@ -30,6 +30,6 @@ Release checklist:
 - [x] Google-service contracts cover identity, pod isolation, author/base checks, duplicate rejection, Drive receipts, state changes and public fallback.
 - [x] TypeScript check passes.
 - [x] Frontend and existing Apps Script deployment updated (Version 25).
-- [ ] Live student save, Sheet/Drive readback and faculty display verified.
+- [x] Live student save, exact-byte Sheet/Drive readback and fresh faculty display verified on 20 December 2026 using the excluded QA profile.
 
 A real student must enter their own issue and link. Use the excluded QA profile for a synthetic live trial; do not fabricate genuine student work.
