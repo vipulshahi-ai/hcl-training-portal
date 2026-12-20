@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
+  Download,
   ExternalLink,
   LoaderCircle,
   RefreshCw,
@@ -79,7 +80,59 @@ function Status({ value }: { value: string }) {
   return <span className={`pill ${tone}`}>{text}</span>;
 }
 
+const projectGuideUrl = 'https://vipulshahi-ai.github.io/hcl-training-portal/guides/Getting_started_with_your_project.pdf';
+
+function ProjectGuide() {
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function downloadGuide() {
+    setDownloading(true);
+    setError('');
+    try {
+      const response = await fetch(projectGuideUrl);
+      if (!response.ok) throw new Error('Download failed');
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Getting_started_with_your_project.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setError('The download did not finish. Open the guide and use the PDF download button.');
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <section className="panel project-guide" aria-labelledby="project-guide-title">
+      <div>
+        <h2 id="project-guide-title">Getting started with your project</h2>
+        <p>Follow the steps from joining a pod to opening your first pull request.</p>
+        <p>Use your own project and issue. NewsSnap is the example in this guide.</p>
+      </div>
+      <div className="project-guide-actions">
+        <a className="button primary" href={projectGuideUrl} target="_blank" rel="noreferrer">
+          <ExternalLink size={16} aria-hidden="true" /> Open guide
+        </a>
+        <button className="button outline" onClick={() => void downloadGuide()} disabled={downloading}>
+          {downloading ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
+          {downloading ? 'Downloading…' : 'Download PDF'}
+        </button>
+      </div>
+      {error && <p role="alert" className="error-box">{error}</p>}
+    </section>
+  );
+}
+
 export function StudentProjects({ onChange }: { onChange: () => void }) {
+  return <><ProjectGuide /><StudentProjectContent onChange={onChange} /></>;
+}
+
+function StudentProjectContent({ onChange }: { onChange: () => void }) {
   const [view, setView] = useState<ProjectView | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),

@@ -257,3 +257,10 @@
 .pod-pr-footer { justify-content: space-between; font-size: .8rem; color: #4d6260; }
 .pod-pr-message { color: #245f53 !important; }
 .pod-pr-history summary { cursor: pointer; font-weight: 600; }
+.project-guide { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-bottom: 24px; }
+.project-guide > div:first-child { flex: 1 1 340px; }
+.project-guide h2 { margin: 0 0 10px; }
+.project-guide p { margin: 6px 0; line-height: 1.6; }
+.project-guide-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.project-guide-actions .button { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.project-guide > .error-box { flex-basis: 100%; }

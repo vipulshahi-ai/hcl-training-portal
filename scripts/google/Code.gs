@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.11.0";
+var PORTAL_RELEASE_ = "0.11.1";
 var PORTAL_CONTENT_ = {
   "modules": [
     {
