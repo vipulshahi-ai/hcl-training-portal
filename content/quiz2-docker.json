@@ -1,0 +1,225 @@
+{
+  "quiz": {
+    "id": "docker-quiz-2",
+    "version": "1",
+    "title": "Quiz 2 - Docker in practice",
+    "pass_percent": 70,
+    "questions": [
+      {
+        "id": "q2-name-conflict",
+        "topic": "Container checks",
+        "prompt": "Riya sees no containers in docker ps. Her run command still says the name m18-html is already in use. What should she check before changing anything?",
+        "code": "docker ps\n# No running containers\ndocker run -d --name m18-html nginx:alpine\n# Conflict: container name is already in use",
+        "options": ["Use docker ps -a to check for a stopped container with that name.", "Pull the image again to release the container name.", "Change the published host port; container names only need to differ when ports match.", "Delete the image tag; stopped containers do not keep names."],
+        "answer": 0,
+        "explanation": "A stopped container still keeps its name. docker ps shows running containers by default. Check all containers before reusing or removing your own lab container.",
+        "source_refs": [{"resource_id":"m18-hands-2","pdf_pages":"3-4,10,15"}]
+      },
+      {
+        "id": "q2-missing-host-file",
+        "topic": "File checks",
+        "prompt": "Aman gets this error before Nginx starts. Which step addresses the problem shown?",
+        "code": "--mount type=bind,source=D:\\GU_docker\\P1\\index.html,target=/usr/share/nginx/html/index.html,readonly\n# invalid mount config: bind source path does not exist",
+        "options": ["Change container port 80 to 8080.", "Run Test-Path on the Windows source path. Find the saved HTML file and correct the source path.", "Remove readonly; that option prevents Docker from finding host files.", "Create a new index.html only inside the image and leave the missing bind source unchanged."],
+        "answer": 1,
+        "explanation": "The error names the host source path. Check that exact Windows file first. A port or network change cannot create a missing source file.",
+        "source_refs": [{"resource_id":"m18-hands-2","pdf_pages":"3,8"}]
+      },
+      {
+        "id": "q2-wrong-mounted-copy",
+        "topic": "File checks",
+        "prompt": "Neha edits the file in P2, saves it and checks a fresh HTTP response. The old heading remains. The container inspection shows the mount below. What explains the result?",
+        "code": "Edited file: D:\\GU_docker\\P2\\index.html\nActual bind source: D:\\GU_docker\\P1\\index.html\nTarget: /usr/share/nginx/html/index.html",
+        "options": ["Every bind-mounted HTML edit needs a new image build.", "The browser port decides whether Nginx reads P1 or P2.", "The container reads the P1 file. Neha edited a different copy in P2.", "Restarting this container will automatically change its mount source from P1 to P2."],
+        "answer": 2,
+        "explanation": "A bind mount points to one source path. Editing another copy does not change that mounted file. Check the source path before changing the application.",
+        "source_refs": [{"resource_id":"m18-hands-2","pdf_pages":"7-9,13"}]
+      },
+      {
+        "id": "q2-request-wrong-service",
+        "topic": "Request tracing",
+        "prompt": "Kabir expects a new request in the Nginx log, but none appears. He sends the request below. Both services are running. What should he correct first?",
+        "code": "Python server: 127.0.0.1:8081\nNginx published address: 127.0.0.1:8080\ncurl.exe -i http://127.0.0.1:8081/index.html\ndocker logs --tail 10 m18-html",
+        "options": ["Restart Nginx; both ports already reach the same service.", "Check Docker's image-build output instead of the running container's log.", "Use port 80 on Windows because Nginx listens on 80 inside its container.", "Send the request to port 8080. The current request goes to Python."],
+        "answer": 3,
+        "explanation": "The requested host port chooses the service. This request reaches Python on 8081, so Nginx has no matching new request to log.",
+        "source_refs": [{"resource_id":"m18-hands-2","pdf_pages":"12-14"}]
+      },
+      {
+        "id": "q2-log-address-evidence",
+        "topic": "Reading output",
+        "prompt": "A student tests the site on their own laptop and sees 172.17.0.1 in the Nginx log. They claim this proves another student opened the site. Which conclusion fits the evidence?",
+        "code": "Published address: 127.0.0.1:8080\nNginx access log source: 172.17.0.1",
+        "options": ["The log can show an address from Docker networking. It does not prove a request from another physical laptop.", "The log proves that everyone on the classroom Wi-Fi can open the site.", "A private IP address in a log always identifies a second physical laptop.", "Publishing to 127.0.0.1 automatically publishes the same port on every Wi-Fi address too."],
+        "answer": 0,
+        "explanation": "Docker networking can change the source address Nginx sees. The guide keeps the published port on loopback. Do not claim remote access from this log alone.",
+        "source_refs": [{"resource_id":"m18-hands-2","pdf_pages":"12,14"}]
+      },
+      {
+        "id": "q2-dockerfile-extension",
+        "topic": "Build checks",
+        "prompt": "Meera saved the recipe in Notepad. The build cannot find Dockerfile. Which fix matches the folder listing?",
+        "code": "Folder contents:\n  Dockerfile.txt\n  index.html\nCommand: docker build -t campus-web:lab .",
+        "options": ["Rename index.html to Dockerfile.", "Show file extensions and save the recipe as Dockerfile, without .txt. Then run the build again.", "Start a stopped container to rename the recipe automatically.", "Change the host port to make Docker find the recipe."],
+        "answer": 1,
+        "explanation": "The default build looks for a file named Dockerfile. Notepad can add .txt. Check the real filename, not just the name Windows displays without extensions.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"24,55"}]
+      },
+      {
+        "id": "q2-static-site-recipe",
+        "topic": "Choosing a recipe",
+        "prompt": "A team only needs to serve an index.html file. It has no C# application. Which Dockerfile fits this job?",
+        "options": ["Use a .NET SDK image and run dotnet publish even though no C# project exists.", "Use a .NET runtime image and run index.html as a DLL.", "Use nginx:alpine and copy index.html into /usr/share/nginx/html/index.html.", "Use an empty final stage with no web server and no files."],
+        "answer": 2,
+        "explanation": "A static HTML site needs a web server. Nginx can serve the file directly. This job has no C# code to compile or publish.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"23-25,79"}]
+      },
+      {
+        "id": "q2-restore-not-source",
+        "topic": "Build checks",
+        "prompt": "The build stage has no other source files. Restore succeeds, but publish reports that the application has no entry point. What did the developer leave out?",
+        "code": "WORKDIR /src\nCOPY TaskBoard.Api.csproj ./\nRUN dotnet restore\nRUN dotnet publish -c Release -o /out --no-restore\n# Program.cs contains the application's startup code on Windows.",
+        "options": ["Another restore command, because restore automatically copies Program.cs from Windows.", "An EXPOSE instruction, because it supplies the C# startup code.", "A Windows SDK installation, even though this build stage already has the SDK.", "COPY Program.cs ./ before the publish command."],
+        "answer": 3,
+        "explanation": "Restore prepares dependencies. It does not bring the C# source into the image. Copy Program.cs into the build stage before compiling and publishing this project.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"44,57-59"}]
+      },
+      {
+        "id": "q2-renamed-assembly",
+        "topic": "Startup checks",
+        "prompt": "A team renames its project to Campus.Api.csproj. It sets no custom assembly name. Publish now creates Campus.Api.dll. Which final-stage change starts that application?",
+        "code": "Old startup:\nENTRYPOINT [\"dotnet\", \"TaskBoard.Api.dll\"]\nNew published file:\n/app/Campus.Api.dll",
+        "options": ["Use ENTRYPOINT [\"dotnet\", \"Campus.Api.dll\"].", "Keep the old DLL name and change the browser port.", "Run Campus.Api.csproj directly in the runtime container.", "Rename the Docker network to Campus.Api.dll."],
+        "answer": 0,
+        "explanation": "The startup command must name the actual published DLL. A project rename can change that filename. Keep the Dockerfile's project and startup filenames consistent.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"61,79"}]
+      },
+      {
+        "id": "q2-stage-name-mismatch",
+        "topic": "Build checks",
+        "prompt": "A developer changes the first stage name to builder. There is no stage or image named build available. Which edit keeps the copy linked to that first stage?",
+        "code": "FROM mcr.microsoft.com/dotnet/sdk:10.0 AS builder\n# This stage publishes the app into /out.\nFROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime\nWORKDIR /app\nCOPY --from=build /out .",
+        "options": ["Change WORKDIR to /builder and leave --from unchanged.", "Change the last line to COPY --from=builder /out .", "Use COPY builder/out . without --from to read the first stage.", "Rename the final image tag to build; that renames the first stage too."],
+        "answer": 1,
+        "explanation": "--from must refer to the intended stage name. Here the stage is builder. The old name build no longer points to that stage.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"56,60,62"}]
+      },
+      {
+        "id": "q2-shared-layer-size",
+        "topic": "Reading output",
+        "prompt": "Two tags share several image layers. Each shows 102 MB in Docker's image list. A student says deleting either tag must free exactly 102 MB. What should you explain?",
+        "code": "campus-web:first    102 MB\ncampus-web:second   102 MB\n# The images share several layers.",
+        "options": ["Every tag owns a separate copy of every layer, so the claim is always correct.", "The browser port decides how many image bytes Docker can remove.", "Shared layers may still serve the other image. Listed image sizes do not directly show the space that deleting one tag will free.", "A tag stores the webpage on a different physical laptop."],
+        "answer": 2,
+        "explanation": "Docker images can share layers. Adding displayed sizes or treating each tag as fully separate can overstate unique disk use. Check actual storage rather than claiming an exact saving.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"35,77"}]
+      },
+      {
+        "id": "q2-mapget-contract",
+        "topic": "C# API",
+        "prompt": "The developer adds the endpoint below, rebuilds and starts the updated API correctly. Which result should GET /health produce?",
+        "code": "app.MapGet(\"/health\", () =>\n    Results.Ok(new { status = \"ok\" }));",
+        "options": ["HTTP 204 with no body because health endpoints cannot return data.", "HTTP 200 with the plain string ok and no JSON object.", "HTTP 404 because MapGet only handles POST requests.", "HTTP 200 with a JSON object whose status value is ok."],
+        "answer": 3,
+        "explanation": "MapGet connects a GET path to its handler. Results.Ok sends HTTP 200. ASP.NET Core writes this object as JSON.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"48"}]
+      },
+      {
+        "id": "q2-check-image-file",
+        "topic": "Checking an image",
+        "prompt": "Priya wants to check which heading a newly built image contains. She wants no published host port and no long-running web container. Which command checks the file directly?",
+        "options": ["docker run --rm --entrypoint cat campus-web:check /usr/share/nginx/html/index.html", "docker port campus-web:check", "docker logs campus-web:check", "docker network inspect campus-web:check"],
+        "answer": 0,
+        "explanation": "This temporary container runs cat instead of Nginx and prints the image's HTML file. It needs no published port. The other commands expect a container or network, not an image tag.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"36"}]
+      },
+      {
+        "id": "q2-choose-network",
+        "topic": "Choosing a network",
+        "prompt": "Your fresh Docker setup lists bridge, host and none. Your web container must find the API by the alias api. Which plan best fits this local lab?",
+        "code": "docker network ls\nNAME      DRIVER\nbridge    bridge\nhost      host\nnone      null",
+        "options": ["Use none for both containers because it gives them a shared private connection.", "Create a named bridge network. Join both containers to it and give the API its alias there.", "Use host because it always keeps each container's ports separate from the host.", "Use the default bridge because it always resolves container aliases automatically, just like a user-defined bridge."],
+        "answer": 1,
+        "explanation": "bridge is Docker's default private network. A user-defined bridge adds automatic name resolution for the lab containers. host shares the host's network environment where supported. none keeps only loopback, so it cannot connect this web app to its API. Create a named bridge and verify both members.",
+        "source_refs": [{"resource_id":"m18-hands-4","pdf_pages":"13-17,47,51"}]
+      },
+      {
+        "id": "q2-task-status-output",
+        "topic": "Task board code",
+        "prompt": "The API returns the task below. What text does this JavaScript put in the list item?",
+        "code": "const task = { id: 2, title: 'Practise SQL joins', isDone: true };\nli.textContent = task.title + ' - ' +\n    (task.isDone ? 'Done' : 'Pending');",
+        "options": ["Practise SQL joins - Pending", "2 - true", "Practise SQL joins - Done", "TaskBoard.Api.dll - Done"],
+        "answer": 2,
+        "explanation": "The code reads the title and checks isDone. Its value is true, so the label is Done. The code does not change the task data.",
+        "source_refs": [{"resource_id":"m18-hands-4","pdf_pages":"9,22-23"}]
+      },
+      {
+        "id": "q2-json-parser",
+        "topic": "Task board code",
+        "prompt": "The endpoint returns a valid JSON array of task objects. A developer uses text() below, so tasks holds a string. Which edit gives the loop the task objects it needs?",
+        "code": "const res = await fetch('/api/tasks');\nconst tasks = await res.text();\nfor (const task of tasks) {\n  console.log(task.title);\n}",
+        "options": ["Use JSON.stringify(await res.text()) to get an array of task objects.", "Replace res.text() with res.status.", "Remove await and loop over the Promise from res.text().", "Replace await res.text() with await res.json()."],
+        "answer": 3,
+        "explanation": "text() returns a string. json() parses the response into JavaScript data. This endpoint returns an array, so the loop can then read each task object's title.",
+        "source_refs": [{"resource_id":"m18-hands-4","pdf_pages":"21-23"}]
+      },
+      {
+        "id": "q2-dom-id-mismatch",
+        "topic": "Task board checks",
+        "prompt": "The page loads and /api/tasks returns the expected JSON. The browser says it cannot call appendChild on null. Which fix addresses the code shown?",
+        "code": "HTML: <ul id=\"task-list\"></ul>\nJavaScript: const list = document.querySelector('#tasks');\n// Later: list.appendChild(li);",
+        "options": ["Make the HTML id and JavaScript selector match, for example use #task-list in querySelector.", "Pull nginx:alpine again to rename the HTML element.", "Change the API's internal listening port.", "Replace the shared Docker network with two separate networks."],
+        "answer": 0,
+        "explanation": "The selector looks for an element that does not exist. It returns null. Match the selector to the HTML id before appending list items.",
+        "source_refs": [{"resource_id":"m18-hands-4","pdf_pages":"20-23"}]
+      },
+      {
+        "id": "q2-static-file-404",
+        "topic": "Request tracing",
+        "prompt": "The homepage and API work. A new request for /help.html gets 404. The image has no help.html file. Which part of this Nginx configuration explains that response?",
+        "code": "location / {\n    try_files $uri $uri/ =404;\n}\nlocation /api/ {\n    proxy_pass http://api:8080;\n}",
+        "options": ["The API returns every file, so rebuild only the C# project.", "The / location checks for a matching file or directory and returns 404 when neither exists.", "Nginx sends /help.html to /api/tasks automatically.", "Every new browser path creates a file inside the image."],
+        "answer": 1,
+        "explanation": "The /api/ block handles the API prefix. This static path uses the / block. try_files finds neither the requested file nor directory, so it returns 404.",
+        "source_refs": [{"resource_id":"m18-hands-4","pdf_pages":"28-30"}]
+      },
+      {
+        "id": "q2-wrong-data-shape",
+        "topic": "Task board checks",
+        "prompt": "Both endpoints work, but a developer changes the task loader to /health. It receives the object below. Why does the loop no longer receive a list of tasks?",
+        "code": "const res = await fetch('/health');\nconst tasks = await res.json();\n// Response: { \"status\": \"ok\" }\nfor (const task of tasks) { /* show each task */ }",
+        "options": ["HTTP 200 always means the response contains a task array.", "The browser needs a separate container for each JSON field.", "The health endpoint returns a status object. Use /api/tasks for the task array.", "json() converts every object into an array of task objects."],
+        "answer": 2,
+        "explanation": "A successful HTTP response can contain a different data shape. The loader needs the task-array endpoint. A health status object does not provide that array.",
+        "source_refs": [{"resource_id":"m18-hands-3","pdf_pages":"48"},{"resource_id":"m18-hands-4","pdf_pages":"9,21-23"}]
+      },
+      {
+        "id": "q2-web-service-stopped",
+        "topic": "Troubleshooting",
+        "prompt": "The only service published on host port 8080 is Nginx. Its container has stopped. The API still runs on the private Docker network. Chrome reports connection refused. What does this show?",
+        "code": "m18-task-web: Exited\nm18-task-api: Up, no published host port\nBrowser: http://127.0.0.1:8080",
+        "options": ["The running API automatically takes over Nginx's published port.", "Chrome must receive a JSON response because the API is Up.", "The browser has reached Nginx and Nginx has returned HTTP 502.", "The browser cannot reach the web entry point. Check why the web container stopped."],
+        "answer": 3,
+        "explanation": "The browser depends on the published web service. With that service stopped, it cannot establish the connection. A running private API does not replace Nginx or return a proxy response.",
+        "source_refs": [{"resource_id":"m18-hands-2","pdf_pages":"15"},{"resource_id":"m18-hands-4","pdf_pages":"39-43,47,51"}]
+      }
+    ]
+  },
+  "milestone": {
+    "id": "m18-quiz-2",
+    "module_id": "m18",
+    "sequence": 16,
+    "title": "Quiz 2 - Docker in practice",
+    "kind": "QUIZ",
+    "maximum": 0,
+    "pass_score": 0,
+    "published": true,
+    "due_date": "",
+    "quiz_id": "docker-quiz-2",
+    "quiz_version": "1",
+    "practice_pass_percent": 70,
+    "instructions": "Answer 20 practical scenarios. Read the command, output or code. Choose one answer for each question. Submit to save your score and see the fixes. Reach 14/20 to complete this practice checkpoint. You can retry. Practice scores do not add course marks.",
+    "rubric": "Automatic answer checking with explanations. Completion requires 70% on this quiz version. Course-mark contribution is zero.",
+    "resource_ids": ["m18-hands-2","m18-hands-3","m18-hands-4"]
+  }
+}

@@ -180,6 +180,7 @@ function dashboard_(ctx,s) {
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
     journey:{completed:journey.completed,assigned:journey.assigned,score:journey.score,assessed_maximum:journey.assessed_maximum,assigned_maximum:journey.assigned_maximum,submitted:records_(ctx,'journey_entries').filter(own).length},
+    practice_quizzes:publishedQuizzes_(ctx),
     project:projectSummary_(ctx,id),upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
     source_updated_at:meta.source_modified_at||null,imported_at:meta.roster_imported_at||null};
 }
@@ -214,6 +215,11 @@ function submit_(ctx,s,b) {
 }
 function quizDefinitions_() {
   return [{id:'taskboard-foundations',version:'1',title:'TaskBoard foundations (earlier practice)',pass_percent:0,questions:PORTAL_CONTENT_.practice}].concat(PORTAL_CONTENT_.quizzes || []);
+}
+function publishedQuizzes_(ctx) {
+  var milestones=records_(ctx,'milestones').filter(function(m){return m.published===true&&m.kind==='QUIZ';});
+  return quizDefinitions_().filter(function(q){return milestones.some(function(m){return m.quiz_id===q.id&&String(m.quiz_version)===String(q.version);});})
+    .map(function(q){return {id:q.id,title:q.title,question_count:q.questions.length,pass_percent:q.pass_percent||0};});
 }
 function quizDefinition_(id) {
   var quizzes = {}; quizDefinitions_().forEach(function(q){quizzes[q.id]=q;});

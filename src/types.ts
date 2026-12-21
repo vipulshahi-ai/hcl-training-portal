@@ -49,6 +49,7 @@ export type Attendance = {
   records: AttendanceRecord[];
 };
 export type Dashboard = {
+  practice_quizzes?: {id: string; title: string; question_count: number; pass_percent: number}[];
   student: Student;
   attendance: Attendance;
   modules: {
