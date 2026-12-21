@@ -28,7 +28,7 @@ export type Submission = {
   repository_url?: string;
   attachment_name?: string | null;
 };
-export type AttendanceRecord = { date: string; status: string; source_status: string };
+export type AttendanceRecord = { date: string; status: string; source_status: string;session_id?:string;module_id?:string;module_title?:string;faculty_name?:string;duration_hours?:number };
 export type Student = {
   student_id: string;
   hcl_id: string;

@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.13.0";
+var PORTAL_RELEASE_ = "0.14.0";
 "use strict";var FacultyKdf=(()=>{var H=Object.defineProperty;var et=Object.getOwnPropertyDescriptor;var nt=Object.getOwnPropertyNames;var rt=Object.prototype.hasOwnProperty;var ot=(e,t,n)=>t in e?H(e,t,{enumerable:!0,configurable:!0,writable:!0,value:n}):e[t]=n;var st=(e,t)=>{for(var n in t)H(e,n,{get:t[n],enumerable:!0})},ct=(e,t,n,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of nt(t))!rt.call(e,r)&&r!==n&&H(e,r,{get:()=>t[r],enumerable:!(s=et(t,r))||s.enumerable});return e};var it=e=>ct(H({},"__esModule",{value:!0}),e);var d=(e,t,n)=>ot(e,typeof t!="symbol"?t+"":t,n);var Lt={};st(Lt,{derive:()=>At});function F(e){return e instanceof Uint8Array||ArrayBuffer.isView(e)&&e.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in e&&e.BYTES_PER_ELEMENT===1}var m=e=>e?`"${e}" `:"",V=(e,t)=>Object.prototype.hasOwnProperty.call(e,t);function y(e,t=""){if(typeof e!="number")throw new TypeError(m(t)+"expected number, got "+typeof e);if(!Number.isSafeInteger(e)||e<0)throw new RangeError(m(t)+"expected integer >= 0, got "+e);return e}function O(e,t="outputLen"){if(y(e,t),e>=2**29)throw new RangeError(m(t)+"expected fewer than 2^29 bytes");return e}function K(e,t=""){if(typeof e!="boolean")throw new TypeError(m(t)+"expected boolean, got type="+typeof e);return e}function _(e,t,n=""){if(F(e)&&(t===void 0||e.length===t))return e;t!==void 0&&y(t,"length");let s=F(e),r=t!==void 0?` of length ${t}`:"",i=s?`length=${e.length}`:`type=${typeof e}`,c=m(n)+"expected Uint8Array"+r+", got "+i;throw s?new RangeError(c):new TypeError(c)}function k(e){if(typeof e!="function"||typeof e.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(Object.prototype.hasOwnProperty.call(e,"tupleMode")&&e.tupleMode)throw new TypeError("expected a byte-stream hash");if(y(e.outputLen),y(e.blockLen),e.outputLen<1||e.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var ft=(e,t)=>{if(e===null||typeof e!="object"||Array.isArray(e)||Object.prototype.toString.call(e)!=="[object Object]")throw new TypeError(m(t==="object"?"":t)+"expected object, got type="+typeof e)},C=(e,t)=>{if(ft(e,t),ArrayBuffer.isView(e))throw new TypeError(`"${t}" expected object, got ArrayBuffer view`);if(V(e,"__proto__"))throw new TypeError(`"${t}.__proto__" is not allowed`)};function A(e,t=!0){if(t!==!0&&t!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof t);if(e.destroyed)throw new Error("hash was destroyed");if(t&&e.finished)throw new Error("digest() was already called")}function U(e,t){_(e,void 0,"output");let n=t.outputLen;if(!(e.length>=n))throw new RangeError('"output" expected length >= '+n)}function w(...e){for(let t=0;t<e.length;t++)e[t].fill(0)}function I(e){return new DataView(e.buffer,e.byteOffset,e.byteLength)}function at(e){if(typeof e!="string")throw new TypeError("string expected");let t=new TextEncoder().encode(e);try{return new Uint8Array(t)}finally{w(t)}}function M(e,t=""){return typeof e=="string"?at(e):_(e,void 0,t)}function X(e,t,n="opts",s=[]){C(e,"defaults"),t!==void 0&&C(t,n);let r=Object.assign(Object.create(null),e,t);if(t===void 0)return r;let i=Object.getPrototypeOf(t);if((i===Object.prototype||i===null)&&Object.getOwnPropertyNames(t).length===Object.keys(t).length)return r;for(let c of s.concat(Object.keys(e)))if(V(t,c))Object.prototype.propertyIsEnumerable.call(t,c)||(r[c]=t[c]);else if(c in t){for(let o=i;o!==null;o=Object.getPrototypeOf(o))if(V(o,c)){if(o===Object.prototype)break;throw new TypeError(`"${c}" option must be an own property`)}}return r}function G(e,t){try{return O(e.outputLen),e.update(t).digest()}catch(n){throw e.destroy(),n}}function Y(e){let t;try{return t=new Uint8Array(O(e.outputLen)),e.digestInto(t),t}catch(n){throw t&&w(t),e.destroy(),n}}function z(e,t,n,s=!1){let r=Uint8Array.prototype,i=Object.getPrototypeOf,c=ArrayBuffer.isView,o=Object.prototype.hasOwnProperty,a=Object.getOwnPropertyDescriptor(i(r),Symbol.toStringTag).get;return Object.freeze(Object.assign((f,u)=>s&&u!==void 0||!c(f)||i(f)!==r||a.call(f)!=="Uint8Array"||o.call(f,"length")||o.call(f,"buffer")||o.call(f,"byteOffset")||o.call(f,"byteLength")||f.length>t?e(f,u):n(f,f.length),e))}function ut(e,t,n){let s=t(void 0);return e.outputLen=s.outputLen,e.blockLen=s.blockLen,e.canXOF=s.canXOF,e.create=r=>t(r),n&&Object.assign(e,n),Object.freeze(e)}function J(e,t){return ut((s,r)=>{let i=e(r);try{return i.update(s).digest()}catch(c){throw i.destroy(),c}},e,t)}var q=e=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,e])});var T=class{constructor(t,n){d(this,"oHash");d(this,"iHash");d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"finished",!1);d(this,"destroyed",!1);if(k(t),_(n,void 0,"key"),this.iHash=t.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let s=this.blockLen,r=new Uint8Array(s),i,c;try{if(n.length>s){let o=t.create();try{i=new Uint8Array(O(o.outputLen)),o.update(n).digestInto(i)}finally{o.destroy()}}r.set(i??n);for(let o=0;o<r.length;o++)r[o]^=54;this.iHash.update(r),this.oHash=c=t.create();for(let o=0;o<r.length;o++)r[o]^=106;c.update(r)}catch(o){throw this.iHash.destroy(),c?.destroy(),o}finally{w(r),i&&w(i)}}update(t){return A(this),this.iHash.update(t),this}digestInto(t){A(this),U(t,this),this.finished=!0;let n=t.subarray(0,this.outputLen);this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){return A(this),Y(this)}_cloneInto(t){let n=t;t||(t=Object.create(Object.getPrototypeOf(this),{}));let{oHash:s,iHash:r,finished:i,destroyed:c,blockLen:o,outputLen:a,canXOF:l}=this;return t=t,t.finished=i,t.destroyed=c,t.blockLen=o,t.outputLen=a,t.canXOF=l,t.oHash=s._cloneInto(n?.oHash),t.iHash=r._cloneInto(n?.iHash),t}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},Q=(()=>{let e=((t,n,s)=>G(new T(t,n),s));return e.create=(t,n)=>new T(t,n),e})();function lt(e,t,n,s){k(e);let r=X({dkLen:32,asyncTick:10},s,"opts",["c"]),{c:i,dkLen:c,asyncTick:o}=r;if(y(i,"c"),y(c,"dkLen"),y(o,"asyncTick"),i<1)throw new Error('"c" (iterations) must be >= 1');if(c<1)throw new RangeError('"dkLen" must be >= 1');if(c>(2**32-1)*e.outputLen)throw new RangeError("derived key too long");O(c,"dkLen");let a=M(t,"password");try{let l=M(n,"salt");try{let f=new Uint8Array(c),{iHash:u,oHash:p,outputLen:h}=Q.create(e,a),L=new Uint8Array(h),g=pt(u,p,l,L);return{c:i,dkLen:c,asyncTick:o,DK:f,outputLen:h,eng:g}}finally{typeof n=="string"&&w(l)}}finally{typeof t=="string"&&w(a)}}function pt(e,t,n,s){let r=new Uint8Array(4),i=I(r),c=e._cloneInto().update(n),o=t._cloneInto(),a=e._cloneInto,l=t._cloneInto;return{u1:(f,u)=>{i.setInt32(0,f,!1),c._cloneInto(o).update(r).digestInto(s),t._cloneInto(o).update(s).digestInto(s),u.set(s.subarray(0,u.length))},rounds:(f,u)=>{for(let p=1;p<f;p++){a.call(e,o).update(s).digestInto(s),l.call(t,o).update(s).digestInto(s);for(let h=0;h<u.length;h++)u[h]^=s[h]}},output:f=>(e.destroy(),t.destroy(),c.destroy(),o.destroy(),w(s),f)}}function Z(e,t,n,s){let{c:r,dkLen:i,DK:c,outputLen:o,eng:a}=lt(e,t,n,s);for(let l=1,f=0;f<i;l++,f+=o){let u=c.subarray(f,f+o);a.u1(l,u),a.rounds(r,u)}return a.output(c)}var ht=e=>e/2**32|0,dt=e=>e>>>0;function v(e,t,n,s){let r=ht(n),i=dt(n);e.setUint32(t,s?i:r,s),e.setUint32(t+4,s?r:i,s)}var j=class{constructor(t,n,s,r){d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"padOffset");d(this,"isLE");d(this,"buffer");d(this,"view");d(this,"finished",!1);d(this,"length",0);d(this,"pos",0);d(this,"destroyed",!1);y(t,"blockLen"),y(n,"outputLen"),y(s,"padOffset"),K(r,"isLE"),this.blockLen=t,this.outputLen=n,this.padOffset=s,this.isLE=r,this.buffer=new Uint8Array(t),this.view=I(this.buffer)}update(t){A(this),_(t);let{view:n,buffer:s,blockLen:r}=this,i=t.length,c=!1;for(let o=0;o<i;){let a=Math.min(r-this.pos,i-o);if(a===r){if(i-o<2*r&&t.byteLength-o>=r){s.set(i===r?t:t.subarray(o,o+r)),this.process(n,0),s.fill(0),o+=r,c=!0;continue}let l=I(t);for(;r<=i-o;o+=r)this.process(l,o);c=!0;continue}s.set(o===0&&a===i?t:t.subarray(o,o+a),this.pos),this.pos+=a,o+=a,this.pos===r&&(this.process(n,0),this.pos=0,c=!0)}return this.length+=t.length,c&&this.roundClean(),this}digestInto(t){A(this),U(t,this),this.finished=!0;let{buffer:n,view:s,blockLen:r,isLE:i}=this,{pos:c}=this;n[c++]=128,n.fill(0,c),this.padOffset>r-c&&(this.process(s,0),n.fill(0)),v(s,r-8,this.length*8,i),this.process(s,0),this.roundClean();let o=this.outputLen,a=o/4,l=this.get();if(o%4||a>l.length)throw new Error("invalid outputLen");for(let f=0,u=0;f<a;f++,u+=4){let p=l[f];i?(t[u]=p,t[u+1]=p>>>8,t[u+2]=p>>>16,t[u+3]=p>>>24):(t[u]=p>>>24,t[u+1]=p>>>16,t[u+2]=p>>>8,t[u+3]=p)}}digest(){let{buffer:t,outputLen:n}=this;this.digestInto(t);let s=t.slice(0,n);return this.destroy(),s}_cloneIntoMeta(t){let{buffer:n,length:s,finished:r,destroyed:i,pos:c}=this;return t.destroyed=i,t.finished=r,t.length=s,t.pos=c,c&&t.buffer.set(n),t}clone(){return this._cloneInto()}};function R(e,t,n){let s=0;for(let r=2,i=0;i<e.length;r++){let c=2;for(;r%c;)c++;if(c===r){let o=t(r)%1*4294967296|0;e[i++]=o,s=(s<<5)-s+o|0}}if(s!==n)throw new Error("invalid SHA2 constants");return e}var P=R(new Uint32Array(8),Math.sqrt,-1516613119);var S=R(new Int32Array(64),Math.cbrt,-366505483),B=new Int32Array(new ArrayBuffer(64)),$=!1;function yt(e,t,n){e[t]=n>>>24,e[t+1]=n>>>16,e[t+2]=n>>>8,e[t+3]=n}var xt=new Int32Array(8);function W(e,t){let n=e[0],s=e[1],r=e[2],i=e[3],c=e[4],o=e[5],a=e[6],l=e[7],f=0,u=0;for(let p=0;p<64;p+=2){let h=p&15,L=t[h];if(p>=16){let x=t[h+1&15],b=t[h+14&15];L=(L+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[h+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[h]=L}f=((l+S[p]|0)+L|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0;let g=p+1&15,E=t[g];if(p>=16){let x=t[g+1&15],b=t[g+14&15];E=(E+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[g+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[g]=E}f=((l+S[p+1]|0)+E|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0}e[0]=n+e[0]|0,e[1]=s+e[1]|0,e[2]=r+e[2]|0,e[3]=i+e[3]|0,e[4]=c+e[4]|0,e[5]=o+e[5]|0,e[6]=a+e[6]|0,e[7]=l+e[7]|0}function bt(e,t,n,s,r,i){i.set(n);for(let o=0;;o+=64){let a=Math.min(64,Math.max(0,t-o)),l=0;for(;l+4<=a;l+=4){let h=o+l;r[l>>>2]=e[h]<<24|e[h+1]<<16|e[h+2]<<8|e[h+3]}for(let h=l>>>2;h<16;h++)r[h]=0;let f=0,u=24;for(;l<a;l++,u-=8)f|=e[o+l]<<u;t>=o&&a<64&&(r[l>>>2]=f|128<<u);let p=t-o<56;if(p&&(r[15]=t*8),W(i,r),p)break}let c=new Uint8Array(s);for(let o=0;o<s;o+=4)yt(c,o,i[o>>>2]);return c}function wt(e,t,n,s){let r=!$,i=r?B:new Int32Array(16),c=r?xt:new Int32Array(8);r&&($=!0);try{return bt(e,t,n,s,i,c)}finally{for(let o=0;o<16;o++)i[o]=0;for(let o=0;o<8;o++)c[o]=0;r&&($=!1)}}function gt(e,t){let n=e.outputLen;return z(e,119,(s,r)=>wt(s,r,t,n))}var N=class extends j{constructor(n,s){super(64,n,8,!1);d(this,"S");let r=new Int32Array(8);r.set(s),this.S=r}get(){return this.S}_cloneInto(n){return(n||(n=new this.constructor)).S.set(this.S),this._cloneIntoMeta(n)}process(n,s){for(let r=0;r<16;r++,s+=4)B[r]=n.getInt32(s,!1);W(this.S,B)}roundClean(){for(let n=0;n<16;n++)B[n]=0}destroy(){this.destroyed=!0,this.buffer.fill(0);for(let n=0;n<8;n++)this.S[n]=0}},D=class extends N{constructor(){super(32,P)}};var tt=gt(J(()=>new D,q(1)),P);function At(e,t,n){return Array.from(Z(tt,new Uint8Array(e),new Uint8Array(t),{c:n,dkLen:32})).map(s=>s.toString(16).padStart(2,"0")).join("")}return it(Lt);})();
 
 var PORTAL_CONTENT_ = {
@@ -2080,6 +2080,7 @@ function session_(ctx,token) {
     if(props.getProperty('HCL_ID_ONLY')!=='true'||!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0) fail_(401,'This account is unavailable.');
   }
   if(s.role==='faculty') {
+    if(s.auth_method==='faculty-activation')fail_(403,'Set your new faculty password before opening the dashboard.');
     if(s.faculty_id) {
       var p=facultyProfiles_(ctx).find(function(p){return p.faculty_id===s.faculty_id;}),a=facultyAuthRecord_(s.faculty_id);
       if(!p||p.state!=='ACTIVE'||a.version!==s.credential_version)fail_(401,'Your faculty session has expired. Sign in again.');
@@ -2104,7 +2105,7 @@ function attendance_(rows) {
   var eligible=rows.filter(function(r){return r.status!=='EXCLUDED';}), present=eligible.filter(function(r){return r.status==='PRESENT';}).length;
   var absent=eligible.filter(function(r){return r.status==='ABSENT';}).length, unmarked=eligible.length-present-absent;
   return {present:present,absent:absent,unmarked:unmarked,eligible:eligible.length,percentage:eligible.length?Math.round(present/eligible.length*10000)/100:null,
-    provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
+    provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status,session_id:r.session_id,module_id:r.module_id,module_title:r.module_title,faculty_name:r.faculty_name,duration_hours:r.duration_hours};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
 }
 function metadata_(ctx) {return table_(ctx,'settings').data.roster || {};}
 function dashboard_(ctx,s) {
@@ -2238,7 +2239,7 @@ function route_(ctx,path,method,b,token) {
   if(projectResult!==undefined)return projectResult;
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
-  if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);return attendanceRoute_(ctx,path,method,b);}
+  if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);ctx.faculty=s;return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
   if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{password_status:passwordStatus_(table_(ctx,'accounts').data[student.student_id]),account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
@@ -2276,6 +2277,7 @@ function syncRoster_(ctx,dryRun) {
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
   var source=SpreadsheetApp.openById(sourceId),prepared=[],classes=[],seen={},stamp=now_(),attendanceIds={};
   records_(ctx,'attendance').forEach(function(r){
+    if(r.module_id||r.faculty_id)return;
     var key=r.student_id+':'+r.date;
     if(attendanceIds[key]&&attendanceIds[key]!==r.attendance_id)throw new Error('Duplicate attendance needs faculty repair before refresh.');
     attendanceIds[key]=r.attendance_id;
@@ -3324,6 +3326,22 @@ function journeyRoute_(ctx, s, path, method, b) {
 function attendanceSource_() {
   return SpreadsheetApp.openById('1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs');
 }
+function attendanceFaculty_(ctx,requested,allowAll) {
+  var s=ctx.faculty||{},own=s.faculty_id||'legacy',id=requested||own;
+  if(s.faculty_id&&s.faculty_role!=='OWNER'&&id!==own)fail_(403,'Use your own faculty attendance.');
+  if(id==='all'&&allowAll)return id;
+  if(id!=='legacy'&&!facultyProfiles_(ctx).some(function(p){return p.faculty_id===id;}))fail_(400,'Select a faculty member.');
+  if(id==='all')fail_(400,'Choose one faculty member to mark a class.');
+  return id;
+}
+function attendanceModule_(ctx,id) {
+  if(!/^m(?:[1-9]|1[0-9]|2[0-3])$/.test(String(id||'')))fail_(400,'Select the course module for this class.');
+  var module=records_(ctx,'modules').find(function(m){return m.id===id;});
+  return module?module.title:'Module '+id.slice(1);
+}
+function attendanceMatches_(c,faculty) {
+  return faculty==='all'||(faculty==='legacy'?!c.faculty_id&&!c.module_id:c.faculty_id===faculty);
+}
 function attendanceClass_(ctx, b) {
   if (['GU', 'GCET'].indexOf(b.campus) < 0) fail_(400, 'Select GU or GCET.');
   var date = String(b.date || '');
@@ -3348,12 +3366,17 @@ function attendanceClass_(ctx, b) {
       duration = p.duration_hours;
     }
   });
-  var current = table_(ctx, 'class_sessions').data[b.campus + ':' + date],
+  var faculty=attendanceFaculty_(ctx,b.faculty_id,false),scoped=faculty!=='legacy',moduleId=scoped?String(b.module_id||''):'',
+    moduleTitle=scoped?attendanceModule_(ctx,moduleId):'',
+    person=scoped?facultyProfiles_(ctx).find(function(p){return p.faculty_id===faculty;}):null,
+    classId=scoped?b.campus+':'+date+':'+faculty+':'+moduleId:b.campus+':'+date;
+  var current = table_(ctx, 'class_sessions').data[classId],
     manual = current && current.origin === 'PORTAL',
     profiles = records_(ctx, 'students'),
     ledger = records_(ctx, 'attendance'),
     seen = {},
     students = [];
+  if(scoped)duration=null;
   if (manual) duration = current.duration_hours;
   rows.slice(1).forEach(function (row) {
     if (
@@ -3376,9 +3399,9 @@ function attendanceClass_(ctx, b) {
     var saved =
         manual &&
         ledger.find(function (r) {
-          return r.student_id === profile.student_id && r.date === date;
+          return r.student_id === profile.student_id && r.date === date && (scoped?r.session_id===classId:!r.faculty_id&&!r.module_id);
         }),
-      raw = saved ? saved.source_status : index < 0 ? '' : String(row[index] || '').trim();
+      raw = saved ? saved.source_status : scoped||index < 0 ? '' : String(row[index] || '').trim();
     var states = {
       present: 'PRESENT',
       absent: 'ABSENT',
@@ -3399,9 +3422,10 @@ function attendanceClass_(ctx, b) {
   if (!students.length) fail_(409, 'No source students were found.');
   return {
     date: date,
+    session_id:classId,faculty_id:scoped?faculty:null,faculty_name:person?person.name:'Earlier attendance',module_id:moduleId,module_title:moduleTitle,
     campus: b.campus,
     column: index < 0 ? null : index + 1,
-    exists: index >= 0 || !!manual,
+    exists: (!scoped&&index >= 0) || !!manual,
     duration_hours: duration,
     students: students,
     revision: hash_(
@@ -3420,6 +3444,7 @@ function attendanceClassPublic_(v) {
   return {
     date: v.date,
     campus: v.campus,
+    session_id:v.session_id,faculty_id:v.faculty_id,faculty_name:v.faculty_name,module_id:v.module_id,module_title:v.module_title,
     duration_hours: v.duration_hours,
     exists: v.exists,
     revision: v.revision,
@@ -3429,13 +3454,15 @@ function attendanceClassPublic_(v) {
   };
 }
 function attendanceRoute_(ctx, path, method, b) {
-  var exportMatch = path.match(/^\/admin\/attendance\/export\/(GU|GCET)$/);
-  if (exportMatch && method === 'GET') return attendanceExport_(ctx, exportMatch[1]);
+  var exportMatch = path.match(/^\/admin\/attendance\/export\/(GU|GCET)(?:\/([A-Za-z0-9-]+))?$/);
+  if (exportMatch && method === 'GET') return attendanceExport_(ctx, exportMatch[1],attendanceFaculty_(ctx,exportMatch[2],true));
   if (path === '/admin/attendance/classes' && method === 'GET')
     return {
-      classes: records_(ctx, 'class_sessions')
+      faculty:(ctx.faculty&&ctx.faculty.faculty_id&&ctx.faculty.faculty_role!=='OWNER'?facultyProfiles_(ctx).filter(function(p){return p.faculty_id===ctx.faculty.faculty_id;}):[{faculty_id:'legacy',name:'Earlier attendance'}].concat(facultyProfiles_(ctx))).map(function(p){return {faculty_id:p.faculty_id,name:p.name};}),
+      modules:Array.from({length:23},function(_,i){var id='m'+(i+1),m=records_(ctx,'modules').find(function(m){return m.id===id;});return {id:id,title:(i+1)+'. '+(m?m.title:'Module '+(i+1))};}),
+      classes: records_(ctx, 'class_sessions').filter(function(c){return !ctx.faculty||!ctx.faculty.faculty_id||ctx.faculty.faculty_role==='OWNER'||c.faculty_id===ctx.faculty.faculty_id;})
         .map(function (c) {
-          return { campus: c.campus, date: c.date, duration_hours: c.duration_hours };
+          return { session_id:c.session_id,campus: c.campus, date: c.date, duration_hours: c.duration_hours,faculty_id:c.faculty_id||'legacy',faculty_name:c.faculty_name||'Earlier attendance',module_id:c.module_id||'',module_title:c.module_title||'' };
         })
         .sort(function (a, b) {
           return b.date.localeCompare(a.date);
@@ -3476,18 +3503,15 @@ function attendanceRoute_(ctx, path, method, b) {
     )
       fail_(409, 'The student list changed. Reload the class.');
     var stamp = now_(),
-      id = view.campus + ':' + view.date,
-      folder = folderChild_(
-        folderChild_(
-          folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),
-          view.campus,
-        ),
-        view.date,
-      );
+      id = view.session_id,
+      folder = folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),view.campus);
+    if(view.faculty_id)folder=folderChild_(folderChild_(folder,view.faculty_id),view.module_id);
+    folder=folderChild_(folder,view.date);
     var artifact = jsonFile_(folder, Utilities.getUuid() + '.json', {
       session_id: id,
       campus: view.campus,
       date: view.date,
+      faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
       duration_hours: hours,
       students: input,
       saved_at: stamp,
@@ -3496,15 +3520,16 @@ function attendanceRoute_(ctx, path, method, b) {
     var existing = records_(ctx, 'attendance');
     view.students.forEach(function (s) {
       var old = existing.find(function (r) {
-          return r.student_id === s.student_id && r.date === view.date;
+          return r.student_id === s.student_id && r.date === view.date && (view.faculty_id?r.session_id===id:!r.faculty_id&&!r.module_id);
         }),
-        key = old ? old.attendance_id : s.student_id + ':' + view.date,
+        key = old ? old.attendance_id : s.student_id + ':' + (view.faculty_id?id:view.date),
         raw = states[s.hcl_id] === s.state ? s.source_status : values[states[s.hcl_id]];
       put_(ctx, 'attendance', key, {
         attendance_id: key,
         student_id: s.student_id,
         session_id: id,
         date: view.date,
+        faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
         status: states[s.hcl_id] === 'DROP' ? 'UNMARKED' : states[s.hcl_id],
         source_status: raw,
         duration_hours: hours,
@@ -3521,6 +3546,7 @@ function attendanceRoute_(ctx, path, method, b) {
       session_id: id,
       campus: view.campus,
       date: view.date,
+      faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
       duration_hours: hours,
       source_column: view.column,
       origin: 'PORTAL',
@@ -3536,15 +3562,17 @@ function attendanceRoute_(ctx, path, method, b) {
   }
   fail_(404, 'Attendance action not found.');
 }
-function attendanceExport_(ctx, campus) {
+function attendanceExport_(ctx, campus,faculty) {
+  faculty=faculty||'legacy';
   var students = records_(ctx, 'students').filter(function(s){return s.campus === campus && reportableStudent_(s);})
     .sort(function(a,b){return a.name.localeCompare(b.name) || a.hcl_id.localeCompare(b.hcl_id);});
   var ids = {}; students.forEach(function(s){ids[s.student_id]=true;});
-  var entries = records_(ctx, 'attendance').filter(function(a){return ids[a.student_id];}), dates = {}, values = {};
-  records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus;}).forEach(function(c){dates[c.date]=true;});
-  entries.forEach(function(a){dates[a.date]=true; values[a.student_id+':'+a.date]=a;});
-  var ordered=Object.keys(dates).sort(), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
-  return {campus:campus,dates:ordered,rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
+  var entries = records_(ctx, 'attendance').filter(function(a){return ids[a.student_id]&&attendanceMatches_(a,faculty);}), columns = {}, values = {};
+  var key=function(c){return c.faculty_id?c.session_id:c.date;};
+  records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus&&attendanceMatches_(c,faculty);}).forEach(function(c){columns[key(c)]=c;});
+  entries.forEach(function(a){columns[key(a)]=columns[key(a)]||a; values[a.student_id+':'+key(a)]=a;});
+  var ordered=Object.keys(columns).sort(function(a,b){return columns[a].date.localeCompare(columns[b].date)||a.localeCompare(b);}), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
+  return {campus:campus,faculty_id:faculty,dates:ordered.map(function(k){return columns[k].date;}),column_labels:ordered.map(function(k){var c=columns[k];return c.date.split('-').reverse().join('-')+(c.faculty_id?' · Module '+String(c.module_id).slice(1)+' · '+c.faculty_name:faculty==='all'?' · Earlier attendance':'');}),rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
     var a=values[s.student_id+':'+d]; if(!a)return '';
     if(String(a.source_status||'').toLowerCase()==='drop')return 'Drop';
     if(String(a.source_status||'').toLowerCase()==='holiday')return 'Holiday';
@@ -4000,6 +4028,35 @@ function facultyLimit_(email) {
   if(count>=5) fail_(429,'Too many unsuccessful attempts. Wait 15 minutes and try again.');
   return {failed:function(){cache.put(key,String(count+1),900);},clear:function(){cache.put(key,'0',1);}};
 }
+function facultyCode_() {
+  var alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',value=parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,10),16),code='';
+  for(var i=0;i<7;i++){code+=alphabet[value%32];value=Math.floor(value/32);}
+  return code;
+}
+function facultyCodeLogin_(ctx,p,a) {
+  var token=Utilities.getUuid()+Utilities.getUuid(),stamp=now_();
+  delete a.invitation_hash;delete a.invitation_expires_at;
+  a.pending_session_hash=hash_(token);
+  PropertiesService.getScriptProperties().setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
+  put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),faculty_id:p.faculty_id,role:'faculty',auth_method:'faculty-activation',
+    credential_version:a.version,issued_at:stamp,expires_at:new Date(Date.now()+10*60*1000).toISOString(),revoked_at:null});
+  audit_(ctx,p.faculty_id,'faculty_code_used',p.faculty_id);
+  return {access_token:token,role:'faculty',name:p.name,email:p.email,faculty_id:p.faculty_id,faculty_role:p.role,must_set_password:true};
+}
+function facultySetPassword_(ctx,p,a,b) {
+  checkFacultyPassword_(b.password);
+  if(b.password!==b.confirm_password)fail_(400,'The two passwords must match.');
+  a.password_salt=Utilities.getUuid()+Utilities.getUuid();a.password_rounds=FACULTY_PASSWORD_ROUNDS_;
+  a.password_hash=facultyPassword_(b.password,a.password_salt,a.password_rounds);a.version=Number(a.version||0)+1;
+  delete a.invitation_hash;delete a.invitation_expires_at;delete a.pending_session_hash;
+  var recovery=p.role==='OWNER'?Utilities.getUuid()+Utilities.getUuid():null;
+  if(recovery)a.recovery_hash=hash_(recovery);
+  var properties=PropertiesService.getScriptProperties();properties.setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
+  p.state='ACTIVE';p.updated_at=now_();put_(ctx,'faculty_profiles',p.faculty_id,p);
+  if(p.role==='OWNER')properties.setProperty('FACULTY_LEGACY_DISABLED','true');
+  audit_(ctx,p.faculty_id,'faculty_password_set',p.faculty_id);
+  var result=facultySession_(ctx,p,a);if(recovery)result.recovery_code=recovery;return result;
+}
 function facultySession_(ctx,p,a) {
   var token=Utilities.getUuid()+Utilities.getUuid(),stamp=now_();
   put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),student_id:null,faculty_id:p.faculty_id,faculty_role:p.role,
@@ -4031,7 +4088,7 @@ function facultyProvision_(ctx,s,b) {
   if(owners!==1)fail_(400,'Choose exactly one portal owner.');
   facultyEnsureTable_(ctx);
   var properties={}, invites=[];
-  profiles.forEach(function(p){var code=Utilities.getUuid()+Utilities.getUuid();
+  profiles.forEach(function(p){var code=facultyCode_();
     properties['FACULTY_AUTH_'+p.faculty_id]=JSON.stringify({invitation_hash:hash_(code),invitation_expires_at:new Date(Date.now()+72*60*60*1000).toISOString(),version:0});
     invites.push({name:p.name,email:p.email,role:p.role,activation_code:code});
   });
@@ -4046,15 +4103,25 @@ function facultyAuthRoute_(ctx,path,b,token) {
     var owner=session_(ctx,token);facultyOwner_(owner);
     var target=facultyProfiles_(ctx).find(function(p){return p.faculty_id===b.faculty_id;});
     if(!target)fail_(404,'Faculty account not found.');
-    var code=Utilities.getUuid()+Utilities.getUuid(),auth=facultyAuthRecord_(target.faculty_id);
+    var code=facultyCode_(),auth=facultyAuthRecord_(target.faculty_id);
+    delete auth.pending_session_hash;
     auth.invitation_hash=hash_(code);auth.invitation_expires_at=new Date(Date.now()+72*60*60*1000).toISOString();
     PropertiesService.getScriptProperties().setProperty('FACULTY_AUTH_'+target.faculty_id,JSON.stringify(auth));
     audit_(ctx,owner.faculty_id||'faculty-owner','faculty_reset_code_issued',target.faculty_id);
     return {email:target.email,activation_code:code,message:'The current password still works until the new code is used. Share this code privately.'};
   }
+  if(path==='/auth/faculty/set-password') {
+    var pending=table_(ctx,'sessions').data[hash_(token)],profile=pending&&facultyProfiles_(ctx).find(function(p){return p.faculty_id===pending.faculty_id;}),record=profile&&facultyAuthRecord_(profile.faculty_id);
+    if(!pending||pending.auth_method!=='faculty-activation'||pending.revoked_at||Date.parse(pending.expires_at)<=Date.now()||!profile||profile.state==='DISABLED'||record.version!==pending.credential_version||!sameText_(record.pending_session_hash||'',hash_(token)))fail_(401,'Sign in again with a fresh one-time code.');
+    return facultySetPassword_(ctx,profile,record,b);
+  }
   var email=String(b.email||'').trim().toLowerCase(),p=facultyProfiles_(ctx).find(function(p){return p.email===email;}),
     limiter=facultyLimit_(email),a=p&&facultyAuthRecord_(p.faculty_id);
   if(path==='/auth/faculty/login') {
+    var candidate=String(b.password||'').trim().toUpperCase();
+    if(p&&p.state!=='DISABLED'&&a.invitation_hash&&Date.parse(a.invitation_expires_at)>Date.now()&&/^[A-HJ-NP-Z2-9]{7}$/.test(candidate)&&sameText_(hash_(candidate),a.invitation_hash)) {
+      limiter.clear();return facultyCodeLogin_(ctx,p,a);
+    }
     if(!p||p.state!=='ACTIVE'||!a.password_hash||typeof b.password!=='string'||b.password.length>128||
       !sameText_(facultyPassword_(b.password,a.password_salt,a.password_rounds),a.password_hash)) {
       limiter.failed();fail_(401,'Unable to sign in. Check your email and password.');
@@ -4065,18 +4132,7 @@ function facultyAuthRoute_(ctx,path,b,token) {
     var supplied=String(b.activation_code||''),inviteOk=a&&a.invitation_hash&&Date.parse(a.invitation_expires_at)>Date.now()&&sameText_(hash_(supplied),a.invitation_hash),
       recoveryOk=p&&p.role==='OWNER'&&a.recovery_hash&&sameText_(hash_(supplied),a.recovery_hash);
     if(!p||p.state==='DISABLED'||(!inviteOk&&!recoveryOk)){limiter.failed();fail_(401,'Check your email and one-time code. Ask the portal owner for a fresh code if it expired.');}
-    checkFacultyPassword_(b.password);
-    if(b.password!==b.confirm_password)fail_(400,'The two passwords must match.');
-    a.password_salt=Utilities.getUuid()+Utilities.getUuid();a.password_rounds=FACULTY_PASSWORD_ROUNDS_;
-    a.password_hash=facultyPassword_(b.password,a.password_salt,a.password_rounds);a.version=Number(a.version||0)+1;
-    delete a.invitation_hash;delete a.invitation_expires_at;
-    var recovery=p.role==='OWNER'?Utilities.getUuid()+Utilities.getUuid():null;
-    if(recovery)a.recovery_hash=hash_(recovery);
-    var properties=PropertiesService.getScriptProperties();properties.setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
-    p.state='ACTIVE';p.updated_at=now_();put_(ctx,'faculty_profiles',p.faculty_id,p);
-    if(p.role==='OWNER')properties.setProperty('FACULTY_LEGACY_DISABLED','true');
-    limiter.clear();audit_(ctx,p.faculty_id,'faculty_password_set',p.faculty_id);
-    var result=facultySession_(ctx,p,a);if(recovery)result.recovery_code=recovery;return result;
+    limiter.clear();return facultySetPassword_(ctx,p,a,b);
   }
   fail_(404,'Faculty sign-in action not found.');
 }

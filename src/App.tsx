@@ -1113,7 +1113,7 @@ function Overview({
               .slice(-3)
               .reverse()
               .map((r) => (
-                <div className="timeline-item" key={r.date}>
+                <div className="timeline-item" key={r.session_id||r.date}>
                   <span className={`timeline-dot ${r.status.toLowerCase()}`} />
                   <div>
                     <strong>{fmtDate(r.date, true)}</strong>
@@ -1227,11 +1227,11 @@ function AttendancePage({ data }: { data: Dashboard }) {
   const a = data.attendance;
   function exportCsv() {
     const rows = [
-      ['HCL ID', 'Date', 'Status'],
-      ...a.records.map((r) => [data.student.hcl_id, r.date, r.status]),
+      ['HCL ID', 'Date', 'Module', 'Faculty', 'Duration (hours)', 'Status'],
+      ...a.records.map((r) => [data.student.hcl_id, r.date, r.module_id?`Module ${r.module_id.slice(1)}`:'Earlier attendance',r.faculty_name||'',r.duration_hours?String(r.duration_hours):'',r.status]),
     ];
     const csv = rows
-      .map((row) => row.map((v) => `"${v.replaceAll('"', '""')}"`).join(','))
+      .map((row) => row.map((v) => `"${(/^[=+@-]/.test(v)?"'"+v:v).replaceAll('"', '""')}"`).join(','))
       .join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const anchor = document.createElement('a');
@@ -1299,7 +1299,7 @@ function AttendancePage({ data }: { data: Dashboard }) {
             </thead>
             <tbody>
               {a.records.map((r) => (
-                <tr key={r.date}>
+                <tr key={r.session_id||r.date}>
                   <td>
                     <strong>{fmtDate(r.date)}</strong>
                   </td>
@@ -1311,7 +1311,7 @@ function AttendancePage({ data }: { data: Dashboard }) {
                       {label(r.status)}
                     </Pill>
                   </td>
-                  <td className="muted">{data.demo ? 'Sample record' : 'Attendance roster'}</td>
+                  <td className="muted">{r.module_id?`Module ${r.module_id.slice(1)} · ${r.faculty_name}${r.duration_hours?` · ${r.duration_hours} hr`:''}`:data.demo ? 'Sample record' : 'Earlier attendance'}</td>
                 </tr>
               ))}
             </tbody>
@@ -1927,7 +1927,7 @@ function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
               ))
             )}
           </section>
-        ) : page === 'attendance' ? <FacultyAttendance onSaved={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
+        ) : page === 'attendance' ? <FacultyAttendance auth={auth} onSaved={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
         <footer className="workspace-footer">
           <span>HCL Training · Faculty workspace</span>
           <span>Roster records remain private.</span>

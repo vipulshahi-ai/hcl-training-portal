@@ -150,6 +150,7 @@ function session_(ctx,token) {
     if(props.getProperty('HCL_ID_ONLY')!=='true'||!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0) fail_(401,'This account is unavailable.');
   }
   if(s.role==='faculty') {
+    if(s.auth_method==='faculty-activation')fail_(403,'Set your new faculty password before opening the dashboard.');
     if(s.faculty_id) {
       var p=facultyProfiles_(ctx).find(function(p){return p.faculty_id===s.faculty_id;}),a=facultyAuthRecord_(s.faculty_id);
       if(!p||p.state!=='ACTIVE'||a.version!==s.credential_version)fail_(401,'Your faculty session has expired. Sign in again.');
@@ -174,7 +175,7 @@ function attendance_(rows) {
   var eligible=rows.filter(function(r){return r.status!=='EXCLUDED';}), present=eligible.filter(function(r){return r.status==='PRESENT';}).length;
   var absent=eligible.filter(function(r){return r.status==='ABSENT';}).length, unmarked=eligible.length-present-absent;
   return {present:present,absent:absent,unmarked:unmarked,eligible:eligible.length,percentage:eligible.length?Math.round(present/eligible.length*10000)/100:null,
-    provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
+    provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status,session_id:r.session_id,module_id:r.module_id,module_title:r.module_title,faculty_name:r.faculty_name,duration_hours:r.duration_hours};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
 }
 function metadata_(ctx) {return table_(ctx,'settings').data.roster || {};}
 function dashboard_(ctx,s) {
@@ -308,7 +309,7 @@ function route_(ctx,path,method,b,token) {
   if(projectResult!==undefined)return projectResult;
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
-  if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);return attendanceRoute_(ctx,path,method,b);}
+  if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);ctx.faculty=s;return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
   if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{password_status:passwordStatus_(table_(ctx,'accounts').data[student.student_id]),account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
@@ -346,6 +347,7 @@ function syncRoster_(ctx,dryRun) {
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
   var source=SpreadsheetApp.openById(sourceId),prepared=[],classes=[],seen={},stamp=now_(),attendanceIds={};
   records_(ctx,'attendance').forEach(function(r){
+    if(r.module_id||r.faculty_id)return;
     var key=r.student_id+':'+r.date;
     if(attendanceIds[key]&&attendanceIds[key]!==r.attendance_id)throw new Error('Duplicate attendance needs faculty repair before refresh.');
     attendanceIds[key]=r.attendance_id;

@@ -6,9 +6,11 @@ Requested 21 December 2026. Complete in this order and record verification evide
 - [x] Inspect GitHub organization members, teams, repository roles, invitations and branch rules.
 - [ ] Resolve Dibya and Ashwin's GitHub access using their supplied email addresses. Invite them with the appropriate maintainer role; record accepted/pending status.
 - [ ] List all existing and newly invited maintainers and the repositories their access covers.
-- [x] Implement three separate faculty identities: Bipul Kumar Shahi, Dibya and Ashwin. Live creation form is prepared; access-grant confirmation is pending.
+- [x] Create three separate faculty identities: Bipul Kumar Shahi (Owner), Dibya and Ashwin (Faculty). Live creation succeeded after explicit approval. All three await password setup.
 - [ ] Add a secure account-activation and password-reset flow; complete Bipul's password entry through manual takeover.
+- [ ] Replace unused initial codes with 7-character one-time sign-in codes. Force password setup before any dashboard access; verify and document the new live codes privately.
 - [x] Replace attendance status dropdowns with Present and Absent buttons while preserving date, 1/2/3-hour duration, save validation and existing data. Live controls verified without saving changes.
+- [ ] Deploy and verify separate attendance per faculty, module, campus and date. Preserve earlier attendance separately. Let the owner view/export one faculty or all faculty. Scope/isolation tests pass locally.
 - [x] Add an Excel attendance export: Name, HCL ID, then one date/status column per class date. Preserve unmarked cells and campus filtering. Workbook structure and isolation checks pass. Live browser reached preparation with no app error, but did not return a completed download; manual browser download remains to verify.
 - [x] Inspect all open PRs, changed files, checks, reviews and merge rules. Report readiness and which existing GitHub accounts can review/merge. See PR_REVIEW_STATUS_2026-12-21.md. No PRs merged.
 - [ ] Create or configure GitHub project tracking for all course projects, with a usable issue/PR workflow and verified repository links.

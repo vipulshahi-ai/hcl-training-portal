@@ -2,6 +2,22 @@
 function attendanceSource_() {
   return SpreadsheetApp.openById('1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs');
 }
+function attendanceFaculty_(ctx,requested,allowAll) {
+  var s=ctx.faculty||{},own=s.faculty_id||'legacy',id=requested||own;
+  if(s.faculty_id&&s.faculty_role!=='OWNER'&&id!==own)fail_(403,'Use your own faculty attendance.');
+  if(id==='all'&&allowAll)return id;
+  if(id!=='legacy'&&!facultyProfiles_(ctx).some(function(p){return p.faculty_id===id;}))fail_(400,'Select a faculty member.');
+  if(id==='all')fail_(400,'Choose one faculty member to mark a class.');
+  return id;
+}
+function attendanceModule_(ctx,id) {
+  if(!/^m(?:[1-9]|1[0-9]|2[0-3])$/.test(String(id||'')))fail_(400,'Select the course module for this class.');
+  var module=records_(ctx,'modules').find(function(m){return m.id===id;});
+  return module?module.title:'Module '+id.slice(1);
+}
+function attendanceMatches_(c,faculty) {
+  return faculty==='all'||(faculty==='legacy'?!c.faculty_id&&!c.module_id:c.faculty_id===faculty);
+}
 function attendanceClass_(ctx, b) {
   if (['GU', 'GCET'].indexOf(b.campus) < 0) fail_(400, 'Select GU or GCET.');
   var date = String(b.date || '');
@@ -26,12 +42,17 @@ function attendanceClass_(ctx, b) {
       duration = p.duration_hours;
     }
   });
-  var current = table_(ctx, 'class_sessions').data[b.campus + ':' + date],
+  var faculty=attendanceFaculty_(ctx,b.faculty_id,false),scoped=faculty!=='legacy',moduleId=scoped?String(b.module_id||''):'',
+    moduleTitle=scoped?attendanceModule_(ctx,moduleId):'',
+    person=scoped?facultyProfiles_(ctx).find(function(p){return p.faculty_id===faculty;}):null,
+    classId=scoped?b.campus+':'+date+':'+faculty+':'+moduleId:b.campus+':'+date;
+  var current = table_(ctx, 'class_sessions').data[classId],
     manual = current && current.origin === 'PORTAL',
     profiles = records_(ctx, 'students'),
     ledger = records_(ctx, 'attendance'),
     seen = {},
     students = [];
+  if(scoped)duration=null;
   if (manual) duration = current.duration_hours;
   rows.slice(1).forEach(function (row) {
     if (
@@ -54,9 +75,9 @@ function attendanceClass_(ctx, b) {
     var saved =
         manual &&
         ledger.find(function (r) {
-          return r.student_id === profile.student_id && r.date === date;
+          return r.student_id === profile.student_id && r.date === date && (scoped?r.session_id===classId:!r.faculty_id&&!r.module_id);
         }),
-      raw = saved ? saved.source_status : index < 0 ? '' : String(row[index] || '').trim();
+      raw = saved ? saved.source_status : scoped||index < 0 ? '' : String(row[index] || '').trim();
     var states = {
       present: 'PRESENT',
       absent: 'ABSENT',
@@ -77,9 +98,10 @@ function attendanceClass_(ctx, b) {
   if (!students.length) fail_(409, 'No source students were found.');
   return {
     date: date,
+    session_id:classId,faculty_id:scoped?faculty:null,faculty_name:person?person.name:'Earlier attendance',module_id:moduleId,module_title:moduleTitle,
     campus: b.campus,
     column: index < 0 ? null : index + 1,
-    exists: index >= 0 || !!manual,
+    exists: (!scoped&&index >= 0) || !!manual,
     duration_hours: duration,
     students: students,
     revision: hash_(
@@ -98,6 +120,7 @@ function attendanceClassPublic_(v) {
   return {
     date: v.date,
     campus: v.campus,
+    session_id:v.session_id,faculty_id:v.faculty_id,faculty_name:v.faculty_name,module_id:v.module_id,module_title:v.module_title,
     duration_hours: v.duration_hours,
     exists: v.exists,
     revision: v.revision,
@@ -107,13 +130,15 @@ function attendanceClassPublic_(v) {
   };
 }
 function attendanceRoute_(ctx, path, method, b) {
-  var exportMatch = path.match(/^\/admin\/attendance\/export\/(GU|GCET)$/);
-  if (exportMatch && method === 'GET') return attendanceExport_(ctx, exportMatch[1]);
+  var exportMatch = path.match(/^\/admin\/attendance\/export\/(GU|GCET)(?:\/([A-Za-z0-9-]+))?$/);
+  if (exportMatch && method === 'GET') return attendanceExport_(ctx, exportMatch[1],attendanceFaculty_(ctx,exportMatch[2],true));
   if (path === '/admin/attendance/classes' && method === 'GET')
     return {
-      classes: records_(ctx, 'class_sessions')
+      faculty:(ctx.faculty&&ctx.faculty.faculty_id&&ctx.faculty.faculty_role!=='OWNER'?facultyProfiles_(ctx).filter(function(p){return p.faculty_id===ctx.faculty.faculty_id;}):[{faculty_id:'legacy',name:'Earlier attendance'}].concat(facultyProfiles_(ctx))).map(function(p){return {faculty_id:p.faculty_id,name:p.name};}),
+      modules:Array.from({length:23},function(_,i){var id='m'+(i+1),m=records_(ctx,'modules').find(function(m){return m.id===id;});return {id:id,title:(i+1)+'. '+(m?m.title:'Module '+(i+1))};}),
+      classes: records_(ctx, 'class_sessions').filter(function(c){return !ctx.faculty||!ctx.faculty.faculty_id||ctx.faculty.faculty_role==='OWNER'||c.faculty_id===ctx.faculty.faculty_id;})
         .map(function (c) {
-          return { campus: c.campus, date: c.date, duration_hours: c.duration_hours };
+          return { session_id:c.session_id,campus: c.campus, date: c.date, duration_hours: c.duration_hours,faculty_id:c.faculty_id||'legacy',faculty_name:c.faculty_name||'Earlier attendance',module_id:c.module_id||'',module_title:c.module_title||'' };
         })
         .sort(function (a, b) {
           return b.date.localeCompare(a.date);
@@ -154,18 +179,15 @@ function attendanceRoute_(ctx, path, method, b) {
     )
       fail_(409, 'The student list changed. Reload the class.');
     var stamp = now_(),
-      id = view.campus + ':' + view.date,
-      folder = folderChild_(
-        folderChild_(
-          folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),
-          view.campus,
-        ),
-        view.date,
-      );
+      id = view.session_id,
+      folder = folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),view.campus);
+    if(view.faculty_id)folder=folderChild_(folderChild_(folder,view.faculty_id),view.module_id);
+    folder=folderChild_(folder,view.date);
     var artifact = jsonFile_(folder, Utilities.getUuid() + '.json', {
       session_id: id,
       campus: view.campus,
       date: view.date,
+      faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
       duration_hours: hours,
       students: input,
       saved_at: stamp,
@@ -174,15 +196,16 @@ function attendanceRoute_(ctx, path, method, b) {
     var existing = records_(ctx, 'attendance');
     view.students.forEach(function (s) {
       var old = existing.find(function (r) {
-          return r.student_id === s.student_id && r.date === view.date;
+          return r.student_id === s.student_id && r.date === view.date && (view.faculty_id?r.session_id===id:!r.faculty_id&&!r.module_id);
         }),
-        key = old ? old.attendance_id : s.student_id + ':' + view.date,
+        key = old ? old.attendance_id : s.student_id + ':' + (view.faculty_id?id:view.date),
         raw = states[s.hcl_id] === s.state ? s.source_status : values[states[s.hcl_id]];
       put_(ctx, 'attendance', key, {
         attendance_id: key,
         student_id: s.student_id,
         session_id: id,
         date: view.date,
+        faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
         status: states[s.hcl_id] === 'DROP' ? 'UNMARKED' : states[s.hcl_id],
         source_status: raw,
         duration_hours: hours,
@@ -199,6 +222,7 @@ function attendanceRoute_(ctx, path, method, b) {
       session_id: id,
       campus: view.campus,
       date: view.date,
+      faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
       duration_hours: hours,
       source_column: view.column,
       origin: 'PORTAL',
@@ -214,15 +238,17 @@ function attendanceRoute_(ctx, path, method, b) {
   }
   fail_(404, 'Attendance action not found.');
 }
-function attendanceExport_(ctx, campus) {
+function attendanceExport_(ctx, campus,faculty) {
+  faculty=faculty||'legacy';
   var students = records_(ctx, 'students').filter(function(s){return s.campus === campus && reportableStudent_(s);})
     .sort(function(a,b){return a.name.localeCompare(b.name) || a.hcl_id.localeCompare(b.hcl_id);});
   var ids = {}; students.forEach(function(s){ids[s.student_id]=true;});
-  var entries = records_(ctx, 'attendance').filter(function(a){return ids[a.student_id];}), dates = {}, values = {};
-  records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus;}).forEach(function(c){dates[c.date]=true;});
-  entries.forEach(function(a){dates[a.date]=true; values[a.student_id+':'+a.date]=a;});
-  var ordered=Object.keys(dates).sort(), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
-  return {campus:campus,dates:ordered,rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
+  var entries = records_(ctx, 'attendance').filter(function(a){return ids[a.student_id]&&attendanceMatches_(a,faculty);}), columns = {}, values = {};
+  var key=function(c){return c.faculty_id?c.session_id:c.date;};
+  records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus&&attendanceMatches_(c,faculty);}).forEach(function(c){columns[key(c)]=c;});
+  entries.forEach(function(a){columns[key(a)]=columns[key(a)]||a; values[a.student_id+':'+key(a)]=a;});
+  var ordered=Object.keys(columns).sort(function(a,b){return columns[a].date.localeCompare(columns[b].date)||a.localeCompare(b);}), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
+  return {campus:campus,faculty_id:faculty,dates:ordered.map(function(k){return columns[k].date;}),column_labels:ordered.map(function(k){var c=columns[k];return c.date.split('-').reverse().join('-')+(c.faculty_id?' · Module '+String(c.module_id).slice(1)+' · '+c.faculty_name:faculty==='all'?' · Earlier attendance':'');}),rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
     var a=values[s.student_id+':'+d]; if(!a)return '';
     if(String(a.source_status||'').toLowerCase()==='drop')return 'Drop';
     if(String(a.source_status||'').toLowerCase()==='holiday')return 'Holiday';

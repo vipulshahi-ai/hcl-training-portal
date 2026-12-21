@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api, post } from './api';
 import { downloadAttendanceWorkbook, type AttendanceExport } from './attendanceExport';
+import type {Auth} from './types';
 
-type ClassInfo = { campus: string; date: string; duration_hours: number | null };
+type ClassInfo = { campus: string; date: string; duration_hours: number | null;session_id:string;faculty_id:string;faculty_name:string;module_id:string;module_title:string };
 type Mark = { hcl_id: string; name: string; state: string; source_status: string };
 type ClassView = ClassInfo & { exists: boolean; revision: string; students: Mark[] };
-export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> }) {
+export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => Promise<void> }) {
+  const owner=!auth.facultyId||auth.facultyRole==='OWNER';
+  const [faculty,setFaculty]=useState(auth.facultyId||'legacy'),[moduleId,setModuleId]=useState('m18');
+  const [facultyOptions,setFacultyOptions]=useState<{faculty_id:string;name:string}[]>([]),[modules,setModules]=useState<{id:string;title:string}[]>([]);
   const [classes, setClasses] = useState<ClassInfo[]>([]),
     [campus, setCampus] = useState('GU'),
     [date, setDate] = useState(new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10)),
@@ -16,8 +20,10 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
     [exporting, setExporting] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState('');
-  const list = async () =>
-    setClasses((await api<{ classes: ClassInfo[] }>('/admin/attendance/classes')).classes);
+  const list = async () => {
+    const r=await api<{classes:ClassInfo[];faculty:{faculty_id:string;name:string}[];modules:{id:string;title:string}[]}>('/admin/attendance/classes');
+    setClasses(r.classes);setFacultyOptions(r.faculty);setModules(r.modules);
+  };
   useEffect(() => {
     list().catch((e) => setError(e.message));
   }, []);
@@ -35,7 +41,7 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
     setError('');
     setMessage('');
     try {
-      const data = await post<ClassView>('/admin/attendance/load', { campus, date });
+      const data = await post<ClassView>('/admin/attendance/load', { campus, date,faculty_id:faculty,module_id:moduleId });
       setView(data);
       setMarks(data.students);
       setHours(data.duration_hours ? String(data.duration_hours) : '');
@@ -54,6 +60,7 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
       const result = await post<{ class: ClassView; message: string }>('/admin/attendance/save', {
         campus: view.campus,
         date: view.date,
+        faculty_id:view.faculty_id,module_id:view.module_id,
         duration_hours: Number(hours),
         revision: view.revision,
         students: marks.map((s) => ({ hcl_id: s.hcl_id, state: s.state })),
@@ -73,8 +80,9 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
     setExporting(true);
     setError('');
     try {
-      const data = await api<AttendanceExport>(`/admin/attendance/export/${campus}`);
+      const data = await api<AttendanceExport>(`/admin/attendance/export/${campus}/${faculty}`);
       await downloadAttendanceWorkbook(data);
+      setMessage(`Excel prepared: ${data.rows.length} students and ${data.dates.length} class columns. Check your browser downloads.`);
     } catch (e) {
       setError((e as Error).message || 'The Excel download did not finish. Please try again.');
     } finally {
@@ -89,10 +97,9 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
     <section className="panel journey-admin">
       <h2>Class attendance</h2>
       <p>
-        Select a campus and date. Load the class and choose 1, 2 or 3 hours. Click Present or Absent for each student. Save
-        saves the class in the private portal Sheet and Drive, and updates student dashboards. The
-        original attendance workbook is a read-only roster source. Portal-saved classes are
-        preserved when that source is refreshed.
+        Select your module, campus and date. Each faculty member keeps separate class attendance.
+        Choose 1, 2 or 3 hours. Click Present or Absent. Click Save class attendance to save your marks.
+        Earlier attendance stays separate. The source workbook stays unchanged.
       </p>
       {error && (
         <p role="alert" className="journey-error">
@@ -101,6 +108,13 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
       )}
       {message && <p role="status">{message}</p>}
       <div className="journey-form-row journey-form">
+        {owner&&<label>Faculty<select value={faculty} disabled={busy} onChange={e=>{setFaculty(e.target.value);change(campus,date);}}>
+          {facultyOptions.map(p=><option key={p.faculty_id} value={p.faculty_id}>{p.name}</option>)}
+          <option value="all">All faculty · download only</option>
+        </select></label>}
+        {faculty!=='legacy'&&faculty!=='all'&&<label>Course module<select value={moduleId} disabled={busy} onChange={e=>{setModuleId(e.target.value);change(campus,date);}}>
+          {modules.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}
+        </select></label>}
         <label>
           Campus
           <select value={campus} disabled={busy} onChange={(e) => change(e.target.value, date)}>
@@ -120,31 +134,32 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
         <label>
           Existing class
           <select
-            value={classes.some((c) => c.campus === campus && c.date === date) ? date : ''}
+            value={classes.find((c) => c.campus === campus && c.date === date&&c.faculty_id===faculty&&(faculty==='legacy'||c.module_id===moduleId))?.session_id||''}
             disabled={busy}
             onChange={(e) => {
-              if (e.target.value) change(campus, e.target.value);
+              const c=classes.find(c=>c.session_id===e.target.value);if(c){setModuleId(c.module_id||'m18');change(campus,c.date);}
             }}
           >
             <option value="">Choose an existing date or enter a new date</option>
             {classes
-              .filter((c) => c.campus === campus)
+              .filter((c) => c.campus === campus&&c.faculty_id===faculty)
               .map((c) => (
-                <option key={c.date} value={c.date}>
+                <option key={c.session_id} value={c.session_id}>
                   {c.date} ·{' '}
                   {c.duration_hours ? `${c.duration_hours} hour(s)` : 'duration not recorded'}
+                  {c.module_id?` · Module ${c.module_id.slice(1)}`:''}
                 </option>
               ))}
           </select>
         </label>
       </div>
-      <button className="button outline" disabled={busy || !date} onClick={() => void load()}>
+      <button className="button outline" disabled={busy || !date||faculty==='all'} onClick={() => void load()}>
         {busy ? 'Working…' : 'Load class'}
       </button>
       <button className="button outline" style={{marginLeft: 10}} disabled={busy || exporting} onClick={() => void exportAttendance()}>
         {exporting ? 'Preparing Excel…' : `Download ${campus} attendance Excel`}
       </button>
-      <p className="journey-note">The Excel file includes saved attendance: Name, HCL ID, then one column per date. Save your class before downloading.</p>
+      <p className="journey-note">The Excel file includes Name, HCL ID and separate class columns. New class headings show date, module and faculty. Save your class before downloading.</p>
       {view && (
         <>
           <div className="journey-form">
@@ -165,7 +180,7 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
           </div>
           <p>
             <strong>
-              {view.campus} · {view.date}
+              {view.campus} · {view.date}{view.module_id?` · Module ${view.module_id.slice(1)} · ${view.faculty_name}`:' · Earlier attendance'}
             </strong>{' '}
             · {view.exists ? 'Existing class' : 'New class'} ·{' '}
             {marks.filter((s) => s.state === 'PRESENT').length} present ·{' '}

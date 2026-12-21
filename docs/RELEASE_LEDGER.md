@@ -19,6 +19,14 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
 
+## Application 0.14.0
+
+Prepared the requested 7-character faculty one-time login codes. Successful code sign-in opens only password setup; it cannot access the faculty dashboard. The code works once, and setup sessions expire after ten minutes. A new code cancels an earlier pending setup session. Production password storage and the owner recovery flow stay unchanged.
+
+New attendance classes use distinct faculty/module/campus/date keys. Faculty can mark/export their own classes; the owner can manage each faculty's classes and export all classes together. Earlier imported and portal entries remain separate without guessing their owner/module. New Drive evidence uses campus/faculty/module/date folders. Same-day Excel columns include module and faculty headings; student records/exports show these details too. Roster refresh preserves named class entries.
+
+TypeScript, Google build and all eight JavaScript suites passed, including first-code consumption, dashboard blocking before password setup, independent same-day teachers/modules, scope rejection, import preservation and distinct Excel headings. Live deployment and code rotation are pending until verified below.
+
 ## Application 0.13.0
 
 Prepared separate owner/faculty accounts, one-time password activation/reset, named audit actors, Present/Absent attendance buttons and campus Excel exports. The owner's manual activation retires the shared faculty key. The private registry's unintended Anyone-with-link reader permission was removed; independent Drive metadata confirmed `shared: false` and owner-only access.

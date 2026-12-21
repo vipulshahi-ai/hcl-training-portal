@@ -31,6 +31,35 @@ function facultyLimit_(email) {
   if(count>=5) fail_(429,'Too many unsuccessful attempts. Wait 15 minutes and try again.');
   return {failed:function(){cache.put(key,String(count+1),900);},clear:function(){cache.put(key,'0',1);}};
 }
+function facultyCode_() {
+  var alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',value=parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,10),16),code='';
+  for(var i=0;i<7;i++){code+=alphabet[value%32];value=Math.floor(value/32);}
+  return code;
+}
+function facultyCodeLogin_(ctx,p,a) {
+  var token=Utilities.getUuid()+Utilities.getUuid(),stamp=now_();
+  delete a.invitation_hash;delete a.invitation_expires_at;
+  a.pending_session_hash=hash_(token);
+  PropertiesService.getScriptProperties().setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
+  put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),faculty_id:p.faculty_id,role:'faculty',auth_method:'faculty-activation',
+    credential_version:a.version,issued_at:stamp,expires_at:new Date(Date.now()+10*60*1000).toISOString(),revoked_at:null});
+  audit_(ctx,p.faculty_id,'faculty_code_used',p.faculty_id);
+  return {access_token:token,role:'faculty',name:p.name,email:p.email,faculty_id:p.faculty_id,faculty_role:p.role,must_set_password:true};
+}
+function facultySetPassword_(ctx,p,a,b) {
+  checkFacultyPassword_(b.password);
+  if(b.password!==b.confirm_password)fail_(400,'The two passwords must match.');
+  a.password_salt=Utilities.getUuid()+Utilities.getUuid();a.password_rounds=FACULTY_PASSWORD_ROUNDS_;
+  a.password_hash=facultyPassword_(b.password,a.password_salt,a.password_rounds);a.version=Number(a.version||0)+1;
+  delete a.invitation_hash;delete a.invitation_expires_at;delete a.pending_session_hash;
+  var recovery=p.role==='OWNER'?Utilities.getUuid()+Utilities.getUuid():null;
+  if(recovery)a.recovery_hash=hash_(recovery);
+  var properties=PropertiesService.getScriptProperties();properties.setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
+  p.state='ACTIVE';p.updated_at=now_();put_(ctx,'faculty_profiles',p.faculty_id,p);
+  if(p.role==='OWNER')properties.setProperty('FACULTY_LEGACY_DISABLED','true');
+  audit_(ctx,p.faculty_id,'faculty_password_set',p.faculty_id);
+  var result=facultySession_(ctx,p,a);if(recovery)result.recovery_code=recovery;return result;
+}
 function facultySession_(ctx,p,a) {
   var token=Utilities.getUuid()+Utilities.getUuid(),stamp=now_();
   put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),student_id:null,faculty_id:p.faculty_id,faculty_role:p.role,
@@ -62,7 +91,7 @@ function facultyProvision_(ctx,s,b) {
   if(owners!==1)fail_(400,'Choose exactly one portal owner.');
   facultyEnsureTable_(ctx);
   var properties={}, invites=[];
-  profiles.forEach(function(p){var code=Utilities.getUuid()+Utilities.getUuid();
+  profiles.forEach(function(p){var code=facultyCode_();
     properties['FACULTY_AUTH_'+p.faculty_id]=JSON.stringify({invitation_hash:hash_(code),invitation_expires_at:new Date(Date.now()+72*60*60*1000).toISOString(),version:0});
     invites.push({name:p.name,email:p.email,role:p.role,activation_code:code});
   });
@@ -77,15 +106,25 @@ function facultyAuthRoute_(ctx,path,b,token) {
     var owner=session_(ctx,token);facultyOwner_(owner);
     var target=facultyProfiles_(ctx).find(function(p){return p.faculty_id===b.faculty_id;});
     if(!target)fail_(404,'Faculty account not found.');
-    var code=Utilities.getUuid()+Utilities.getUuid(),auth=facultyAuthRecord_(target.faculty_id);
+    var code=facultyCode_(),auth=facultyAuthRecord_(target.faculty_id);
+    delete auth.pending_session_hash;
     auth.invitation_hash=hash_(code);auth.invitation_expires_at=new Date(Date.now()+72*60*60*1000).toISOString();
     PropertiesService.getScriptProperties().setProperty('FACULTY_AUTH_'+target.faculty_id,JSON.stringify(auth));
     audit_(ctx,owner.faculty_id||'faculty-owner','faculty_reset_code_issued',target.faculty_id);
     return {email:target.email,activation_code:code,message:'The current password still works until the new code is used. Share this code privately.'};
   }
+  if(path==='/auth/faculty/set-password') {
+    var pending=table_(ctx,'sessions').data[hash_(token)],profile=pending&&facultyProfiles_(ctx).find(function(p){return p.faculty_id===pending.faculty_id;}),record=profile&&facultyAuthRecord_(profile.faculty_id);
+    if(!pending||pending.auth_method!=='faculty-activation'||pending.revoked_at||Date.parse(pending.expires_at)<=Date.now()||!profile||profile.state==='DISABLED'||record.version!==pending.credential_version||!sameText_(record.pending_session_hash||'',hash_(token)))fail_(401,'Sign in again with a fresh one-time code.');
+    return facultySetPassword_(ctx,profile,record,b);
+  }
   var email=String(b.email||'').trim().toLowerCase(),p=facultyProfiles_(ctx).find(function(p){return p.email===email;}),
     limiter=facultyLimit_(email),a=p&&facultyAuthRecord_(p.faculty_id);
   if(path==='/auth/faculty/login') {
+    var candidate=String(b.password||'').trim().toUpperCase();
+    if(p&&p.state!=='DISABLED'&&a.invitation_hash&&Date.parse(a.invitation_expires_at)>Date.now()&&/^[A-HJ-NP-Z2-9]{7}$/.test(candidate)&&sameText_(hash_(candidate),a.invitation_hash)) {
+      limiter.clear();return facultyCodeLogin_(ctx,p,a);
+    }
     if(!p||p.state!=='ACTIVE'||!a.password_hash||typeof b.password!=='string'||b.password.length>128||
       !sameText_(facultyPassword_(b.password,a.password_salt,a.password_rounds),a.password_hash)) {
       limiter.failed();fail_(401,'Unable to sign in. Check your email and password.');
@@ -96,18 +135,7 @@ function facultyAuthRoute_(ctx,path,b,token) {
     var supplied=String(b.activation_code||''),inviteOk=a&&a.invitation_hash&&Date.parse(a.invitation_expires_at)>Date.now()&&sameText_(hash_(supplied),a.invitation_hash),
       recoveryOk=p&&p.role==='OWNER'&&a.recovery_hash&&sameText_(hash_(supplied),a.recovery_hash);
     if(!p||p.state==='DISABLED'||(!inviteOk&&!recoveryOk)){limiter.failed();fail_(401,'Check your email and one-time code. Ask the portal owner for a fresh code if it expired.');}
-    checkFacultyPassword_(b.password);
-    if(b.password!==b.confirm_password)fail_(400,'The two passwords must match.');
-    a.password_salt=Utilities.getUuid()+Utilities.getUuid();a.password_rounds=FACULTY_PASSWORD_ROUNDS_;
-    a.password_hash=facultyPassword_(b.password,a.password_salt,a.password_rounds);a.version=Number(a.version||0)+1;
-    delete a.invitation_hash;delete a.invitation_expires_at;
-    var recovery=p.role==='OWNER'?Utilities.getUuid()+Utilities.getUuid():null;
-    if(recovery)a.recovery_hash=hash_(recovery);
-    var properties=PropertiesService.getScriptProperties();properties.setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
-    p.state='ACTIVE';p.updated_at=now_();put_(ctx,'faculty_profiles',p.faculty_id,p);
-    if(p.role==='OWNER')properties.setProperty('FACULTY_LEGACY_DISABLED','true');
-    limiter.clear();audit_(ctx,p.faculty_id,'faculty_password_set',p.faculty_id);
-    var result=facultySession_(ctx,p,a);if(recovery)result.recovery_code=recovery;return result;
+    limiter.clear();return facultySetPassword_(ctx,p,a,b);
   }
   fail_(404,'Faculty sign-in action not found.');
 }

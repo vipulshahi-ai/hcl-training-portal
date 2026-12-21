@@ -36,4 +36,11 @@ pane=sheet.find('.//s:pane',n); assert pane.attrib['xSplit']=='2' and pane.attri
 book=E.fromstring(z.read('xl/workbook.xml')); assert book.find('s:sheets/s:sheet',n).attrib['name']=='GU Attendance'
 print('Attendance XLSX: correct axes, literal IDs/names, status cells, blanks and frozen headings.')`,xlsxPath],{encoding:'utf8'});
   assert.equal(checked.status,0,checked.stderr);console.log(checked.stdout.trim());
+  const scoped=await attendanceWorkbook({campus:'GU',dates:['2026-12-21','2026-12-21'],column_labels:['21-12-2026 | Module 18 | Faculty A','21-12-2026 | Module 5 | Faculty B'],rows:[{name:'Example Student',hcl_id:'HCLTFP0012345',statuses:['Present','Absent']}]});
+  writeFileSync(xlsxPath,Buffer.from(await scoped.arrayBuffer()));
+  const scopedCheck=spawnSync('python',['-c',`import sys,zipfile
+z=zipfile.ZipFile(sys.argv[1]);text=''.join(z.read(n).decode('utf-8') for n in z.namelist() if n in ['xl/sharedStrings.xml','xl/worksheets/sheet1.xml'])
+assert '21-12-2026 | Module 18 | Faculty A' in text and '21-12-2026 | Module 5 | Faculty B' in text
+print('Same-day classes retain separate faculty/module headings in Excel.')`,xlsxPath],{encoding:'utf8'});
+  assert.equal(scopedCheck.status,0,scopedCheck.stderr);console.log(scopedCheck.stdout.trim());
 } finally {for(const path of [modulePath,xlsxPath])try{unlinkSync(path);}catch{}}
