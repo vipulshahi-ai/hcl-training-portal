@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.14.1 | Version 31, 21 December 2026 5:21 PM IST | 0ff4524 | Deployed; generic Faculty labels, active named account and retired setup access verified |
 | 0.14.0 | Version 30, 21 December 2026 4:58 PM IST | 8bc798835131539d3adb06eab1c69efc36f56409 | Deployed; seven-character codes issued, separate faculty/module class and combined Excel preparation verified |
 | 0.13.0 | Version 29, 21 December 2026 4:36 PM IST | 6654b8a4f26b2bf5b52d50649d9ef2eb0fe1a4e5 | Deployed; owner setup sign-in and live attendance controls verified; named activation pending |
 | 0.12.0 | Version 28, 21 December 2026 11:09 AM IST | 707ba7b7112c0cfcefbf1bab459acd0266d2b1ad | Deployed; Quiz 2 published, Sheet readback and faculty configuration verified |
@@ -22,7 +23,9 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 ## Application 0.14.1
 
-All portal role labels now show Faculty, including the backend owner account. The backend OWNER/FACULTY permission checks remain intact. Setup and recovery text use the same generic faculty wording. TypeScript, the Google build and faculty authentication/permission contracts passed. Live deployment verification is recorded after completion.
+All portal role labels now show Faculty, including the backend owner account. The backend OWNER/FACULTY permission checks remain intact. Setup and recovery text use the same generic faculty wording. TypeScript, the Google build and faculty authentication/permission contracts passed. [CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50793864444); [Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50793877815). Both live editor files matched the reviewed source. Version 31 retained the existing URL, owner and audience. Fresh sign-in showed generic Account recovery and no retired setup-key option. The role column is fixed to Faculty in the deployed component; existing signed-in tabs need refresh/sign-in to load it.
+
+Bipul's manual password setup was independently confirmed by native Sheet ACTIVE status and successful signed-in account management. Dibya and Ashwin's faculty-team invitations were sent and read back as pending. Each invitation includes the faculty team; all twelve repository assignments were verified as Maintain. Tracker setup remains approval-blocked; no boards or imports were created by the rejected action.
 
 ## Application 0.14.0
 

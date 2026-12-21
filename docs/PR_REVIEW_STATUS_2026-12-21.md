@@ -17,7 +17,7 @@ Six PRs were open in the twelve course pod repositories at the audit time. All t
 - The `faculty` team has Maintain access to all twelve pod repositories.
 - Sign in as **bipulshahi** to give the independent faculty review and merge after requirements pass.
 - A PR author cannot approve their own PR. For example, `vipulshahi-ai` cannot approve their own NewsSnap #39.
-- Dibya and Ashwin can review as faculty code owners after their approved organization/team invitations succeed and they accept them.
+- Dibya and Ashwin's organization/team invitations were sent and verified as pending. They can review as faculty code owners after they accept their invitations. Their actual GitHub usernames will resolve when they accept; do not guess them from email addresses.
 - Keep the required code-owner review. Do not use an administrator bypass just because GitHub offers it.
 
 ## Review steps
