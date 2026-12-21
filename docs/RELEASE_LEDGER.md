@@ -20,6 +20,10 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
 
+## Application 0.14.1
+
+All portal role labels now show Faculty, including the backend owner account. The backend OWNER/FACULTY permission checks remain intact. Setup and recovery text use the same generic faculty wording. TypeScript, the Google build and faculty authentication/permission contracts passed. Live deployment verification is recorded after completion.
+
 ## Application 0.14.0
 
 Prepared the requested 7-character faculty one-time login codes. Successful code sign-in opens only password setup; it cannot access the faculty dashboard. The code works once, and setup sessions expire after ten minutes. A new code cancels an earlier pending setup session. Production password storage and the owner recovery flow stay unchanged.

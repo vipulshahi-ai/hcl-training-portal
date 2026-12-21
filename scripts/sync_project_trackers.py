@@ -57,6 +57,21 @@ def set_field(project, item, field, option):
                'value': {'singleSelectOptionId': option}})
 
 
+def mutation_batches(operations):
+    """Batch independent mutations; GitHub executes their fields in order."""
+    output = []
+    for start in range(0, len(operations), 20):
+        group = operations[start:start + 20]
+        declarations, selections, variables = [], [], {}
+        for index, (name, input_type, value, selection) in enumerate(group):
+            declarations.append(f'$v{index}:{input_type}!')
+            selections.append(f'm{index}:{name}(input:$v{index}){{{selection}}}')
+            variables[f'v{index}'] = value
+        result = gql('mutation(' + ','.join(declarations) + '){' + ' '.join(selections) + '}', **variables)
+        output.extend(result[f'm{i}'] for i in range(len(group)))
+    return output
+
+
 def run(apply):
     organization = gql('query($org:String!){organization(login:$org){id team(slug:"faculty"){id}}}', org=ORG)['organization']
     projects = connection('query($org:String!,$after:String){organization(login:$org){projectsV2(first:100,after:$after){nodes{id title url closed} pageInfo{hasNextPage endCursor}}}}',
@@ -127,23 +142,31 @@ def run(apply):
         for pod, repo, issues in repos:
             gql('mutation($input:LinkProjectV2ToRepositoryInput!){linkProjectV2ToRepository(input:$input){clientMutationId}}',
                 input={'projectId': pid, 'repositoryId': repo['node_id']})
+            new_nodes = [issue['node_id'] for issue in issues if issue['node_id'] not in known]
+            added = mutation_batches([('addProjectV2ItemById', 'AddProjectV2ItemByIdInput',
+                                       {'projectId': pid, 'contentId': node}, 'item{id}') for node in new_nodes])
+            for node, result in zip(new_nodes, added):
+                known[node] = result['item']['id']
+            operations = []
             for issue in issues:
                 node = issue['node_id']
-                new = node not in known
-                if new:
-                    known[node] = gql('mutation($input:AddProjectV2ItemByIdInput!){addProjectV2ItemById(input:$input){item{id}}}',
-                                      input={'projectId': pid, 'contentId': node})['addProjectV2ItemById']['item']['id']
+                new = node in new_nodes
                 item = known[node]
-                set_field(pid, item, pod_field['id'], pod_ids['Pod ' + pod.upper()])
+                operations.append(('updateProjectV2ItemFieldValue', 'UpdateProjectV2ItemFieldValueInput',
+                                   {'projectId': pid, 'itemId': item, 'fieldId': pod_field['id'],
+                                    'value': {'singleSelectOptionId': pod_ids['Pod ' + pod.upper()]}}, 'projectV2Item{id}'))
                 is_pr = bool(issue.get('pull_request'))
                 done = (not is_pr and issue['state'] == 'closed') or bool(issue.get('pull_request', {}).get('merged_at'))
                 if done or new:
                     state = 'Done' if done else 'In Review' if is_pr and issue['state'] == 'open' else 'Todo'
-                    set_field(pid, item, status['id'], status_ids[state])
+                    operations.append(('updateProjectV2ItemFieldValue', 'UpdateProjectV2ItemFieldValueInput',
+                                       {'projectId': pid, 'itemId': item, 'fieldId': status['id'],
+                                        'value': {'singleSelectOptionId': status_ids[state]}}, 'projectV2Item{id}'))
+            mutation_batches(operations)
         verified = gql('query($id:ID!){node(id:$id){... on ProjectV2{url public items{totalCount} repositories(first:10){nodes{nameWithOwner}}}}}', id=pid)['node']
         ledger.append({'title': title, **verified})
         Path('.private/admin-updates/project-trackers.json').write_text(json.dumps(ledger, indent=2), encoding='utf-8')
-        print(json.dumps(ledger[-1]))
+        print(json.dumps(ledger[-1]), flush=True)
 
 
 if __name__ == '__main__':
