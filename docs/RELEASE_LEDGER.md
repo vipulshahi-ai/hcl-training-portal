@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.13.0 | Version 29, 21 December 2026 4:36 PM IST | 6654b8a4f26b2bf5b52d50649d9ef2eb0fe1a4e5 | Deployed; owner setup sign-in and live attendance controls verified; named activation pending |
 | 0.12.0 | Version 28, 21 December 2026 11:09 AM IST | 707ba7b7112c0cfcefbf1bab459acd0266d2b1ad | Deployed; Quiz 2 published, Sheet readback and faculty configuration verified |
 | 0.11.2 | Version 27, 20 December 2026 9:42 PM IST | 6f4b1e87ecdfd2578f4752b2ee4bb0da3354b83b | Deployed; project guide card keeps Download PDF only |
 | 0.11.1 | Version 26, 20 December 2026 2:55 PM IST | 7250cba36729ff75f73fbd2cd6b02d50b55f0f6f | Deployed; signed-in card and action targets verified; test browser cancels download and cannot display native PDF |
@@ -22,7 +23,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 Prepared separate owner/faculty accounts, one-time password activation/reset, named audit actors, Present/Absent attendance buttons and campus Excel exports. The owner's manual activation retires the shared faculty key. The private registry's unintended Anyone-with-link reader permission was removed; independent Drive metadata confirmed `shared: false` and owner-only access.
 
-TypeScript and Google production build passed. All 18 Python tests and eight JavaScript suites passed, including faculty role isolation, reset/session revocation, hash interoperability, campus export filtering, literal Excel cells, blanks and frozen headings. Production dependency audit reported zero vulnerabilities. No live faculty accounts or attendance writes are claimed until the deployment and account setup are verified. GitHub invitations and project creation need the CLI's missing admin:org and project scopes. See the faculty/project checklist for the actual live status.
+TypeScript and Google production build passed. All 18 Python tests and eight JavaScript suites passed, including faculty role isolation, reset/session revocation, hash interoperability, campus export filtering, literal Excel cells, blanks and frozen headings. Production dependency audit reported zero vulnerabilities. [CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50786070009); [Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50786101969). Both editor files matched the reviewed source; Version 29 retained the existing owner, audience and URL. Fresh owner-setup sign-in showed 52 real students. Loading the existing GU class showed the saved 2-hour duration and Present/Absent buttons without changing attendance. The live Excel action completed preparation without a visible app error, but the test browser did not return a completed download; manual download remains to verify. Three named profiles are filled in the creation form, with access-grant confirmation pending. GitHub invitations and project creation need the CLI's missing admin:org and project scopes. See the faculty/project checklist for actual live status.
 
 ## Application 0.12.0
 
