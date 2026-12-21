@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.14.0 | Version 30, 21 December 2026 4:58 PM IST | 8bc798835131539d3adb06eab1c69efc36f56409 | Deployed; seven-character codes issued, separate faculty/module class and combined Excel preparation verified |
 | 0.13.0 | Version 29, 21 December 2026 4:36 PM IST | 6654b8a4f26b2bf5b52d50649d9ef2eb0fe1a4e5 | Deployed; owner setup sign-in and live attendance controls verified; named activation pending |
 | 0.12.0 | Version 28, 21 December 2026 11:09 AM IST | 707ba7b7112c0cfcefbf1bab459acd0266d2b1ad | Deployed; Quiz 2 published, Sheet readback and faculty configuration verified |
 | 0.11.2 | Version 27, 20 December 2026 9:42 PM IST | 6f4b1e87ecdfd2578f4752b2ee4bb0da3354b83b | Deployed; project guide card keeps Download PDF only |
@@ -25,7 +26,9 @@ Prepared the requested 7-character faculty one-time login codes. Successful code
 
 New attendance classes use distinct faculty/module/campus/date keys. Faculty can mark/export their own classes; the owner can manage each faculty's classes and export all classes together. Earlier imported and portal entries remain separate without guessing their owner/module. New Drive evidence uses campus/faculty/module/date folders. Same-day Excel columns include module and faculty headings; student records/exports show these details too. Roster refresh preserves named class entries.
 
-TypeScript, Google build and all eight JavaScript suites passed, including first-code consumption, dashboard blocking before password setup, independent same-day teachers/modules, scope rejection, import preservation and distinct Excel headings. Live deployment and code rotation are pending until verified below.
+TypeScript, Google build and all eight JavaScript suites passed, including first-code consumption, dashboard blocking before password setup, independent same-day teachers/modules, scope rejection, import preservation and distinct Excel headings. [CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50790136320); [Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50790155227). Both editor files matched the reviewed source before deploying Version 30. Independent native Sheet readback verified all three profiles. The owner issued three new seven-character codes, replacing their unused long codes; the new codes are recorded only in the private credential document. All passwords remain unset until their owners complete setup.
+
+Live attendance verification loaded Dibya / Module 5 / GU / 21 December as a new class with 30 unmarked students. Earlier attendance remained separate. The combined GU Excel action returned “Excel prepared: 30 students and 8 class columns” with no app error. Disk download still needs a normal browser check because the test browser does not return the file. No live attendance save occurred. Named owner password setup and GitHub CLI scope authorization remain manual steps.
 
 ## Application 0.13.0
 
