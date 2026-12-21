@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, pbkdf2Sync } from 'node:crypto';
 
 // Contract tests exercise the deployable Apps Script entry point with in-memory
 // Google service fakes. Production persistence is verified separately in Google.
@@ -27,7 +27,7 @@ function folder(id) {
         getParents:()=>iterator([f]),makeCopy:(name,destination)=>destination.createFile(makeBlob(blob.value,blob.mime,name))};files.set(key,file);return file;
     }};folders.set(id,f);return f;
 }
-const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)})},
+const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),setProperties:values=>Object.entries(values).forEach(([k,v])=>props.set(k,v)),deleteProperty:k=>props.delete(k)})},
   Session:{getActiveUser:()=>({getEmail:()=>''}),getEffectiveUser:()=>({getEmail:()=>'owner@example.test'})},
   Utilities:{getUuid:randomUUID,DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_,s)=>[...createHash('sha256').update(typeof s==='string'?s:Buffer.from(s)).digest()],
     newBlob:makeBlob,base64Decode:s=>[...Buffer.from(s,'base64')],base64Encode:s=>Buffer.from(s).toString('base64')},
@@ -43,6 +43,8 @@ vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.
 vm.runInContext(readFileSync(new URL('../scripts/google/Attendance.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Projects.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Passwords.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/FacultyCrypto.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/FacultyAccounts.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
   const s=sheet(name);s.cells=[['record_id',...sandbox.PORTAL_SCHEMA_[name],'record_json']];sheets.set(name,s);
 }
@@ -583,6 +585,60 @@ const q2Writes=driveWrites;
 assert.equal(call('/practice/submit','POST',{quiz_id:q2.id,quiz_version:'stale',answers:{}},qaToken).status,409);
 assert.equal(call('/practice/submit','POST',{quiz_id:q2.id,quiz_version:q2.version,answers:{}},qaToken).status,400);
 assert.equal(q2Writes,driveWrites,'Rejected forms create no evidence files');
-const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js','Passwords.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+// Attendance exports preserve saved dates, source flags and unmarked values.
+const exportBefore=writes;
+sandbox.put_(sandbox.context_(),'attendance','export-holiday',{attendance_id:'export-holiday',student_id:'a',date:'2026-12-13',status:'EXCLUDED',source_status:'Holiday'});
+sandbox.put_(sandbox.context_(),'class_sessions','GU:2026-12-14',{session_id:'GU:2026-12-14',campus:'GU',date:'2026-12-14',duration_hours:2});
+const attendanceExport=call('/admin/attendance/export/GU','GET',{},faculty);
+assert.equal(attendanceExport.ok,true);
+assert.deepEqual([...attendanceExport.data.dates].sort(),attendanceExport.data.dates);
+const exportStudent=attendanceExport.data.rows.find(r=>r.hcl_id==='HCLTFP9991001');
+assert.equal(exportStudent.statuses[attendanceExport.data.dates.indexOf('2026-12-13')],'Holiday');
+assert.equal(exportStudent.statuses[attendanceExport.data.dates.indexOf('2026-12-14')],'');
+assert.equal(attendanceExport.data.rows.some(r=>r.hcl_id==='HCLTFP9991002'),false,'Campus exports cannot mix students');
+assert.equal(call('/admin/attendance/export/GU','GET',{},qaToken).status,403);
+assert.equal(writes,exportBefore+2,'Export reads create no data writes');
+
+// Faculty accounts: established PBKDF2 interoperability, private codes, role
+// boundaries, one-time activation, versioned sessions and owner recovery.
+assert.equal(sandbox.FACULTY_PASSWORD_ROUNDS_,600000);
+assert.equal(sandbox.FacultyKdf.derive([...Buffer.from('password')],[...Buffer.from('salt')],3),pbkdf2Sync('password','salt',3,32,'sha256').toString('hex'));
+// Fast logical flow tests; production work factor is asserted above.
+sandbox.FACULTY_PASSWORD_ROUNDS_=1000;
+const staffProfiles=[{name:'Test Owner',email:'owner@example.test',role:'OWNER'},{name:'Test Faculty A',email:'faculty-a@example.test',role:'FACULTY'},{name:'Test Faculty B',email:'faculty-b@example.test',role:'FACULTY'}];
+assert.equal(call('/auth/faculty/provision','POST',{profiles:staffProfiles},qaToken).status,403);
+assert.equal(call('/auth/faculty/provision','POST',{profiles:[staffProfiles[0],staffProfiles[0],staffProfiles[2]]},faculty).status,400);
+const provisioned=call('/auth/faculty/provision','POST',{profiles:staffProfiles},faculty);assert.equal(provisioned.ok,true);
+assert.equal(provisioned.data.profiles.length,3);assert.equal(provisioned.data.invitations.length,3);
+assert.equal(call('/auth/faculty/provision','POST',{profiles:staffProfiles},faculty).status,409);
+const inviteA=provisioned.data.invitations.find(i=>i.email==='faculty-a@example.test'),inviteOwner=provisioned.data.invitations.find(i=>i.email==='owner@example.test');
+assert.equal(JSON.stringify([...sheets.values()].map(s=>s.cells)).includes(inviteA.activation_code),false,'Codes never enter registry receipts');
+const activate=(invite,password)=>call('/auth/faculty/activate','POST',{email:invite.email,activation_code:invite.activation_code,password,confirm_password:password});
+assert.equal(activate(inviteA,'short1').status,400);
+const staffA=activate(inviteA,'Faculty-test-1234');assert.equal(staffA.ok,true);assert.equal(staffA.data.faculty_role,'FACULTY');
+assert.equal(activate(inviteA,'Another-test-1234').status,401,'Activation codes cannot be reused');
+assert.equal(call('/admin/faculty/accounts','GET',{},staffA.data.access_token).status,403);
+assert.equal(call('/auth/faculty/reset-code','POST',{faculty_id:provisioned.data.profiles[0].faculty_id},staffA.data.access_token).status,403);
+const ownerActivated=activate(inviteOwner,'Owner-test-1234');assert.equal(ownerActivated.ok,true);assert.ok(ownerActivated.data.recovery_code);
+assert.equal(call('/auth/admin','POST',{key:'test-faculty-only-key'}).status,401,'Shared key stops after named owner activation');
+assert.equal(call('/admin/students','GET',{},faculty).status,401,'Old shared-key sessions stop too');
+assert.equal(call('/auth/faculty/login','POST',{email:'OWNER@EXAMPLE.TEST',password:'Owner-test-1234'}).ok,true);
+assert.equal(call('/auth/faculty/login','POST',{email:'owner@example.test',password:'wrong-pass'}).status,401);
+const ownerProfiles=call('/admin/faculty/accounts','GET',{},ownerActivated.data.access_token);
+assert.equal(ownerProfiles.data.profiles.length,3);assert.equal(JSON.stringify(ownerProfiles).includes('password_hash'),false);
+const resetA=call('/auth/faculty/reset-code','POST',{faculty_id:staffA.data.faculty_id},ownerActivated.data.access_token);assert.equal(resetA.ok,true);
+assert.equal(call('/auth/faculty/login','POST',{email:inviteA.email,password:'Faculty-test-1234'}).ok,true,'Issuing a code does not invalidate the current password');
+const staffReset=activate(resetA.data,'Updated-test-1234');assert.equal(staffReset.ok,true);
+assert.equal(call('/admin/students','GET',{},staffA.data.access_token).status,401,'Password reset invalidates old named sessions');
+assert.equal(call('/auth/faculty/login','POST',{email:inviteA.email,password:'Faculty-test-1234'}).status,401);
+assert.equal(call('/auth/faculty/login','POST',{email:inviteA.email,password:'Updated-test-1234'}).ok,true);
+const recoverOwner=activate({email:inviteOwner.email,activation_code:ownerActivated.data.recovery_code},'Recovered-test-1234');assert.equal(recoverOwner.ok,true);
+assert.notEqual(recoverOwner.data.recovery_code,ownerActivated.data.recovery_code);
+assert.equal(call('/admin/students','GET',{},ownerActivated.data.access_token).status,401);
+const serializedRegistry=JSON.stringify([...sheets.values()].map(s=>s.cells));
+assert.equal(serializedRegistry.includes('Faculty-test-1234'),false);assert.equal(serializedRegistry.includes('Owner-test-1234'),false);assert.equal(JSON.stringify(sheets.get('faculty_profiles').cells).includes('password_hash'),false);
+assert.equal(serializedRegistry.includes(resetA.data.activation_code),false);assert.equal(serializedRegistry.includes(ownerActivated.data.recovery_code),false);
+assert.equal(call('/me/dashboard','GET',{},qaToken).ok,true,'Faculty migration cannot disable student sessions');
+const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js','Passwords.js','FacultyAccounts.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

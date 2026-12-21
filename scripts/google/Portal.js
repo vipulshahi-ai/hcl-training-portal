@@ -74,7 +74,7 @@ function portalApi(request) {
     var body=request.body||{},token=String(request.token||''), command=request.command_id;
     if (command && method==='POST' && request.path.indexOf('/auth/')!==0 && request.path!=='/admin/attendance/load') {
       if(!/^[a-zA-Z0-9-]{16,100}$/.test(command)) fail_(400,'Invalid save identifier.');
-      var session=session_(ctx,token), key='command:'+command, actor=session.role+':'+(session.student_id||'faculty'), fingerprint=hash_(request.path+'\n'+JSON.stringify(body)), prior=table_(ctx,'settings').data[key];
+      var session=session_(ctx,token), key='command:'+command, actor=session.role+':'+(session.student_id||session.faculty_id||'faculty'), fingerprint=hash_(request.path+'\n'+JSON.stringify(body)), prior=table_(ctx,'settings').data[key];
       if(prior) {
         if(prior.actor!==actor||prior.fingerprint!==fingerprint) fail_(409,'This save identifier belongs to a different request.');
         if(prior.state==='COMPLETED') return {ok:true,data:prior.result};
@@ -134,7 +134,7 @@ function finishWrite_(ctx,actor,operation,entity,result) {
   // The data row is the save receipt. An audit failure must not report a saved
   // submission as failed and encourage an accidental duplicate resubmission.
   completeCommand_(ctx,result);
-  try {audit_(ctx,actor,operation,entity);} catch(e) {console.error('Audit append failed for '+operation);}
+  try {audit_(ctx,actor==='faculty'&&ctx.actor?ctx.actor:actor,operation,entity);} catch(e) {console.error('Audit append failed for '+operation);}
   return result;
 }
 function completeCommand_(ctx,result) {
@@ -148,6 +148,13 @@ function session_(ctx,token) {
   if(s.role==='student') {
     var a=table_(ctx,'accounts').data[s.student_id];
     if(props.getProperty('HCL_ID_ONLY')!=='true'||!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0) fail_(401,'This account is unavailable.');
+  }
+  if(s.role==='faculty') {
+    if(s.faculty_id) {
+      var p=facultyProfiles_(ctx).find(function(p){return p.faculty_id===s.faculty_id;}),a=facultyAuthRecord_(s.faculty_id);
+      if(!p||p.state!=='ACTIVE'||a.version!==s.credential_version)fail_(401,'Your faculty session has expired. Sign in again.');
+      s.faculty_role=p.role;s.name=p.name;s.email=p.email;
+    } else if(props.getProperty('FACULTY_LEGACY_DISABLED')==='true')fail_(401,'Use your faculty email and password to sign in.');
   }
   return s;
 }
@@ -246,6 +253,7 @@ function practiceSubmit_(ctx,s,b) {
 function route_(ctx,path,method,b,token) {
   var props=PropertiesService.getScriptProperties(), idOnly=props.getProperty('HCL_ID_ONLY')==='true';
   if(path==='/health'&&method==='GET')return {status:'ok',storage_mode:'google-sheets-drive',demo_available:false,local_faculty_access:true,
+    faculty_accounts:true,faculty_legacy_access:props.getProperty('FACULTY_LEGACY_DISABLED')!=='true',
     release:typeof PORTAL_RELEASE_ === 'undefined'?'development':PORTAL_RELEASE_,
     faculty_google_client_id:'',hcl_id_only:idOnly,student_passwords:true,strict_exams_enabled:false};
   if(path==='/auth/hcl/id-login'&&method==='POST') {
@@ -258,7 +266,9 @@ function route_(ctx,path,method,b,token) {
     if(!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0)fail_(401,'This HCL ID is not available. Check your ID or contact your instructor.');
     return newSession_(ctx,'student',student,passwordGate_(hcl,a,String(b.password||'')));
   }
+  if(path.indexOf('/auth/faculty/')===0&&method==='POST')return facultyAuthRoute_(ctx,path,b,token);
   if(path==='/auth/admin'&&method==='POST') {
+    if(props.getProperty('FACULTY_LEGACY_DISABLED')==='true')fail_(401,'Use your faculty email and password to sign in.');
     var stored=props.getProperty('FACULTY_KEY_HASH'),actual=hash_(String(b.key||''));
     var cache=CacheService.getScriptCache(), bucket='faculty-attempts:'+Math.floor(Date.now()/300000),count=Number(cache.get(bucket)||0);
     if(count>=10)fail_(429,'Faculty sign-in is temporarily limited. Please try again in five minutes.');
@@ -266,6 +276,8 @@ function route_(ctx,path,method,b,token) {
     return newSession_(ctx,'faculty',null);
   }
   var s=session_(ctx,token), match;
+  ctx.actor=s.faculty_id||s.student_id||'faculty';
+  if(path.indexOf('/admin/faculty/')===0&&method==='GET')return facultyAccountsRoute_(ctx,s,path);
   if(path==='/auth/logout'&&method==='POST') {s.revoked_at=now_();put_(ctx,'sessions',hash_(token),s);return finishWrite_(ctx,s.student_id||'faculty','logout',s.session_id,{message:'Signed out.'});}
   // A student who has no password yet (or was allowed a reset) must set one first.
   if(path==='/auth/set-password'&&method==='POST')return setPassword_(ctx,s,b,token);

@@ -1,16 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api, post } from './api';
+import { downloadAttendanceWorkbook, type AttendanceExport } from './attendanceExport';
 
 type ClassInfo = { campus: string; date: string; duration_hours: number | null };
 type Mark = { hcl_id: string; name: string; state: string; source_status: string };
 type ClassView = ClassInfo & { exists: boolean; revision: string; students: Mark[] };
-const choices = [
-  ['UNMARKED', 'Unmarked'],
-  ['PRESENT', 'Present'],
-  ['ABSENT', 'Absent'],
-  ['EXCLUDED', 'No class / excluded'],
-  ['DROP', 'Drop (source flag)'],
-];
 export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> }) {
   const [classes, setClasses] = useState<ClassInfo[]>([]),
     [campus, setCampus] = useState('GU'),
@@ -19,6 +13,7 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
     [view, setView] = useState<ClassView | null>(null),
     [marks, setMarks] = useState<Mark[]>([]),
     [busy, setBusy] = useState(false),
+    [exporting, setExporting] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState('');
   const list = async () =>
@@ -74,11 +69,27 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
       setBusy(false);
     }
   }
+  async function exportAttendance() {
+    setExporting(true);
+    setError('');
+    try {
+      const data = await api<AttendanceExport>(`/admin/attendance/export/${campus}`);
+      await downloadAttendanceWorkbook(data);
+    } catch (e) {
+      setError((e as Error).message || 'The Excel download did not finish. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  }
+  function mark(hclId: string, state: 'PRESENT' | 'ABSENT') {
+    setMarks(rows => rows.map(row => row.hcl_id === hclId
+      ? {...row, state: row.state === state ? 'UNMARKED' : state} : row));
+  }
   return (
     <section className="panel journey-admin">
       <h2>Class attendance</h2>
       <p>
-        Select a campus and date, load the class, then choose a duration of 1, 2 or 3 hours. Save
+        Select a campus and date. Load the class and choose 1, 2 or 3 hours. Click Present or Absent for each student. Save
         saves the class in the private portal Sheet and Drive, and updates student dashboards. The
         original attendance workbook is a read-only roster source. Portal-saved classes are
         preserved when that source is refreshed.
@@ -130,6 +141,10 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
       <button className="button outline" disabled={busy || !date} onClick={() => void load()}>
         {busy ? 'Working…' : 'Load class'}
       </button>
+      <button className="button outline" style={{marginLeft: 10}} disabled={busy || exporting} onClick={() => void exportAttendance()}>
+        {exporting ? 'Preparing Excel…' : `Download ${campus} attendance Excel`}
+      </button>
+      <p className="journey-note">The Excel file includes saved attendance: Name, HCL ID, then one column per date. Save your class before downloading.</p>
       {view && (
         <>
           <div className="journey-form">
@@ -182,24 +197,15 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
                     <td>{s.name}</td>
                     <td>{s.hcl_id}</td>
                     <td>
-                      <select
+                      <div className="attendance-choices" role="group"
                         aria-label={`Attendance for ${s.name}`}
-                        value={s.state}
-                        disabled={busy}
-                        onChange={(e) =>
-                          setMarks(
-                            marks.map((row) =>
-                              row.hcl_id === s.hcl_id ? { ...row, state: e.target.value } : row,
-                            ),
-                          )
-                        }
                       >
-                        {choices.map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
+                        <button type="button" className={`button small attendance-present ${s.state === 'PRESENT' ? 'selected' : ''}`}
+                          aria-pressed={s.state === 'PRESENT'} disabled={busy} onClick={() => mark(s.hcl_id, 'PRESENT')}>Present</button>
+                        <button type="button" className={`button small attendance-absent ${s.state === 'ABSENT' ? 'selected' : ''}`}
+                          aria-pressed={s.state === 'ABSENT'} disabled={busy} onClick={() => mark(s.hcl_id, 'ABSENT')}>Absent</button>
+                        {!['PRESENT','ABSENT'].includes(s.state) && <small>{s.state === 'EXCLUDED' ? 'No class / excluded' : s.state === 'DROP' ? 'Drop (source flag)' : 'Unmarked'}</small>}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -208,7 +214,7 @@ export function FacultyAttendance({ onSaved }: { onSaved: () => Promise<void> })
           </div>
           <p className="journey-note">
             Review the marks before saving. If the roster or class changed since loading, reload the
-            class. For a new date, unmarked students remain unmarked.
+            class. Click a selected button again to leave that student unmarked. Changes save when you click Save class attendance.
           </p>
           <button
             className="button primary"

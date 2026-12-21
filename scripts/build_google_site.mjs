@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 const require=createRequire(import.meta.url);
 const base='https://vipulshahi-ai.github.io/hcl-training-portal/';
 for(const [module,args] of [['typescript/bin/tsc',['-b']],['vite/bin/vite.js',['build']]]) {
@@ -20,7 +21,8 @@ try {config=JSON.parse(await fs.readFile('docs/portal-config.json','utf8'));}cat
 config.release=packageInfo.version;
 await fs.writeFile('docs/portal-config.json',JSON.stringify(config,null,2)+'\n');
 await fs.writeFile('docs/release.json',JSON.stringify({application_version:packageInfo.version,backend:'google-apps-script',registry_schema:1,journey_seed:'2026-12-14.2',deployment_ledger:'RELEASE_LEDGER.md'},null,2)+'\n');
-const combined='var PORTAL_RELEASE_ = '+JSON.stringify(packageInfo.version)+';\n'+(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Activities.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Attendance.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Projects.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Passwords.js','utf8'));
+await build({entryPoints:['scripts/faculty_crypto_entry.mjs'],outfile:'scripts/google/FacultyCrypto.js',bundle:true,format:'iife',globalName:'FacultyKdf',platform:'neutral',target:'es2020',minify:true,legalComments:'eof'});
+const combined='var PORTAL_RELEASE_ = '+JSON.stringify(packageInfo.version)+';\n'+(await fs.readFile('scripts/google/FacultyCrypto.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Content.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Portal.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Activities.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Journey.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Attendance.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Projects.js','utf8'))+'\n'+(await fs.readFile('scripts/google/Passwords.js','utf8'))+'\n'+(await fs.readFile('scripts/google/FacultyAccounts.js','utf8'));
 await fs.writeFile('scripts/google/Code.gs',combined);
 // A local, read-only editor staging page supports pasting the exact reviewed
 // bundle into Apps Script without copying credentials or private roster rows.

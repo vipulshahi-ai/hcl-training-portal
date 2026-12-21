@@ -29,6 +29,7 @@ import {
 import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
 import { FacultyAttendance } from './FacultyAttendance';
+import { FacultyAccounts, FacultySignIn } from './FacultyAccounts';
 import { StudentProjects, FacultyProjects } from './Projects';
 import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
 import { PdfCache } from './pdfCache';
@@ -129,6 +130,8 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
     faculty_google_client_id: string;
     hcl_id_only: boolean;
     student_passwords?: boolean;
+    faculty_accounts?: boolean;
+    faculty_legacy_access?: boolean;
   } | null>(null);
   useEffect(() => {
     api<typeof health>('/health')
@@ -180,6 +183,7 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
       setBusy(false);
     }
   }
+  if(mode==='faculty'&&health?.faculty_accounts) return <FacultySignIn onLogin={onLogin} onStudent={()=>setMode('login')} legacyAllowed={!!health.faculty_legacy_access}/>;
   return (
     <div className="login-page">
       <section className="login-story">
@@ -519,7 +523,7 @@ function App() {
   if (auth.role === 'student' && auth.mustSetPassword)
     return <SetPassword auth={auth} onDone={() => setAuth({ ...auth, mustSetPassword: false })} onLogout={logout} />;
   return auth.role === 'faculty' ? (
-    <Faculty onLogout={logout} />
+    <Faculty auth={auth} onLogout={logout} />
   ) : (
     <StudentWorkspace auth={auth} onLogout={logout} />
   );
@@ -1622,10 +1626,10 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
   );
 }
 
-function Faculty({ onLogout }: { onLogout: () => void }) {
+function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
   const [students, setStudents] = useState<Student[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'projects'>('roster'),
+    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'projects' | 'accounts'>('roster'),
     [search, setSearch] = useState(''),
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
@@ -1765,8 +1769,9 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
           <button className={page === 'learning' ? 'selected' : ''} onClick={() => setPage('learning')}>Learning & reports</button>
           <button className={page === 'attendance' ? 'selected' : ''} onClick={() => setPage('attendance')}>Class attendance</button>
           <button className={page === 'projects' ? 'selected' : ''} onClick={() => setPage('projects')}>Project pods</button>
+          <button className={page === 'accounts' ? 'selected' : ''} onClick={() => setPage('accounts')}>Faculty accounts</button>
         </div>
-        {page === 'roster' ? (
+        {page === 'accounts' ? <FacultyAccounts auth={auth} onLogout={()=>void onLogout()}/> : page === 'roster' ? (
           <section className="panel">
             <div className="panel-heading">
               <div>

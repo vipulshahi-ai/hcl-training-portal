@@ -89,6 +89,9 @@ export type Auth = {
   mustSetPassword?: boolean;
   name?: string;
   hclId?: string;
+  email?: string;
+  facultyId?: string;
+  facultyRole?: 'OWNER' | 'FACULTY';
 };
 export type Question = { id: string; topic: string; prompt: string; code?: string; options: string[] };
 export type PracticeResult = {

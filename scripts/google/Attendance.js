@@ -107,6 +107,8 @@ function attendanceClassPublic_(v) {
   };
 }
 function attendanceRoute_(ctx, path, method, b) {
+  var exportMatch = path.match(/^\/admin\/attendance\/export\/(GU|GCET)$/);
+  if (exportMatch && method === 'GET') return attendanceExport_(ctx, exportMatch[1]);
   if (path === '/admin/attendance/classes' && method === 'GET')
     return {
       classes: records_(ctx, 'class_sessions')
@@ -167,7 +169,7 @@ function attendanceRoute_(ctx, path, method, b) {
       duration_hours: hours,
       students: input,
       saved_at: stamp,
-      actor: 'faculty',
+      actor: ctx.actor || 'faculty',
     });
     var existing = records_(ctx, 'attendance');
     view.students.forEach(function (s) {
@@ -211,4 +213,19 @@ function attendanceRoute_(ctx, path, method, b) {
     });
   }
   fail_(404, 'Attendance action not found.');
+}
+function attendanceExport_(ctx, campus) {
+  var students = records_(ctx, 'students').filter(function(s){return s.campus === campus && reportableStudent_(s);})
+    .sort(function(a,b){return a.name.localeCompare(b.name) || a.hcl_id.localeCompare(b.hcl_id);});
+  var ids = {}; students.forEach(function(s){ids[s.student_id]=true;});
+  var entries = records_(ctx, 'attendance').filter(function(a){return ids[a.student_id];}), dates = {}, values = {};
+  records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus;}).forEach(function(c){dates[c.date]=true;});
+  entries.forEach(function(a){dates[a.date]=true; values[a.student_id+':'+a.date]=a;});
+  var ordered=Object.keys(dates).sort(), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
+  return {campus:campus,dates:ordered,rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
+    var a=values[s.student_id+':'+d]; if(!a)return '';
+    if(String(a.source_status||'').toLowerCase()==='drop')return 'Drop';
+    if(String(a.source_status||'').toLowerCase()==='holiday')return 'Holiday';
+    return labels[a.status] === undefined ? '' : labels[a.status];
+  })};})};
 }
