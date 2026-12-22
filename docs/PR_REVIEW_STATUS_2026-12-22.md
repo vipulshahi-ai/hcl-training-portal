@@ -1,16 +1,64 @@
-# PR review — 22 December 2026
+# PR review decisions — 22 December 2026
 
-Six PRs are open. All target `dev`, have no reported merge conflict, and have a successful CI run on the current head commit. **None has an approving faculty/code-owner review. None is ready to merge under the repository rules.** The review below checks the PR text and changed files; it does not replace running the application or Docker stack.
+These are my recommendations. I have not clicked **Approve**, posted the comments, or merged a PR. All six PRs target `dev` and pass CI. GitHub still needs one faculty code-owner approval before any merge.
 
-| PR | Assessment | Next step |
-|---|---|---|
-| [NewsSnap B #39](https://github.com/gu-code-dev/newssnap-pod-b/pull/39) | Eight README lines explain how to check for .NET 10 SDK. The change matches the first Git practice exercise. | Faculty may approve this documentation change after reading it. Keep Issue 1 open until its full scaffold checklist is complete. |
-| [GreenCycle A #39](https://github.com/gu-code-dev/greencycle-pod-a/pull/39) | One README line gives a specific Node 22 version. This is a small setup note. | Confirm it matches the project's Angular setup. Faculty may approve the note; the PR alone does not finish Issue 1. |
-| [GreenCycle A #40](https://github.com/gu-code-dev/greencycle-pod-a/pull/40) | Docker and Compose changes include a likely SQL health-check error: `$MSSQL_SA_PASSWORD` replaced `$${MSSQL_SA_PASSWORD}`, so Compose can substitute a host value. The new API health check calls `curl` without proof it exists in the final .NET runtime image. CI does not exercise these containers. | Request a corrected SQL variable escape and a working runtime health check. Ask for `docker compose config`, build, startup and health output. Do not approve yet. |
-| [HireFlow A #39](https://github.com/gu-code-dev/hireflow-pod-a/pull/39) | Adds only a README comment claiming build, test, format and Domain checks. The PR provides no output for those claims. | Ask for the actual command results and complete Issue 1 checklist before approval. |
-| [HireFlow A #40](https://github.com/gu-code-dev/hireflow-pod-a/pull/40) | Multi-stage API Dockerfile and `.dockerignore` look reasonable. The PR describes local Docker checks, but its screenshot section still asks the author to attach output. | Confirm the image build, running API, Compose health and non-root user from actual output before approval. |
-| [HireFlow A #41](https://github.com/gu-code-dev/hireflow-pod-a/pull/41) | Adds Angular ESLint and runs `ng lint` in frontend CI. CI passes. Most additions are dependency-lock changes. | Faculty should inspect the lint config, lockfile/package consistency and the Issue 3 expectations, then approve if satisfied. |
+## Approve
 
-`bipulshahi` can review and merge after requirements pass. `ashwinpertigu` has joined the faculty team and has repository Maintain access. Dibya's invitation remains pending. A PR author cannot approve their own work. Do not bypass the required code-owner approval.
+- [NewsSnap Pod B #39](https://github.com/gu-code-dev/newssnap-pod-b/pull/39)
+  - The README now tells students how to check for the .NET 10 SDK.
+  - This change completes a small Git practice task. Keep Issue 1 open until the pod finishes its full checklist.
 
-The issue and PR discussion remains in each linked GitHub repository. The trackers record their current status. No PR was approved or merged during this evaluation.
+- [GreenCycle Pod A #39](https://github.com/gu-code-dev/greencycle-pod-a/pull/39)
+  - The README now gives the right Node version for Angular 22.
+  - [Angular's version guide](https://angular.dev/reference/versions) lists Node 22.22.3 as the minimum within Node 22.
+  - Keep Issue 1 open. This one-line change does not finish it.
+
+- [HireFlow Pod A #41](https://github.com/gu-code-dev/hireflow-pod-a/pull/41)
+  - The PR adds Angular lint rules and runs `ng lint` in CI.
+  - The CI run passes on this PR's current commit.
+
+## Do not approve yet
+
+### [GreenCycle Pod A #40](https://github.com/gu-code-dev/greencycle-pod-a/pull/40)
+
+The SQL health check lost the `$$` escape. The API health check calls `curl`, but the PR does not show that the final image has it. CI does not run this Docker stack.
+
+**Post this comment:**
+
+> Please fix two health checks before I approve:
+>
+> - Use `$${MSSQL_SA_PASSWORD}` in the SQL health check. Docker Compose must pass the variable to the container.
+> - Show that the final API image has `curl`, or use a command that the image has.
+> - Run `docker compose config`, `docker compose up -d --build`, and `docker compose ps`. Add the output here.
+
+### [HireFlow Pod A #39](https://github.com/gu-code-dev/hireflow-pod-a/pull/39)
+
+The PR adds one README comment. It says the pod ran the Issue 1 checks, but it gives no results.
+
+**Post this comment:**
+
+> Please show the Issue 1 checks before I approve:
+>
+> - Run `dotnet build`, `dotnet test`, and `dotnet format --verify-no-changes`. Add the final output.
+> - Run `dotnet list src/HireFlow.Domain reference` and `dotnet list src/HireFlow.Domain package`. Add the output.
+> - Add each pod member's build result or screenshot. The README comment alone does not show the full work.
+
+### [HireFlow Pod A #40](https://github.com/gu-code-dev/hireflow-pod-a/pull/40)
+
+The Dockerfile looks reasonable. The PR lists Docker checks, but its screenshot section still asks the student to add the results.
+
+**Post this comment:**
+
+> Please add your Docker results before I approve:
+>
+> - Show a successful `docker build` for the API image.
+> - Show `docker compose ps` with SQL Server and RabbitMQ healthy.
+> - Show `docker exec hireflow-api-test whoami` with `app` as the result.
+> - Show `curl.exe http://localhost:8081/health/live` with `Healthy` as the result.
+
+## Merge step
+
+- Sign in as `bipulshahi` or `ashwinpertigu` for an independent faculty review. Dibya can review after she accepts her GitHub invitation.
+- Open **Files changed** and confirm the work. Click **Approve** on the three PRs above if you agree with this review.
+- Add the exact comments above to the other three PRs and choose **Request changes**.
+- Merge an approved PR into `dev` only after GitHub shows the required review and green checks. Do not close Issue 1 after a small README practice PR.
