@@ -6,12 +6,12 @@ These are my recommendations. I have not clicked **Approve**, posted the comment
 
 - [NewsSnap Pod B #39](https://github.com/gu-code-dev/newssnap-pod-b/pull/39)
   - The README now tells students how to check for the .NET 10 SDK.
-  - This change completes a small Git practice task. Keep Issue 1 open until the pod finishes its full checklist.
+  - This change completes a small Git practice task. Check [Issue 1](https://github.com/gu-code-dev/newssnap-pod-b/issues/1) before you close it. The pod may have completed its other steps already.
 
 - [GreenCycle Pod A #39](https://github.com/gu-code-dev/greencycle-pod-a/pull/39)
   - The README now gives the right Node version for Angular 22.
   - [Angular's version guide](https://angular.dev/reference/versions) lists Node 22.22.3 as the minimum within Node 22.
-  - Keep Issue 1 open. This one-line change does not finish it.
+  - Check [Issue 1](https://github.com/gu-code-dev/greencycle-pod-a/issues/1) before you close it. The pod may have completed its other steps already.
 
 - [HireFlow Pod A #41](https://github.com/gu-code-dev/hireflow-pod-a/pull/41)
   - The PR adds Angular lint rules and runs `ng lint` in CI.
@@ -61,4 +61,4 @@ The Dockerfile looks reasonable. The PR lists Docker checks, but its screenshot 
 - Sign in as `bipulshahi` or `ashwinpertigu` for an independent faculty review. Dibya can review after she accepts her GitHub invitation.
 - Open **Files changed** and confirm the work. Click **Approve** on the three PRs above if you agree with this review.
 - Add the exact comments above to the other three PRs and choose **Request changes**.
-- Merge an approved PR into `dev` only after GitHub shows the required review and green checks. Do not close Issue 1 after a small README practice PR.
+- Merge an approved PR into `dev` only after GitHub shows the required review and green checks. Close Issue 1 when you confirm its full checklist. A small README PR alone does not prove that work.

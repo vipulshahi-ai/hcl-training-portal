@@ -11,7 +11,7 @@ Each public tracker brings together the issues and pull requests from both pods 
 | GU Space | [Open tracker](https://github.com/orgs/gu-code-dev/projects/5) | [Repository](https://github.com/gu-code-dev/gu-space-pod-a) | [Repository](https://github.com/gu-code-dev/gu-space-pod-b) | 76 |
 | NewsSnap | [Open tracker](https://github.com/orgs/gu-code-dev/projects/6) | [Repository](https://github.com/gu-code-dev/newssnap-pod-a) | [Repository](https://github.com/gu-code-dev/newssnap-pod-b) | 77 |
 
-**Total:** 462 unique items: 456 issues and six open pull requests. At import, issues show **Todo** and open PRs show **In Review**. A student or faculty member can move an item to **In Progress**, **Blocked**, or **Done** as the work changes. Keep an issue open until its full checklist meets the expectation. A first README practice PR can help students learn Git, but does not complete all of Issue 1.
+**Total:** 462 unique items: 456 issues and six open pull requests. At import, issues show **Todo** and open PRs show **In Review**. A student or faculty member can move an item to **In Progress**, **Blocked**, or **Done** as the work changes. Check an issue's full checklist before you close it. A first README practice PR alone does not prove that the pod completed all of Issue 1; the pod may have finished the other steps already.
 
 The `faculty` GitHub team has **Write** access to all six trackers. The team also has **Maintain** access to all 12 repositories. On 22 December, `bipulshahi` and `ashwinpertigu` were accepted team members. Dibya's invitation was still pending; she gains team access after accepting it.
 
