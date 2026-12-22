@@ -13,6 +13,15 @@ Each public tracker brings together the issues and pull requests from both pods 
 
 **Total:** 462 unique items: 456 issues and six open pull requests. At import, issues show **Todo** and open PRs show **In Review**. A student or faculty member can move an item to **In Progress**, **Blocked**, or **Done** as the work changes. Check an issue's full checklist before you close it. A first README practice PR alone does not prove that the pod completed all of Issue 1; the pod may have finished the other steps already.
 
+## How students find work
+
+- Open your pod repository. Click **Issues → Open**. An open issue means your pod can still work on its unchecked steps.
+- Open the issue and read its **Current status for students** note first. Check what the repo already does before you write code. If a check passes, share the result with your pod. If it fails, fix it and open a PR to `dev`.
+- Write `Refs #1` in a PR description when it covers part of Issue 1. This links the PR and keeps the issue open. GitHub can close the issue automatically if a PR merged into the default branch says `Fixes #1` or `Closes #1`.
+- A merged PR shows one change joined `dev`. Faculty closes the issue only after they confirm the full checklist. Students can find completed issues under **Issues → Closed**.
+
+On 22 December, NewsSnap Pod B PR #39 merged while Issue 1 stayed open. GreenCycle Pod A PR #39 merged and closed Issue 1 because its description said `issue fixed #1`. Faculty reopened GreenCycle Issue 1 and returned its tracker card to **Todo**. Both Issue 1 pages now explain what PR #39 covered and what the pods should check next. Their original checklist boxes still need confirmation.
+
 The `faculty` GitHub team has **Write** access to all six trackers. The team also has **Maintain** access to all 12 repositories. On 22 December, `bipulshahi` and `ashwinpertigu` were accepted team members. Dibya's invitation was still pending; she gains team access after accepting it.
 
 ## Faculty maintenance
