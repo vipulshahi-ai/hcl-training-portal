@@ -4,6 +4,13 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.14.1 | Version 31, 21 December 2026 5:21 PM IST | 0ff4524 | Deployed; generic Faculty labels, active named account and retired setup access verified |
+| 0.14.0 | Version 30, 21 December 2026 4:58 PM IST | 8bc798835131539d3adb06eab1c69efc36f56409 | Deployed; seven-character codes issued, separate faculty/module class and combined Excel preparation verified |
+| 0.13.0 | Version 29, 21 December 2026 4:36 PM IST | 6654b8a4f26b2bf5b52d50649d9ef2eb0fe1a4e5 | Deployed; owner setup sign-in and live attendance controls verified; named activation pending |
+| 0.12.0 | Version 28, 21 December 2026 11:09 AM IST | 707ba7b7112c0cfcefbf1bab459acd0266d2b1ad | Deployed; Quiz 2 published, Sheet readback and faculty configuration verified |
+| 0.11.2 | Version 27, 20 December 2026 9:42 PM IST | 6f4b1e87ecdfd2578f4752b2ee4bb0da3354b83b | Deployed; project guide card keeps Download PDF only |
+| 0.11.1 | Version 26, 20 December 2026 2:55 PM IST | 7250cba36729ff75f73fbd2cd6b02d50b55f0f6f | Deployed; signed-in card and action targets verified; test browser cancels download and cannot display native PDF |
+| 0.11.0 | Version 25, 20 December 2026 2:10 PM IST | 771281cf1c4847cac3ae7fe58fe28284742806ef | Deployed; student PR save, exact Sheet/Drive receipt and faculty display verified |
 | 0.10.0 | Version 24, 18 December 2026 11:11 AM IST | ef11548a47df52a3a9dd792286933bc1edd63b8d | Deployed; 30-question Quiz 1, live faculty configuration and retained completion verified; live trial pending test sign-in |
 | 0.9.1 | Version 15, 14 December 2026 9:39 PM IST | 5c26973ebe089adf6b9c694cc328b9f7aa87684d | Deployed; exact-byte receipts verified in Drive and Sheet; latest evidence visible to faculty |
 | 0.9.0 | Version 14, 14 December 2026 9:24 PM IST | 12ee63756dab2dedca73de9fd6c4a10da9095ac9 | Deployed; short activities and PDF cache; superseded by receipt correction |
@@ -13,6 +20,58 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.14.1
+
+All portal role labels now show Faculty, including the backend owner account. The backend OWNER/FACULTY permission checks remain intact. Setup and recovery text use the same generic faculty wording. TypeScript, the Google build and faculty authentication/permission contracts passed. [CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50793864444); [Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50793877815). Both live editor files matched the reviewed source. Version 31 retained the existing URL, owner and audience. Fresh sign-in showed generic Account recovery and no retired setup-key option. The role column is fixed to Faculty in the deployed component; existing signed-in tabs need refresh/sign-in to load it.
+
+Bipul's manual password setup was independently confirmed by native Sheet ACTIVE status and successful signed-in account management. Dibya and Ashwin's faculty-team invitations were sent and read back as pending. Each invitation includes the faculty team; all twelve repository assignments were verified as Maintain. Tracker setup remains approval-blocked; no boards or imports were created by the rejected action.
+
+## Application 0.14.0
+
+Prepared the requested 7-character faculty one-time login codes. Successful code sign-in opens only password setup; it cannot access the faculty dashboard. The code works once, and setup sessions expire after ten minutes. A new code cancels an earlier pending setup session. Production password storage and the owner recovery flow stay unchanged.
+
+New attendance classes use distinct faculty/module/campus/date keys. Faculty can mark/export their own classes; the owner can manage each faculty's classes and export all classes together. Earlier imported and portal entries remain separate without guessing their owner/module. New Drive evidence uses campus/faculty/module/date folders. Same-day Excel columns include module and faculty headings; student records/exports show these details too. Roster refresh preserves named class entries.
+
+TypeScript, Google build and all eight JavaScript suites passed, including first-code consumption, dashboard blocking before password setup, independent same-day teachers/modules, scope rejection, import preservation and distinct Excel headings. [CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50790136320); [Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50790155227). Both editor files matched the reviewed source before deploying Version 30. Independent native Sheet readback verified all three profiles. The owner issued three new seven-character codes, replacing their unused long codes; the new codes are recorded only in the private credential document. All passwords remain unset until their owners complete setup.
+
+Live attendance verification loaded Dibya / Module 5 / GU / 21 December as a new class with 30 unmarked students. Earlier attendance remained separate. The combined GU Excel action returned “Excel prepared: 30 students and 8 class columns” with no app error. Disk download still needs a normal browser check because the test browser does not return the file. No live attendance save occurred. Named owner password setup and GitHub CLI scope authorization remain manual steps.
+
+## Application 0.13.0
+
+Prepared separate owner/faculty accounts, one-time password activation/reset, named audit actors, Present/Absent attendance buttons and campus Excel exports. The owner's manual activation retires the shared faculty key. The private registry's unintended Anyone-with-link reader permission was removed; independent Drive metadata confirmed `shared: false` and owner-only access.
+
+TypeScript and Google production build passed. All 18 Python tests and eight JavaScript suites passed, including faculty role isolation, reset/session revocation, hash interoperability, campus export filtering, literal Excel cells, blanks and frozen headings. Production dependency audit reported zero vulnerabilities. [CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50786070009); [Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50786101969). Both editor files matched the reviewed source; Version 29 retained the existing owner, audience and URL. Fresh owner-setup sign-in showed 52 real students. Loading the existing GU class showed the saved 2-hour duration and Present/Absent buttons without changing attendance. The live Excel action completed preparation without a visible app error, but the test browser did not return a completed download; manual download remains to verify. Three named profiles are filled in the creation form, with access-grant confirmation pending. GitHub invitations and project creation need the CLI's missing admin:org and project scopes. See the faculty/project checklist for actual live status.
+
+## Application 0.12.0
+
+Quiz 2 - Docker in practice has 20 new scenario questions, automatic explanations and a 14/20 completion target. Students can select published quizzes in Practice & tests, which opens Quiz 2 by default. The title and questions omit source-part labels. Quiz 1 definitions, stored results and its checkpoint remain unchanged. The separate published checkpoint is `m18-quiz-2`, sequence 16, linked to `docker-quiz-2` version 1. It adds zero faculty course marks.
+
+TypeScript, production build, 18 Python tests and all seven JavaScript suites passed. New contracts verify the 13/20 versus 14/20 boundary, retained best-score completion, Quiz 1 isolation, safe public question metadata, publication filtering, rejected incomplete/stale submissions, and exact Sheet/Drive attempt snapshots. [CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50736500027); [Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50736499428). The live backend matched the preceding release before editing; both final editor files matched the reviewed source. Version 28 retained the existing owner, audience and URL.
+
+Publication added only `milestones!A17:K17`, preserving the existing row style and hidden JSON column. Native value/format readback and Google Sheets visual inspection passed. Quiz 1's K13 JSON remained identical. Fresh faculty sign-in showed Quiz 2 as Open, with the correct quiz/version, instructions and 70% target. Private evidence is in `.private/quiz2-deployment/`. No new live student attempt is claimed; grading and persistence were exercised by the service contracts. See [Quiz 2 maintenance](QUIZ2_DOCKER.md).
+
+## Application 0.11.2
+
+The project guide card now has one **Download PDF** button. Open guide was removed at the owner's request; the existing download action and PDF remain unchanged. Download failure text now asks students to retry the remaining button. The production build and [GitHub CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50648485961), and [GitHub Pages deployed successfully](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50648486214). Both Apps Script editor files matched the reviewed local source; the existing web app was updated to Version 27 with the same URL, owner and audience. The browser download limitation recorded below remains; no new completed file-save claim is made. Existing signed-in tabs need a refresh to load the simplified card.
+
+## Application 0.11.1
+
+Student Project workspace now starts with **Getting started with your project**, **Open guide** and **Download PDF**. The card appears before pod selection and above joined-pod details. The public PDF keeps a stable filename; its 2,977,310 downloaded bytes match the final guide exactly (SHA-256 `24727efdaea692444f202f0102587e8565403307f370510952b3c25cfbef71b9`). GitHub serves it as `application/pdf` with CORS `*`, supporting downloads from the Google iframe. Existing identity, pod, submission and marking logic is unchanged.
+
+TypeScript, production build, embedding and backend contract checks passed locally; [GitHub CI passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50607057856). [GitHub Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50607070781). Both Apps Script editor files matched the reviewed local source; the existing web app was updated to Version 26 without changing its owner, audience or URL.
+
+After the owner signed into the excluded QA profile, the live Project workspace displayed the heading and both controls. Open guide opened a new tab at the exact published PDF URL. The in-app browser's native PDF viewer stayed blank and its PDF export timed out. Download PDF changed to Downloading, fetched the file and triggered a browser download with suggested filename `Getting_started_with_your_project.pdf` and total size 2,977,310 bytes. The test browser then reported `Page.downloadProgress` as `canceled`, receivedBytes 0, so a completed file save from the button is not verified. The public file's independent HTTP download matches the original PDF exactly. Regular-browser viewing and saving still need manual confirmation; neither is reported as a full pass. No password, student records, marks or pod membership changed. Private evidence is in `.private/guide-deployment/button-verification.json` and `student-guide-card-detail.jpg`.
+
+See [guide maintenance](PROJECT_GETTING_STARTED_GUIDE.md).
+
+## Application 0.11.0
+
+Project pods now have a + Add PR form and Open PRs for review list. The server derives identity and pod membership, verifies the PR repository, author and dev base, rejects duplicates and saves Sheets rows with Drive receipts. Faculty see each pod's entries. Check status explicitly refreshes GitHub state; merged/closed records remain in Other PRs. This does not send GitHub review requests or approve/merge PRs.
+
+Verification before deployment: 18 Python tests, all seven JavaScript suites, TypeScript and the Google production build passed. Contracts cover spoofed identity, cross-pod access, author/base checks, drafts, closed PRs, duplicate entries, GitHub failure, state refresh and exact-byte Drive receipts. The existing Apps Script deployment was updated to Version 25 on 20 December 2026 at 2:10 PM IST, keeping its owner, audience and URL. Both editor files matched the reviewed local source. The live baseline matched the preceding release. [GitHub Pages deployment passed](https://github.com/vipulshahi-ai/hcl-training-portal/actions/runs/50602287167). Faculty sign-in and all 12 pod PR sections are verified. The QA profile is already a member of NewsSnap Pod B with access ready. The owner signed into the existing excluded QA profile without a password reset. A live save of Issue 1 and PR #39 persisted in project_reviews, produced a private 431-byte Drive JSON file, and appeared under NewsSnap Pod B after fresh faculty navigation. The downloaded file matched both the recorded contents and exact-byte SHA-256 receipt. Add-form, saved-entry and faculty screenshots were captured for the guide. No password, real student work, attendance or marks were changed.
+
+See [usage and storage](PROJECT_PR_REVIEWS.md).
 
 ## Application 0.10.0
 

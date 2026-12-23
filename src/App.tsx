@@ -29,6 +29,7 @@ import {
 import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
 import { FacultyAttendance } from './FacultyAttendance';
+import { FacultyAccounts, FacultySignIn } from './FacultyAccounts';
 import { StudentProjects, FacultyProjects } from './Projects';
 import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
 import { PdfCache } from './pdfCache';
@@ -129,6 +130,8 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
     faculty_google_client_id: string;
     hcl_id_only: boolean;
     student_passwords?: boolean;
+    faculty_accounts?: boolean;
+    faculty_legacy_access?: boolean;
   } | null>(null);
   useEffect(() => {
     api<typeof health>('/health')
@@ -180,6 +183,7 @@ function Login({ onLogin }: { onLogin: (a: Auth) => void }) {
       setBusy(false);
     }
   }
+  if(mode==='faculty'&&health?.faculty_accounts) return <FacultySignIn onLogin={onLogin} onStudent={()=>setMode('login')} legacyAllowed={!!health.faculty_legacy_access}/>;
   return (
     <div className="login-page">
       <section className="login-story">
@@ -519,7 +523,7 @@ function App() {
   if (auth.role === 'student' && auth.mustSetPassword)
     return <SetPassword auth={auth} onDone={() => setAuth({ ...auth, mustSetPassword: false })} onLogout={logout} />;
   return auth.role === 'faculty' ? (
-    <Faculty onLogout={logout} />
+    <Faculty auth={auth} onLogout={logout} />
   ) : (
     <StudentWorkspace auth={auth} onLogout={logout} />
   );
@@ -606,7 +610,7 @@ function SetPassword({ auth, onDone, onLogout }: { auth: Auth; onDone: () => voi
 
 function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
   const [page, setPage] = useState<Page>('overview'),
-    [practiceId, setPracticeId] = useState('docker-module18-final'),
+    [practiceId, setPracticeId] = useState('docker-quiz-2'),
     [data, setData] = useState<Dashboard | null>(null),
     [error, setError] = useState('');
   const [mobile, setMobile] = useState(false),
@@ -845,7 +849,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
               {page === 'submissions' && (
                 data.journey ? <StudentJourney resources={data.resources} onResource={resource} onChange={load} onPractice={(id)=>{setPracticeId(id);go('practice');}} /> : <SubmissionsPage data={data} reload={load} notify={setToast} />
               )}
-              {page === 'practice' && <PracticePage key={practiceId} quizId={practiceId} data={data} reload={load} />}
+              {page === 'practice' && <PracticePage key={practiceId} quizId={practiceId} data={data} reload={load} onSelect={setPracticeId} />}
               {page === 'projects' && <StudentProjects onChange={load} />}
               <footer className="workspace-footer">
                 <span>HCL Training · Learning Workspace</span>
@@ -1109,7 +1113,7 @@ function Overview({
               .slice(-3)
               .reverse()
               .map((r) => (
-                <div className="timeline-item" key={r.date}>
+                <div className="timeline-item" key={r.session_id||r.date}>
                   <span className={`timeline-dot ${r.status.toLowerCase()}`} />
                   <div>
                     <strong>{fmtDate(r.date, true)}</strong>
@@ -1223,11 +1227,11 @@ function AttendancePage({ data }: { data: Dashboard }) {
   const a = data.attendance;
   function exportCsv() {
     const rows = [
-      ['HCL ID', 'Date', 'Status'],
-      ...a.records.map((r) => [data.student.hcl_id, r.date, r.status]),
+      ['HCL ID', 'Date', 'Module', 'Faculty', 'Duration (hours)', 'Status'],
+      ...a.records.map((r) => [data.student.hcl_id, r.date, r.module_id?`Module ${r.module_id.slice(1)}`:'Earlier attendance',r.faculty_name||'',r.duration_hours?String(r.duration_hours):'',r.status]),
     ];
     const csv = rows
-      .map((row) => row.map((v) => `"${v.replaceAll('"', '""')}"`).join(','))
+      .map((row) => row.map((v) => `"${(/^[=+@-]/.test(v)?"'"+v:v).replaceAll('"', '""')}"`).join(','))
       .join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     const anchor = document.createElement('a');
@@ -1295,7 +1299,7 @@ function AttendancePage({ data }: { data: Dashboard }) {
             </thead>
             <tbody>
               {a.records.map((r) => (
-                <tr key={r.date}>
+                <tr key={r.session_id||r.date}>
                   <td>
                     <strong>{fmtDate(r.date)}</strong>
                   </td>
@@ -1307,7 +1311,7 @@ function AttendancePage({ data }: { data: Dashboard }) {
                       {label(r.status)}
                     </Pill>
                   </td>
-                  <td className="muted">{data.demo ? 'Sample record' : 'Attendance roster'}</td>
+                  <td className="muted">{r.module_id?`Module ${r.module_id.slice(1)} · ${r.faculty_name}${r.duration_hours?` · ${r.duration_hours} hr`:''}`:data.demo ? 'Sample record' : 'Earlier attendance'}</td>
                 </tr>
               ))}
             </tbody>
@@ -1454,10 +1458,12 @@ function SubmissionsPage({
   );
 }
 
-function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () => Promise<void>; quizId: string }) {
+function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; reload: () => Promise<void>; quizId: string; onSelect: (id: string) => void }) {
+  const quizList = data.practice_quizzes || [];
+  const selectedQuiz = quizList.find(q => q.id === quizId);
   const [questions, setQuestions] = useState<Question[] | null>(null),
     [quizVersion, setQuizVersion] = useState('1'),
-    [quizTitle, setQuizTitle] = useState(quizId === 'docker-module18-final' ? 'Quiz 1 - Docker Parts 1-4' : 'Module 18 Docker practice'),
+    [quizTitle, setQuizTitle] = useState(selectedQuiz?.title || (quizId === 'docker-quiz-2' ? 'Quiz 2 - Docker in practice' : quizId === 'docker-module18-final' ? 'Quiz 1 - Docker Parts 1-4' : 'Module 18 Docker practice')),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<PracticeResult | null>(null),
     [error, setError] = useState(''),
@@ -1494,6 +1500,11 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
   return (
     <>
       {error && <ErrorBox message={error} />}
+      {quizList.length > 1 && <label className="panel">Choose a quiz
+        <select value={quizId} onChange={e => onSelect(e.target.value)}>
+          {quizList.map(q => <option key={q.id} value={q.id}>{q.title} ({q.question_count} questions)</option>)}
+        </select>
+      </label>}
       <section className="practice-intro panel">
         <span className="practice-icon">
           <Code2 size={29} />
@@ -1502,7 +1513,7 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
           <Pill tone="teal">Ungraded practice</Pill>
           <h2>{quizTitle}</h2>
           <p>
-            {quizId === 'docker-module18-final' ? 'Answer 30 questions from Hands-on Parts 1-4. Read commands, Dockerfiles and error scenarios. Reach 21/30. Submit to see the answers and fixes.' : 'Practise from the course resources. Submit to see the answers and fixes.'}
+            {quizId === 'docker-quiz-2' ? 'Answer 20 practical scenarios. Read the commands, output and code. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-module18-final' ? 'Answer 30 questions from Hands-on Parts 1-4. Read commands, Dockerfiles and error scenarios. Reach 21/30. Submit to see the answers and fixes.' : 'Practise from the course resources. Submit to see the answers and fixes.'}
           </p>
         </div>
         {!questions && (
@@ -1615,10 +1626,10 @@ function PracticePage({ data, reload, quizId }: { data: Dashboard; reload: () =>
   );
 }
 
-function Faculty({ onLogout }: { onLogout: () => void }) {
+function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
   const [students, setStudents] = useState<Student[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'projects'>('roster'),
+    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'projects' | 'accounts'>('roster'),
     [search, setSearch] = useState(''),
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
@@ -1758,8 +1769,9 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
           <button className={page === 'learning' ? 'selected' : ''} onClick={() => setPage('learning')}>Learning & reports</button>
           <button className={page === 'attendance' ? 'selected' : ''} onClick={() => setPage('attendance')}>Class attendance</button>
           <button className={page === 'projects' ? 'selected' : ''} onClick={() => setPage('projects')}>Project pods</button>
+          <button className={page === 'accounts' ? 'selected' : ''} onClick={() => setPage('accounts')}>Faculty accounts</button>
         </div>
-        {page === 'roster' ? (
+        {page === 'accounts' ? <FacultyAccounts auth={auth} onLogout={()=>void onLogout()}/> : page === 'roster' ? (
           <section className="panel">
             <div className="panel-heading">
               <div>
@@ -1915,7 +1927,7 @@ function Faculty({ onLogout }: { onLogout: () => void }) {
               ))
             )}
           </section>
-        ) : page === 'attendance' ? <FacultyAttendance onSaved={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
+        ) : page === 'attendance' ? <FacultyAttendance auth={auth} onSaved={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
         <footer className="workspace-footer">
           <span>HCL Training · Faculty workspace</span>
           <span>Roster records remain private.</span>

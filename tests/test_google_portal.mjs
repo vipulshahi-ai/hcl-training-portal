@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, pbkdf2Sync } from 'node:crypto';
 
 // Contract tests exercise the deployable Apps Script entry point with in-memory
 // Google service fakes. Production persistence is verified separately in Google.
-const props = new Map([['DATA_SPREADSHEET_ID','test-registry'],['HCL_ID_ONLY','true']]);
+const props = new Map([['DATA_SPREADSHEET_ID','test-registry'],['HCL_ID_ONLY','true'],['PROJECT_LOCK_AT','2099-12-31T23:59:00+05:30']]); // Fixed future lock so tests do not depend on today's date.
 const cache = new Map(), sheets = new Map(), files = new Map();
 let writes = 0, driveWrites = 0;
 const range = (sheet,row,col,rows,cols) => ({
@@ -27,7 +27,7 @@ function folder(id) {
         getParents:()=>iterator([f]),makeCopy:(name,destination)=>destination.createFile(makeBlob(blob.value,blob.mime,name))};files.set(key,file);return file;
     }};folders.set(id,f);return f;
 }
-const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)})},
+const sandbox={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),setProperties:values=>Object.entries(values).forEach(([k,v])=>props.set(k,v)),deleteProperty:k=>props.delete(k)})},
   Session:{getActiveUser:()=>({getEmail:()=>''}),getEffectiveUser:()=>({getEmail:()=>'owner@example.test'})},
   Utilities:{getUuid:randomUUID,DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_,s)=>[...createHash('sha256').update(typeof s==='string'?s:Buffer.from(s)).digest()],
     newBlob:makeBlob,base64Decode:s=>[...Buffer.from(s,'base64')],base64Encode:s=>Buffer.from(s).toString('base64')},
@@ -43,6 +43,8 @@ vm.runInContext(readFileSync(new URL('../scripts/google/Journey.js',import.meta.
 vm.runInContext(readFileSync(new URL('../scripts/google/Attendance.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Projects.js',import.meta.url),'utf8'),sandbox);
 vm.runInContext(readFileSync(new URL('../scripts/google/Passwords.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/FacultyCrypto.js',import.meta.url),'utf8'),sandbox);
+vm.runInContext(readFileSync(new URL('../scripts/google/FacultyAccounts.js',import.meta.url),'utf8'),sandbox);
 for(const name of Object.keys(sandbox.PORTAL_SCHEMA_)) {
   const s=sheet(name);s.cells=[['record_id',...sandbox.PORTAL_SCHEMA_[name],'record_json']];sheets.set(name,s);
 }
@@ -132,7 +134,7 @@ props.set('FACULTY_KEY_HASH',sandbox.hash_('test-faculty-only-key'));
 const faculty=call('/auth/admin','POST',{key:'test-faculty-only-key'}).data.access_token;
 const journeyToken=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991001'}).data.access_token;
 let journey=call('/me/journey','GET',{},journeyToken).data;
-assert.equal(journey.items.length,15);assert.equal(journey.assigned,7);
+assert.equal(journey.items.length,16);assert.equal(journey.assigned,8);
 assert.equal(journey.items.reduce((n,i)=>n+i.milestone.maximum,0),100);
 assert.equal(journey.items[0].milestone.maximum,1);
 for(const item of journey.items) sandbox.put_(sandbox.context_(),'milestones',item.milestone.id,{...item.milestone,published:false});
@@ -428,6 +430,46 @@ githubReply=()=>({code:201,body:{}});
 assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'INVITED');
 githubReply=()=>({code:204});
 assert.equal(call('/me/project/refresh','POST',{},pa).data.membership.invite_status,'ACTIVE');
+// PR list: server-owned identity/pod, GitHub checks and durable receipts.
+let pullState = 'open', pullDraft = false, pullMerged = null, pullAuthor = 'student-a', pullBase = 'dev', pullFailure = false;
+const prBody = {issue:'Issue 1',pr_url:'https://github.com/gu-code-dev/parkeasy-pod-a/pull/39',name:'Forged name',student_id:'b',project_id:'hireflow',pod_id:'b'};
+githubReply=(url,o)=>url.includes('/pulls/') ? (pullFailure ? {code:503,body:{}} : {code:200,body:{number:39,state:pullState,draft:pullDraft,merged_at:pullMerged,user:{login:pullAuthor},base:{ref:pullBase,repo:{full_name:'gu-code-dev/parkeasy-pod-a'}}}}) : {code:204};
+assert.equal(call('/me/project/reviews','POST',prBody,faculty).status,403);
+assert.equal(call('/me/project/reviews','POST',{...prBody,pr_url:'https://github.com/gu-code-dev/parkeasy-pod-b/pull/39'},pa).status,400,'Reject another pod');
+assert.equal(call('/me/project/reviews','POST',{...prBody,pr_url:'https://github.com.evil.test/gu-code-dev/parkeasy-pod-a/pull/39'},pa).status,400);
+pullAuthor='student-b';assert.equal(call('/me/project/reviews','POST',prBody,pa).status,403,'Reject another author');pullAuthor='student-a';
+pullBase='main';assert.equal(call('/me/project/reviews','POST',prBody,pa).status,400,'Require dev base');pullBase='dev';
+pullDraft=true;assert.equal(call('/me/project/reviews','POST',prBody,pa).status,400);pullDraft=false;
+pullState='closed';assert.equal(call('/me/project/reviews','POST',prBody,pa).status,400);pullState='open';
+pullFailure=true;assert.equal(call('/me/project/reviews','POST',prBody,pa).status,503);pullFailure=false;
+assert.equal(sandbox.records_(sandbox.context_(),'project_reviews').length,0);
+const addedPr=call('/me/project/reviews','POST',prBody,pa);
+assert.equal(addedPr.ok,true);assert.equal(addedPr.data.name,'Test Student A');assert.equal(addedPr.data.state,'OPEN');
+assert.equal(JSON.stringify(addedPr).includes('Forged name'),false);
+assert.equal(JSON.stringify(addedPr).includes('HCLTFP'),false);
+const prStored=sandbox.records_(sandbox.context_(),'project_reviews')[0];
+assert.equal(prStored.student_id,'a');assert.equal(prStored.project_id,'parkeasy');assert.equal(prStored.pod_id,'a');
+assert.equal(files.has(prStored.file_id),true,'Drive snapshot saved');
+assert.equal(createHash('sha256').update(files.get(prStored.file_id).getBlob().value).digest('hex'),prStored.artifact.sha256);
+assert.equal(JSON.parse(files.get(prStored.file_id).getBlob().getDataAsString()).pr_url,prBody.pr_url);
+const prWrites=driveWrites;
+assert.equal(call('/me/project/reviews','POST',prBody,pa).status,409);assert.equal(driveWrites,prWrites);
+assert.equal(call('/me/project','GET',{},pa).data.reviews.length,1);
+assert.equal(call('/me/project','GET',{},pb).data.reviews.length,0,'Another pod cannot read it');
+assert.equal(call('/me/project/reviews/refresh','POST',{review_id:prStored.review_id},pb).status,403);
+assert.equal(call('/admin/projects/reviews/refresh','POST',{review_id:prStored.review_id},pa).status,403);
+assert.equal(call('/admin/projects','GET',{},faculty).data.pods.find(p=>p.repo===prStored.repo).reviews[0].name,'Test Student A');
+pullState='closed';pullMerged='2026-12-20T09:00:00Z';
+assert.equal(call('/me/project/reviews/refresh','POST',{review_id:prStored.review_id},pa).data.state,'MERGED');
+assert.equal(sandbox.records_(sandbox.context_(),'project_reviews')[0].state,'MERGED');
+pullState='open';pullMerged=null;
+props.set('PROJECT_LOCK_AT','2020-01-01T00:00:00+05:30');
+assert.equal(call('/admin/projects/reviews/refresh','POST',{review_id:prStored.review_id},faculty).data.state,'OPEN');
+props.set('PROJECT_LOCK_AT','2099-12-31T23:59:00+05:30');
+githubReply=(url,o)=>o.headers.Authorization ? {code:403,body:{}} : {code:200,body:{number:39,state:'open',draft:false,user:{login:'student-a'},base:{ref:'dev',repo:{full_name:prStored.repo}}}};
+assert.equal(call('/me/project/reviews/refresh','POST',{review_id:prStored.review_id},pa).ok,true);
+assert.equal(JSON.stringify(call('/me/project','GET',{},pa)).includes('test-token'),false);
+
 githubReply=()=>({code:422,body:{}});
 props.set('PROJECT_SIGNUP','closed');
 const pc=call('/admin/projects','GET',{},faculty).data;assert.equal(pc.pods.length,12);assert.equal(pc.token_set,true);assert.ok(Array.isArray(pc.not_joined));assert.equal(pc.joined_students+pc.not_joined.length,pc.total_students);assert.ok(pc.not_joined.every(n=>!pc.pods.some(p=>p.members.some(m=>m.student_id===n.student_id))),'not_joined excludes pod members');
@@ -462,7 +504,7 @@ assert.ok(github.some(g=>g.method==='DELETE'&&g.url.includes('/hireflow-pod-b/co
 assert.equal(call('/me/project','GET',{},pb).data.membership.repo,'gu-code-dev/kisanmandi-pod-b');
 assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'b'},faculty).status,400);
 assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'a'},pb).status,403,'Students cannot use faculty move');
-props.delete('PROJECT_LOCK_AT');
+props.set('PROJECT_LOCK_AT','2099-12-31T23:59:00+05:30');
 props.delete('POD_CAPACITY');props.delete('GITHUB_TOKEN');
 
 // Passwords: hashed only, required once set, attempt limit, faculty reset.
@@ -502,6 +544,148 @@ const actualBytes=files.get(unicodeReceipt.file_id).getBlob().value;
 assert.equal(unicodeReceipt.sha256,createHash('sha256').update(actualBytes).digest('hex'));
 assert.equal(unicodeReceipt.byte_length,actualBytes.length);
 sandbox.Utilities.computeDigest=originalDigest;
-const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js','Passwords.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
+// Quiz 2: separate publication, grading boundary, receipts and progress isolation.
+const quiz2Plan=JSON.parse(readFileSync(new URL('../content/quiz2-docker.json',import.meta.url),'utf8'));
+const q2=quiz2Plan.quiz, q2m=quiz2Plan.milestone;
+assert.equal(q2.questions.length,20);
+assert.equal(new Set(q2.questions.map(q=>q.id)).size,20);
+const oldPrompts=new Set(finalPlan.quiz.questions.map(q=>q.prompt.trim().toLowerCase()));
+for(const q of q2.questions) {
+  assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);
+  assert.ok(Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4);
+  assert.ok(q.source_refs.length&&q.explanation);
+  assert.equal(oldPrompts.has(q.prompt.trim().toLowerCase()),false,'No copied Quiz 1 prompts');
+  assert.equal(finalPlan.quiz.questions.some(old=>old.id===q.id),false);
+  assert.equal(/\bparts?\s*[1-4]\b/i.test([q.topic,q.prompt,q.code,...q.options].join(' ')),false,'No part labels in student questions');
+}
+assert.deepEqual([0,1,2,3].map(a=>q2.questions.filter(q=>q.answer===a).length),[5,5,5,5]);
+sandbox.put_(sandbox.context_(),'milestones',q2m.id,q2m);
+const catalog=()=>call('/me/dashboard','GET',{},qaToken).data.practice_quizzes;
+assert.ok(catalog().some(q=>q.id===q2.id&&q.question_count===20));
+assert.equal(JSON.stringify(catalog()).includes('explanation'),false);
+sandbox.put_(sandbox.context_(),'milestones',q2m.id,{...q2m,published:false});
+assert.equal(catalog().some(q=>q.id===q2.id),false,'Unpublished quizzes stay outside the selector');
+sandbox.put_(sandbox.context_(),'milestones',q2m.id,q2m);
+const publicQ2=call('/practice/'+q2.id,'GET',{},qaToken);
+assert.equal(publicQ2.data.questions.length,20);
+assert.ok(publicQ2.data.questions.every(q=>!('answer' in q)&&!('explanation' in q)&&!('source_refs' in q)));
+const beforeQ2=call('/me/journey','GET',{},qaToken).data.items.find(i=>i.milestone.id===quizConfig.id);
+const q2Submit=correct=>call('/practice/submit','POST',{quiz_id:q2.id,quiz_version:q2.version,score:999,answers:Object.fromEntries(q2.questions.map((q,i)=>[q.id,i<correct?q.answer:(q.answer+1)%4]))},qaToken);
+assert.equal(q2Submit(13).data.passed,false);
+const q2Passed=q2Submit(14);assert.equal(q2Passed.data.score,14);assert.equal(q2Passed.data.maximum,20);assert.equal(q2Passed.data.passed,true);assert.equal(q2Passed.data.official,false);
+q2Submit(0);
+const afterQ2=call('/me/journey','GET',{},qaToken).data;
+assert.equal(afterQ2.items.find(i=>i.milestone.id===q2m.id).state,'COMPLETED');
+assert.equal(afterQ2.items.find(i=>i.milestone.id===q2m.id).practice.best_score,14);
+assert.equal(afterQ2.items.find(i=>i.milestone.id===quizConfig.id).practice.best_score,beforeQ2.practice.best_score,'Quiz 2 cannot rewrite Quiz 1');
+const q2Grade=sandbox.records_(sandbox.context_(),'grades').find(g=>g.grade_id===q2Passed.data.attempt_id);
+const q2Receipt=JSON.parse(files.get(q2Grade.file_id).getBlob().getDataAsString());
+assert.equal(q2Grade.status,'PRACTICE_ONLY');assert.equal(q2Receipt.quiz_snapshot.id,q2.id);assert.equal(q2Receipt.quiz_snapshot.questions.length,20);assert.equal(q2Receipt.result.score,14);
+const q2Writes=driveWrites;
+assert.equal(call('/practice/submit','POST',{quiz_id:q2.id,quiz_version:'stale',answers:{}},qaToken).status,409);
+assert.equal(call('/practice/submit','POST',{quiz_id:q2.id,quiz_version:q2.version,answers:{}},qaToken).status,400);
+assert.equal(q2Writes,driveWrites,'Rejected forms create no evidence files');
+// Attendance exports preserve saved dates, source flags and unmarked values.
+const exportBefore=writes;
+sandbox.put_(sandbox.context_(),'attendance','export-holiday',{attendance_id:'export-holiday',student_id:'a',date:'2026-12-13',status:'EXCLUDED',source_status:'Holiday'});
+sandbox.put_(sandbox.context_(),'class_sessions','GU:2026-12-14',{session_id:'GU:2026-12-14',campus:'GU',date:'2026-12-14',duration_hours:2});
+const attendanceExport=call('/admin/attendance/export/GU','GET',{},faculty);
+assert.equal(attendanceExport.ok,true);
+assert.deepEqual([...attendanceExport.data.dates].sort(),attendanceExport.data.dates);
+const exportStudent=attendanceExport.data.rows.find(r=>r.hcl_id==='HCLTFP9991001');
+assert.equal(exportStudent.statuses[attendanceExport.data.dates.indexOf('2026-12-13')],'Holiday');
+assert.equal(exportStudent.statuses[attendanceExport.data.dates.indexOf('2026-12-14')],'');
+assert.equal(attendanceExport.data.rows.some(r=>r.hcl_id==='HCLTFP9991002'),false,'Campus exports cannot mix students');
+assert.equal(call('/admin/attendance/export/GU','GET',{},qaToken).status,403);
+assert.equal(writes,exportBefore+2,'Export reads create no data writes');
+
+// Faculty accounts: established PBKDF2 interoperability, private codes, role
+// boundaries, one-time activation, versioned sessions and owner recovery.
+assert.equal(sandbox.FACULTY_PASSWORD_ROUNDS_,600000);
+assert.equal(sandbox.FacultyKdf.derive([...Buffer.from('password')],[...Buffer.from('salt')],3),pbkdf2Sync('password','salt',3,32,'sha256').toString('hex'));
+// Fast logical flow tests; production work factor is asserted above.
+sandbox.FACULTY_PASSWORD_ROUNDS_=1000;
+const staffProfiles=[{name:'Test Owner',email:'owner@example.test',role:'OWNER'},{name:'Test Faculty A',email:'faculty-a@example.test',role:'FACULTY'},{name:'Test Faculty B',email:'faculty-b@example.test',role:'FACULTY'}];
+assert.equal(call('/auth/faculty/provision','POST',{profiles:staffProfiles},qaToken).status,403);
+assert.equal(call('/auth/faculty/provision','POST',{profiles:[staffProfiles[0],staffProfiles[0],staffProfiles[2]]},faculty).status,400);
+const provisioned=call('/auth/faculty/provision','POST',{profiles:staffProfiles},faculty);assert.equal(provisioned.ok,true);
+assert.equal(provisioned.data.profiles.length,3);assert.equal(provisioned.data.invitations.length,3);
+assert.ok(provisioned.data.invitations.every(i=>/^[A-HJ-NP-Z2-9]{7}$/.test(i.activation_code)),'Faculty access codes contain exactly seven clear letters/numbers');
+assert.equal(call('/auth/faculty/provision','POST',{profiles:staffProfiles},faculty).status,409);
+const inviteA=provisioned.data.invitations.find(i=>i.email==='faculty-a@example.test'),inviteOwner=provisioned.data.invitations.find(i=>i.email==='owner@example.test');
+assert.equal(JSON.stringify([...sheets.values()].map(s=>s.cells)).includes(inviteA.activation_code),false,'Codes never enter registry receipts');
+const activate=(invite,password)=>call('/auth/faculty/activate','POST',{email:invite.email,activation_code:invite.activation_code,password,confirm_password:password});
+assert.equal(activate(inviteA,'short1').status,400);
+const staffA=activate(inviteA,'Faculty-test-1234');assert.equal(staffA.ok,true);assert.equal(staffA.data.faculty_role,'FACULTY');
+assert.equal(activate(inviteA,'Another-test-1234').status,401,'Activation codes cannot be reused');
+assert.equal(call('/admin/faculty/accounts','GET',{},staffA.data.access_token).status,403);
+assert.equal(call('/auth/faculty/reset-code','POST',{faculty_id:provisioned.data.profiles[0].faculty_id},staffA.data.access_token).status,403);
+const ownerActivated=activate(inviteOwner,'Owner-test-1234');assert.equal(ownerActivated.ok,true);assert.ok(ownerActivated.data.recovery_code);
+assert.equal(call('/auth/admin','POST',{key:'test-faculty-only-key'}).status,401,'Shared key stops after named owner activation');
+assert.equal(call('/admin/students','GET',{},faculty).status,401,'Old shared-key sessions stop too');
+assert.equal(call('/auth/faculty/login','POST',{email:'OWNER@EXAMPLE.TEST',password:'Owner-test-1234'}).ok,true);
+assert.equal(call('/auth/faculty/login','POST',{email:'owner@example.test',password:'wrong-pass'}).status,401);
+const ownerProfiles=call('/admin/faculty/accounts','GET',{},ownerActivated.data.access_token);
+assert.equal(ownerProfiles.data.profiles.length,3);assert.equal(JSON.stringify(ownerProfiles).includes('password_hash'),false);
+const resetA=call('/auth/faculty/reset-code','POST',{faculty_id:staffA.data.faculty_id},ownerActivated.data.access_token);assert.equal(resetA.ok,true);
+assert.equal(call('/auth/faculty/login','POST',{email:inviteA.email,password:'Faculty-test-1234'}).ok,true,'Issuing a code does not invalidate the current password');
+const staffReset=activate(resetA.data,'Updated-test-1234');assert.equal(staffReset.ok,true);
+assert.equal(call('/admin/students','GET',{},staffA.data.access_token).status,401,'Password reset invalidates old named sessions');
+assert.equal(call('/auth/faculty/login','POST',{email:inviteA.email,password:'Faculty-test-1234'}).status,401);
+assert.equal(call('/auth/faculty/login','POST',{email:inviteA.email,password:'Updated-test-1234'}).ok,true);
+const recoverOwner=activate({email:inviteOwner.email,activation_code:ownerActivated.data.recovery_code},'Recovered-test-1234');assert.equal(recoverOwner.ok,true);
+assert.notEqual(recoverOwner.data.recovery_code,ownerActivated.data.recovery_code);
+assert.equal(call('/admin/students','GET',{},ownerActivated.data.access_token).status,401);
+const serializedRegistry=JSON.stringify([...sheets.values()].map(s=>s.cells));
+assert.equal(serializedRegistry.includes('Faculty-test-1234'),false);assert.equal(serializedRegistry.includes('Owner-test-1234'),false);assert.equal(JSON.stringify(sheets.get('faculty_profiles').cells).includes('password_hash'),false);
+assert.equal(serializedRegistry.includes(resetA.data.activation_code),false);assert.equal(serializedRegistry.includes(ownerActivated.data.recovery_code),false);
+assert.equal(call('/me/dashboard','GET',{},qaToken).ok,true,'Faculty migration cannot disable student sessions');
+// A one-time code only opens password setup, never the faculty dashboard.
+const inviteB=provisioned.data.invitations.find(i=>i.email==='faculty-b@example.test');
+const codeLogin=call('/auth/faculty/login','POST',{email:inviteB.email,password:inviteB.activation_code.toLowerCase()});
+assert.equal(codeLogin.ok,true);assert.equal(codeLogin.data.must_set_password,true);
+assert.equal(call('/admin/students','GET',{},codeLogin.data.access_token).status,403);
+assert.equal(call('/admin/attendance/classes','GET',{},codeLogin.data.access_token).status,403);
+assert.equal(call('/auth/faculty/login','POST',{email:inviteB.email,password:inviteB.activation_code}).status,401,'Code is consumed at first successful login');
+assert.equal(call('/auth/faculty/set-password','POST',{password:'short1',confirm_password:'short1'},codeLogin.data.access_token).status,400);
+assert.equal(call('/auth/faculty/set-password','POST',{password:'Faculty-B-1234',confirm_password:'Different1234'},codeLogin.data.access_token).status,400);
+const staffB=call('/auth/faculty/set-password','POST',{password:'Faculty-B-1234',confirm_password:'Faculty-B-1234'},codeLogin.data.access_token);
+assert.equal(staffB.ok,true);assert.equal(staffB.data.must_set_password,undefined);
+assert.equal(call('/admin/students','GET',{},staffB.data.access_token).ok,true);
+assert.equal(call('/auth/faculty/set-password','POST',{password:'Other-pass1234',confirm_password:'Other-pass1234'},codeLogin.data.access_token).status,401,'Pending session cannot reset twice');
+// Same students/date, different faculty and modules: independent marks and exports.
+const teacherA=staffReset.data.access_token,teacherB=staffB.data.access_token,ownerToken=recoverOwner.data.access_token;
+const scopeA={campus:'GU',date:'2026-12-22',module_id:'m18'},scopeB={...scopeA,module_id:'m5'};
+const namedLoad=(body,token)=>call('/admin/attendance/load','POST',body,token);
+const a18=namedLoad(scopeA,teacherA);assert.equal(a18.ok,true);assert.equal(a18.data.exists,false);assert.ok(a18.data.students.every(s=>s.state==='UNMARKED'));
+const b5=namedLoad(scopeB,teacherB);assert.equal(b5.ok,true);
+const saveNamed=(scope,view,status,token)=>call('/admin/attendance/save','POST',{...scope,duration_hours:1,revision:view.revision,students:view.students.map(s=>({...s,state:status}))},token);
+assert.equal(saveNamed(scopeA,a18.data,'PRESENT',teacherA).ok,true);
+assert.equal(saveNamed(scopeB,b5.data,'ABSENT',teacherB).ok,true);
+assert.ok(namedLoad(scopeA,teacherA).data.students.every(s=>s.state==='PRESENT'));
+assert.ok(namedLoad(scopeB,teacherB).data.students.every(s=>s.state==='ABSENT'));
+const scopeA19={...scopeA,module_id:'m19'},a19=namedLoad(scopeA19,teacherA).data;
+assert.equal(saveNamed(scopeA19,a19,'ABSENT',teacherA).ok,true);
+const namedBefore=writes;
+assert.equal(namedLoad({...scopeA,faculty_id:staffB.data.faculty_id},teacherA).status,403);
+assert.equal(call('/admin/attendance/export/GU/all','GET',{},teacherA).status,403);
+assert.equal(namedLoad({...scopeA,module_id:'m99'},teacherA).status,400);
+assert.equal(writes,namedBefore,'Rejected faculty/module scope makes no writes');
+const ownClasses=call('/admin/attendance/classes','GET',{},teacherA).data.classes;
+assert.equal(ownClasses.length,2);assert.ok(ownClasses.every(c=>c.faculty_id===staffReset.data.faculty_id));
+const aExport=call('/admin/attendance/export/GU','GET',{},teacherA).data;
+assert.equal(aExport.dates.length,2);assert.ok(aExport.column_labels.some(s=>s.includes('Module 18')));assert.ok(aExport.column_labels.some(s=>s.includes('Module 19')));
+assert.deepEqual(Array.from(aExport.rows.find(r=>r.hcl_id==='HCLTFP9991001').statuses),['Present','Absent']);
+const bExport=call('/admin/attendance/export/GU','GET',{},teacherB).data;assert.equal(bExport.dates.length,1);assert.ok(bExport.column_labels[0].includes('Module 5'));
+const combined=call('/admin/attendance/export/GU/all','GET',{},ownerToken);assert.equal(combined.ok,true);assert.ok(combined.data.column_labels.filter(s=>s.startsWith('22-12-2026')).length===3);
+sandbox.syncRoster_(sandbox.context_());
+assert.ok(namedLoad(scopeA,teacherA).data.students.every(s=>s.state==='PRESENT'),'Roster refresh preserves each faculty/module class');
+const studentNamed=call('/me/dashboard','GET',{},qaToken);assert.equal(studentNamed.ok,true);
+const resetB=call('/auth/faculty/reset-code','POST',{faculty_id:staffB.data.faculty_id},ownerToken);
+const pendingB=call('/auth/faculty/login','POST',{email:inviteB.email,password:resetB.data.activation_code});assert.equal(pendingB.data.must_set_password,true);
+const newerB=call('/auth/faculty/reset-code','POST',{faculty_id:staffB.data.faculty_id},ownerToken);
+assert.equal(call('/auth/faculty/set-password','POST',{password:'No-longer-valid1234',confirm_password:'No-longer-valid1234'},pendingB.data.access_token).status,401,'A newer reset code invalidates an earlier pending session');
+assert.equal(JSON.stringify([...sheets.values()].map(s=>s.cells)).includes(newerB.data.activation_code),false);
+const functions=[...['Portal.js','Activities.js','Journey.js','Attendance.js','Projects.js','Passwords.js','FacultyAccounts.js'].map(n=>readFileSync(new URL('../scripts/google/'+n,import.meta.url),'utf8')).join('\n').matchAll(/^function (\w+)\(/gm)].map(m=>m[1]);
 assert.deepEqual(functions.filter(n=>!n.endsWith('_')).sort(),['doGet','portalApi']);
 console.log('Apps Script contracts passed: identity, isolation, private helpers, Drive evidence, Sheets scores, submission ownership, logout and mode revocation.');

@@ -28,7 +28,7 @@ export type Submission = {
   repository_url?: string;
   attachment_name?: string | null;
 };
-export type AttendanceRecord = { date: string; status: string; source_status: string };
+export type AttendanceRecord = { date: string; status: string; source_status: string;session_id?:string;module_id?:string;module_title?:string;faculty_name?:string;duration_hours?:number };
 export type Student = {
   student_id: string;
   hcl_id: string;
@@ -49,6 +49,7 @@ export type Attendance = {
   records: AttendanceRecord[];
 };
 export type Dashboard = {
+  practice_quizzes?: {id: string; title: string; question_count: number; pass_percent: number}[];
   student: Student;
   attendance: Attendance;
   modules: {
@@ -88,6 +89,9 @@ export type Auth = {
   mustSetPassword?: boolean;
   name?: string;
   hclId?: string;
+  email?: string;
+  facultyId?: string;
+  facultyRole?: 'OWNER' | 'FACULTY';
 };
 export type Question = { id: string; topic: string; prompt: string; code?: string; options: string[] };
 export type PracticeResult = {

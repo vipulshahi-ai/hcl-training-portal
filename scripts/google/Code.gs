@@ -1,4 +1,6 @@
-var PORTAL_RELEASE_ = "0.10.0";
+var PORTAL_RELEASE_ = "0.14.1";
+"use strict";var FacultyKdf=(()=>{var H=Object.defineProperty;var et=Object.getOwnPropertyDescriptor;var nt=Object.getOwnPropertyNames;var rt=Object.prototype.hasOwnProperty;var ot=(e,t,n)=>t in e?H(e,t,{enumerable:!0,configurable:!0,writable:!0,value:n}):e[t]=n;var st=(e,t)=>{for(var n in t)H(e,n,{get:t[n],enumerable:!0})},ct=(e,t,n,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of nt(t))!rt.call(e,r)&&r!==n&&H(e,r,{get:()=>t[r],enumerable:!(s=et(t,r))||s.enumerable});return e};var it=e=>ct(H({},"__esModule",{value:!0}),e);var d=(e,t,n)=>ot(e,typeof t!="symbol"?t+"":t,n);var Lt={};st(Lt,{derive:()=>At});function F(e){return e instanceof Uint8Array||ArrayBuffer.isView(e)&&e.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in e&&e.BYTES_PER_ELEMENT===1}var m=e=>e?`"${e}" `:"",V=(e,t)=>Object.prototype.hasOwnProperty.call(e,t);function y(e,t=""){if(typeof e!="number")throw new TypeError(m(t)+"expected number, got "+typeof e);if(!Number.isSafeInteger(e)||e<0)throw new RangeError(m(t)+"expected integer >= 0, got "+e);return e}function O(e,t="outputLen"){if(y(e,t),e>=2**29)throw new RangeError(m(t)+"expected fewer than 2^29 bytes");return e}function K(e,t=""){if(typeof e!="boolean")throw new TypeError(m(t)+"expected boolean, got type="+typeof e);return e}function _(e,t,n=""){if(F(e)&&(t===void 0||e.length===t))return e;t!==void 0&&y(t,"length");let s=F(e),r=t!==void 0?` of length ${t}`:"",i=s?`length=${e.length}`:`type=${typeof e}`,c=m(n)+"expected Uint8Array"+r+", got "+i;throw s?new RangeError(c):new TypeError(c)}function k(e){if(typeof e!="function"||typeof e.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(Object.prototype.hasOwnProperty.call(e,"tupleMode")&&e.tupleMode)throw new TypeError("expected a byte-stream hash");if(y(e.outputLen),y(e.blockLen),e.outputLen<1||e.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var ft=(e,t)=>{if(e===null||typeof e!="object"||Array.isArray(e)||Object.prototype.toString.call(e)!=="[object Object]")throw new TypeError(m(t==="object"?"":t)+"expected object, got type="+typeof e)},C=(e,t)=>{if(ft(e,t),ArrayBuffer.isView(e))throw new TypeError(`"${t}" expected object, got ArrayBuffer view`);if(V(e,"__proto__"))throw new TypeError(`"${t}.__proto__" is not allowed`)};function A(e,t=!0){if(t!==!0&&t!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof t);if(e.destroyed)throw new Error("hash was destroyed");if(t&&e.finished)throw new Error("digest() was already called")}function U(e,t){_(e,void 0,"output");let n=t.outputLen;if(!(e.length>=n))throw new RangeError('"output" expected length >= '+n)}function w(...e){for(let t=0;t<e.length;t++)e[t].fill(0)}function I(e){return new DataView(e.buffer,e.byteOffset,e.byteLength)}function at(e){if(typeof e!="string")throw new TypeError("string expected");let t=new TextEncoder().encode(e);try{return new Uint8Array(t)}finally{w(t)}}function M(e,t=""){return typeof e=="string"?at(e):_(e,void 0,t)}function X(e,t,n="opts",s=[]){C(e,"defaults"),t!==void 0&&C(t,n);let r=Object.assign(Object.create(null),e,t);if(t===void 0)return r;let i=Object.getPrototypeOf(t);if((i===Object.prototype||i===null)&&Object.getOwnPropertyNames(t).length===Object.keys(t).length)return r;for(let c of s.concat(Object.keys(e)))if(V(t,c))Object.prototype.propertyIsEnumerable.call(t,c)||(r[c]=t[c]);else if(c in t){for(let o=i;o!==null;o=Object.getPrototypeOf(o))if(V(o,c)){if(o===Object.prototype)break;throw new TypeError(`"${c}" option must be an own property`)}}return r}function G(e,t){try{return O(e.outputLen),e.update(t).digest()}catch(n){throw e.destroy(),n}}function Y(e){let t;try{return t=new Uint8Array(O(e.outputLen)),e.digestInto(t),t}catch(n){throw t&&w(t),e.destroy(),n}}function z(e,t,n,s=!1){let r=Uint8Array.prototype,i=Object.getPrototypeOf,c=ArrayBuffer.isView,o=Object.prototype.hasOwnProperty,a=Object.getOwnPropertyDescriptor(i(r),Symbol.toStringTag).get;return Object.freeze(Object.assign((f,u)=>s&&u!==void 0||!c(f)||i(f)!==r||a.call(f)!=="Uint8Array"||o.call(f,"length")||o.call(f,"buffer")||o.call(f,"byteOffset")||o.call(f,"byteLength")||f.length>t?e(f,u):n(f,f.length),e))}function ut(e,t,n){let s=t(void 0);return e.outputLen=s.outputLen,e.blockLen=s.blockLen,e.canXOF=s.canXOF,e.create=r=>t(r),n&&Object.assign(e,n),Object.freeze(e)}function J(e,t){return ut((s,r)=>{let i=e(r);try{return i.update(s).digest()}catch(c){throw i.destroy(),c}},e,t)}var q=e=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,e])});var T=class{constructor(t,n){d(this,"oHash");d(this,"iHash");d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"finished",!1);d(this,"destroyed",!1);if(k(t),_(n,void 0,"key"),this.iHash=t.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let s=this.blockLen,r=new Uint8Array(s),i,c;try{if(n.length>s){let o=t.create();try{i=new Uint8Array(O(o.outputLen)),o.update(n).digestInto(i)}finally{o.destroy()}}r.set(i??n);for(let o=0;o<r.length;o++)r[o]^=54;this.iHash.update(r),this.oHash=c=t.create();for(let o=0;o<r.length;o++)r[o]^=106;c.update(r)}catch(o){throw this.iHash.destroy(),c?.destroy(),o}finally{w(r),i&&w(i)}}update(t){return A(this),this.iHash.update(t),this}digestInto(t){A(this),U(t,this),this.finished=!0;let n=t.subarray(0,this.outputLen);this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){return A(this),Y(this)}_cloneInto(t){let n=t;t||(t=Object.create(Object.getPrototypeOf(this),{}));let{oHash:s,iHash:r,finished:i,destroyed:c,blockLen:o,outputLen:a,canXOF:l}=this;return t=t,t.finished=i,t.destroyed=c,t.blockLen=o,t.outputLen=a,t.canXOF=l,t.oHash=s._cloneInto(n?.oHash),t.iHash=r._cloneInto(n?.iHash),t}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},Q=(()=>{let e=((t,n,s)=>G(new T(t,n),s));return e.create=(t,n)=>new T(t,n),e})();function lt(e,t,n,s){k(e);let r=X({dkLen:32,asyncTick:10},s,"opts",["c"]),{c:i,dkLen:c,asyncTick:o}=r;if(y(i,"c"),y(c,"dkLen"),y(o,"asyncTick"),i<1)throw new Error('"c" (iterations) must be >= 1');if(c<1)throw new RangeError('"dkLen" must be >= 1');if(c>(2**32-1)*e.outputLen)throw new RangeError("derived key too long");O(c,"dkLen");let a=M(t,"password");try{let l=M(n,"salt");try{let f=new Uint8Array(c),{iHash:u,oHash:p,outputLen:h}=Q.create(e,a),L=new Uint8Array(h),g=pt(u,p,l,L);return{c:i,dkLen:c,asyncTick:o,DK:f,outputLen:h,eng:g}}finally{typeof n=="string"&&w(l)}}finally{typeof t=="string"&&w(a)}}function pt(e,t,n,s){let r=new Uint8Array(4),i=I(r),c=e._cloneInto().update(n),o=t._cloneInto(),a=e._cloneInto,l=t._cloneInto;return{u1:(f,u)=>{i.setInt32(0,f,!1),c._cloneInto(o).update(r).digestInto(s),t._cloneInto(o).update(s).digestInto(s),u.set(s.subarray(0,u.length))},rounds:(f,u)=>{for(let p=1;p<f;p++){a.call(e,o).update(s).digestInto(s),l.call(t,o).update(s).digestInto(s);for(let h=0;h<u.length;h++)u[h]^=s[h]}},output:f=>(e.destroy(),t.destroy(),c.destroy(),o.destroy(),w(s),f)}}function Z(e,t,n,s){let{c:r,dkLen:i,DK:c,outputLen:o,eng:a}=lt(e,t,n,s);for(let l=1,f=0;f<i;l++,f+=o){let u=c.subarray(f,f+o);a.u1(l,u),a.rounds(r,u)}return a.output(c)}var ht=e=>e/2**32|0,dt=e=>e>>>0;function v(e,t,n,s){let r=ht(n),i=dt(n);e.setUint32(t,s?i:r,s),e.setUint32(t+4,s?r:i,s)}var j=class{constructor(t,n,s,r){d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"padOffset");d(this,"isLE");d(this,"buffer");d(this,"view");d(this,"finished",!1);d(this,"length",0);d(this,"pos",0);d(this,"destroyed",!1);y(t,"blockLen"),y(n,"outputLen"),y(s,"padOffset"),K(r,"isLE"),this.blockLen=t,this.outputLen=n,this.padOffset=s,this.isLE=r,this.buffer=new Uint8Array(t),this.view=I(this.buffer)}update(t){A(this),_(t);let{view:n,buffer:s,blockLen:r}=this,i=t.length,c=!1;for(let o=0;o<i;){let a=Math.min(r-this.pos,i-o);if(a===r){if(i-o<2*r&&t.byteLength-o>=r){s.set(i===r?t:t.subarray(o,o+r)),this.process(n,0),s.fill(0),o+=r,c=!0;continue}let l=I(t);for(;r<=i-o;o+=r)this.process(l,o);c=!0;continue}s.set(o===0&&a===i?t:t.subarray(o,o+a),this.pos),this.pos+=a,o+=a,this.pos===r&&(this.process(n,0),this.pos=0,c=!0)}return this.length+=t.length,c&&this.roundClean(),this}digestInto(t){A(this),U(t,this),this.finished=!0;let{buffer:n,view:s,blockLen:r,isLE:i}=this,{pos:c}=this;n[c++]=128,n.fill(0,c),this.padOffset>r-c&&(this.process(s,0),n.fill(0)),v(s,r-8,this.length*8,i),this.process(s,0),this.roundClean();let o=this.outputLen,a=o/4,l=this.get();if(o%4||a>l.length)throw new Error("invalid outputLen");for(let f=0,u=0;f<a;f++,u+=4){let p=l[f];i?(t[u]=p,t[u+1]=p>>>8,t[u+2]=p>>>16,t[u+3]=p>>>24):(t[u]=p>>>24,t[u+1]=p>>>16,t[u+2]=p>>>8,t[u+3]=p)}}digest(){let{buffer:t,outputLen:n}=this;this.digestInto(t);let s=t.slice(0,n);return this.destroy(),s}_cloneIntoMeta(t){let{buffer:n,length:s,finished:r,destroyed:i,pos:c}=this;return t.destroyed=i,t.finished=r,t.length=s,t.pos=c,c&&t.buffer.set(n),t}clone(){return this._cloneInto()}};function R(e,t,n){let s=0;for(let r=2,i=0;i<e.length;r++){let c=2;for(;r%c;)c++;if(c===r){let o=t(r)%1*4294967296|0;e[i++]=o,s=(s<<5)-s+o|0}}if(s!==n)throw new Error("invalid SHA2 constants");return e}var P=R(new Uint32Array(8),Math.sqrt,-1516613119);var S=R(new Int32Array(64),Math.cbrt,-366505483),B=new Int32Array(new ArrayBuffer(64)),$=!1;function yt(e,t,n){e[t]=n>>>24,e[t+1]=n>>>16,e[t+2]=n>>>8,e[t+3]=n}var xt=new Int32Array(8);function W(e,t){let n=e[0],s=e[1],r=e[2],i=e[3],c=e[4],o=e[5],a=e[6],l=e[7],f=0,u=0;for(let p=0;p<64;p+=2){let h=p&15,L=t[h];if(p>=16){let x=t[h+1&15],b=t[h+14&15];L=(L+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[h+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[h]=L}f=((l+S[p]|0)+L|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0;let g=p+1&15,E=t[g];if(p>=16){let x=t[g+1&15],b=t[g+14&15];E=(E+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[g+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[g]=E}f=((l+S[p+1]|0)+E|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0}e[0]=n+e[0]|0,e[1]=s+e[1]|0,e[2]=r+e[2]|0,e[3]=i+e[3]|0,e[4]=c+e[4]|0,e[5]=o+e[5]|0,e[6]=a+e[6]|0,e[7]=l+e[7]|0}function bt(e,t,n,s,r,i){i.set(n);for(let o=0;;o+=64){let a=Math.min(64,Math.max(0,t-o)),l=0;for(;l+4<=a;l+=4){let h=o+l;r[l>>>2]=e[h]<<24|e[h+1]<<16|e[h+2]<<8|e[h+3]}for(let h=l>>>2;h<16;h++)r[h]=0;let f=0,u=24;for(;l<a;l++,u-=8)f|=e[o+l]<<u;t>=o&&a<64&&(r[l>>>2]=f|128<<u);let p=t-o<56;if(p&&(r[15]=t*8),W(i,r),p)break}let c=new Uint8Array(s);for(let o=0;o<s;o+=4)yt(c,o,i[o>>>2]);return c}function wt(e,t,n,s){let r=!$,i=r?B:new Int32Array(16),c=r?xt:new Int32Array(8);r&&($=!0);try{return bt(e,t,n,s,i,c)}finally{for(let o=0;o<16;o++)i[o]=0;for(let o=0;o<8;o++)c[o]=0;r&&($=!1)}}function gt(e,t){let n=e.outputLen;return z(e,119,(s,r)=>wt(s,r,t,n))}var N=class extends j{constructor(n,s){super(64,n,8,!1);d(this,"S");let r=new Int32Array(8);r.set(s),this.S=r}get(){return this.S}_cloneInto(n){return(n||(n=new this.constructor)).S.set(this.S),this._cloneIntoMeta(n)}process(n,s){for(let r=0;r<16;r++,s+=4)B[r]=n.getInt32(s,!1);W(this.S,B)}roundClean(){for(let n=0;n<16;n++)B[n]=0}destroy(){this.destroyed=!0,this.buffer.fill(0);for(let n=0;n<8;n++)this.S[n]=0}},D=class extends N{constructor(){super(32,P)}};var tt=gt(J(()=>new D,q(1)),P);function At(e,t,n){return Array.from(Z(tt,new Uint8Array(e),new Uint8Array(t),{c:n,dkLen:32})).map(s=>s.toString(16).padStart(2,"0")).join("")}return it(Lt);})();
+
 var PORTAL_CONTENT_ = {
   "modules": [
     {
@@ -515,6 +517,27 @@ var PORTAL_CONTENT_ = {
           }
         ]
       }
+    },
+    {
+      "id": "m18-quiz-2",
+      "module_id": "m18",
+      "sequence": 16,
+      "title": "Quiz 2 - Docker in practice",
+      "kind": "QUIZ",
+      "maximum": 0,
+      "pass_score": 0,
+      "published": true,
+      "due_date": "",
+      "quiz_id": "docker-quiz-2",
+      "quiz_version": "1",
+      "practice_pass_percent": 70,
+      "instructions": "Answer 20 practical scenarios. Read the command, output or code. Choose one answer for each question. Submit to save your score and see the fixes. Reach 14/20 to complete this practice checkpoint. You can retry. Practice scores do not add course marks.",
+      "rubric": "Automatic answer checking with explanations. Completion requires 70% on this quiz version. Course-mark contribution is zero.",
+      "resource_ids": [
+        "m18-hands-2",
+        "m18-hands-3",
+        "m18-hands-4"
+      ]
     }
   ],
   "quizzes": [
@@ -1125,6 +1148,420 @@ var PORTAL_CONTENT_ = {
           ]
         }
       ]
+    },
+    {
+      "id": "docker-quiz-2",
+      "version": "1",
+      "title": "Quiz 2 - Docker in practice",
+      "pass_percent": 70,
+      "questions": [
+        {
+          "id": "q2-name-conflict",
+          "topic": "Container checks",
+          "prompt": "Riya sees no containers in docker ps. Her run command still says the name m18-html is already in use. What should she check before changing anything?",
+          "code": "docker ps\n# No running containers\ndocker run -d --name m18-html nginx:alpine\n# Conflict: container name is already in use",
+          "options": [
+            "Use docker ps -a to check for a stopped container with that name.",
+            "Pull the image again to release the container name.",
+            "Change the published host port; container names only need to differ when ports match.",
+            "Delete the image tag; stopped containers do not keep names."
+          ],
+          "answer": 0,
+          "explanation": "A stopped container still keeps its name. docker ps shows running containers by default. Check all containers before reusing or removing your own lab container.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "3-4,10,15"
+            }
+          ]
+        },
+        {
+          "id": "q2-missing-host-file",
+          "topic": "File checks",
+          "prompt": "Aman gets this error before Nginx starts. Which step addresses the problem shown?",
+          "code": "--mount type=bind,source=D:\\GU_docker\\P1\\index.html,target=/usr/share/nginx/html/index.html,readonly\n# invalid mount config: bind source path does not exist",
+          "options": [
+            "Change container port 80 to 8080.",
+            "Run Test-Path on the Windows source path. Find the saved HTML file and correct the source path.",
+            "Remove readonly; that option prevents Docker from finding host files.",
+            "Create a new index.html only inside the image and leave the missing bind source unchanged."
+          ],
+          "answer": 1,
+          "explanation": "The error names the host source path. Check that exact Windows file first. A port or network change cannot create a missing source file.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "3,8"
+            }
+          ]
+        },
+        {
+          "id": "q2-wrong-mounted-copy",
+          "topic": "File checks",
+          "prompt": "Neha edits the file in P2, saves it and checks a fresh HTTP response. The old heading remains. The container inspection shows the mount below. What explains the result?",
+          "code": "Edited file: D:\\GU_docker\\P2\\index.html\nActual bind source: D:\\GU_docker\\P1\\index.html\nTarget: /usr/share/nginx/html/index.html",
+          "options": [
+            "Every bind-mounted HTML edit needs a new image build.",
+            "The browser port decides whether Nginx reads P1 or P2.",
+            "The container reads the P1 file. Neha edited a different copy in P2.",
+            "Restarting this container will automatically change its mount source from P1 to P2."
+          ],
+          "answer": 2,
+          "explanation": "A bind mount points to one source path. Editing another copy does not change that mounted file. Check the source path before changing the application.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "7-9,13"
+            }
+          ]
+        },
+        {
+          "id": "q2-request-wrong-service",
+          "topic": "Request tracing",
+          "prompt": "Kabir expects a new request in the Nginx log, but none appears. He sends the request below. Both services are running. What should he correct first?",
+          "code": "Python server: 127.0.0.1:8081\nNginx published address: 127.0.0.1:8080\ncurl.exe -i http://127.0.0.1:8081/index.html\ndocker logs --tail 10 m18-html",
+          "options": [
+            "Restart Nginx; both ports already reach the same service.",
+            "Check Docker's image-build output instead of the running container's log.",
+            "Use port 80 on Windows because Nginx listens on 80 inside its container.",
+            "Send the request to port 8080. The current request goes to Python."
+          ],
+          "answer": 3,
+          "explanation": "The requested host port chooses the service. This request reaches Python on 8081, so Nginx has no matching new request to log.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "12-14"
+            }
+          ]
+        },
+        {
+          "id": "q2-log-address-evidence",
+          "topic": "Reading output",
+          "prompt": "A student tests the site on their own laptop and sees 172.17.0.1 in the Nginx log. They claim this proves another student opened the site. Which conclusion fits the evidence?",
+          "code": "Published address: 127.0.0.1:8080\nNginx access log source: 172.17.0.1",
+          "options": [
+            "The log can show an address from Docker networking. It does not prove a request from another physical laptop.",
+            "The log proves that everyone on the classroom Wi-Fi can open the site.",
+            "A private IP address in a log always identifies a second physical laptop.",
+            "Publishing to 127.0.0.1 automatically publishes the same port on every Wi-Fi address too."
+          ],
+          "answer": 0,
+          "explanation": "Docker networking can change the source address Nginx sees. The guide keeps the published port on loopback. Do not claim remote access from this log alone.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "12,14"
+            }
+          ]
+        },
+        {
+          "id": "q2-dockerfile-extension",
+          "topic": "Build checks",
+          "prompt": "Meera saved the recipe in Notepad. The build cannot find Dockerfile. Which fix matches the folder listing?",
+          "code": "Folder contents:\n  Dockerfile.txt\n  index.html\nCommand: docker build -t campus-web:lab .",
+          "options": [
+            "Rename index.html to Dockerfile.",
+            "Show file extensions and save the recipe as Dockerfile, without .txt. Then run the build again.",
+            "Start a stopped container to rename the recipe automatically.",
+            "Change the host port to make Docker find the recipe."
+          ],
+          "answer": 1,
+          "explanation": "The default build looks for a file named Dockerfile. Notepad can add .txt. Check the real filename, not just the name Windows displays without extensions.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "24,55"
+            }
+          ]
+        },
+        {
+          "id": "q2-static-site-recipe",
+          "topic": "Choosing a recipe",
+          "prompt": "A team only needs to serve an index.html file. It has no C# application. Which Dockerfile fits this job?",
+          "options": [
+            "Use a .NET SDK image and run dotnet publish even though no C# project exists.",
+            "Use a .NET runtime image and run index.html as a DLL.",
+            "Use nginx:alpine and copy index.html into /usr/share/nginx/html/index.html.",
+            "Use an empty final stage with no web server and no files."
+          ],
+          "answer": 2,
+          "explanation": "A static HTML site needs a web server. Nginx can serve the file directly. This job has no C# code to compile or publish.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "23-25,79"
+            }
+          ]
+        },
+        {
+          "id": "q2-restore-not-source",
+          "topic": "Build checks",
+          "prompt": "The build stage has no other source files. Restore succeeds, but publish reports that the application has no entry point. What did the developer leave out?",
+          "code": "WORKDIR /src\nCOPY TaskBoard.Api.csproj ./\nRUN dotnet restore\nRUN dotnet publish -c Release -o /out --no-restore\n# Program.cs contains the application's startup code on Windows.",
+          "options": [
+            "Another restore command, because restore automatically copies Program.cs from Windows.",
+            "An EXPOSE instruction, because it supplies the C# startup code.",
+            "A Windows SDK installation, even though this build stage already has the SDK.",
+            "COPY Program.cs ./ before the publish command."
+          ],
+          "answer": 3,
+          "explanation": "Restore prepares dependencies. It does not bring the C# source into the image. Copy Program.cs into the build stage before compiling and publishing this project.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "44,57-59"
+            }
+          ]
+        },
+        {
+          "id": "q2-renamed-assembly",
+          "topic": "Startup checks",
+          "prompt": "A team renames its project to Campus.Api.csproj. It sets no custom assembly name. Publish now creates Campus.Api.dll. Which final-stage change starts that application?",
+          "code": "Old startup:\nENTRYPOINT [\"dotnet\", \"TaskBoard.Api.dll\"]\nNew published file:\n/app/Campus.Api.dll",
+          "options": [
+            "Use ENTRYPOINT [\"dotnet\", \"Campus.Api.dll\"].",
+            "Keep the old DLL name and change the browser port.",
+            "Run Campus.Api.csproj directly in the runtime container.",
+            "Rename the Docker network to Campus.Api.dll."
+          ],
+          "answer": 0,
+          "explanation": "The startup command must name the actual published DLL. A project rename can change that filename. Keep the Dockerfile's project and startup filenames consistent.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "61,79"
+            }
+          ]
+        },
+        {
+          "id": "q2-stage-name-mismatch",
+          "topic": "Build checks",
+          "prompt": "A developer changes the first stage name to builder. There is no stage or image named build available. Which edit keeps the copy linked to that first stage?",
+          "code": "FROM mcr.microsoft.com/dotnet/sdk:10.0 AS builder\n# This stage publishes the app into /out.\nFROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime\nWORKDIR /app\nCOPY --from=build /out .",
+          "options": [
+            "Change WORKDIR to /builder and leave --from unchanged.",
+            "Change the last line to COPY --from=builder /out .",
+            "Use COPY builder/out . without --from to read the first stage.",
+            "Rename the final image tag to build; that renames the first stage too."
+          ],
+          "answer": 1,
+          "explanation": "--from must refer to the intended stage name. Here the stage is builder. The old name build no longer points to that stage.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "56,60,62"
+            }
+          ]
+        },
+        {
+          "id": "q2-shared-layer-size",
+          "topic": "Reading output",
+          "prompt": "Two tags share several image layers. Each shows 102 MB in Docker's image list. A student says deleting either tag must free exactly 102 MB. What should you explain?",
+          "code": "campus-web:first    102 MB\ncampus-web:second   102 MB\n# The images share several layers.",
+          "options": [
+            "Every tag owns a separate copy of every layer, so the claim is always correct.",
+            "The browser port decides how many image bytes Docker can remove.",
+            "Shared layers may still serve the other image. Listed image sizes do not directly show the space that deleting one tag will free.",
+            "A tag stores the webpage on a different physical laptop."
+          ],
+          "answer": 2,
+          "explanation": "Docker images can share layers. Adding displayed sizes or treating each tag as fully separate can overstate unique disk use. Check actual storage rather than claiming an exact saving.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "35,77"
+            }
+          ]
+        },
+        {
+          "id": "q2-mapget-contract",
+          "topic": "C# API",
+          "prompt": "The developer adds the endpoint below, rebuilds and starts the updated API correctly. Which result should GET /health produce?",
+          "code": "app.MapGet(\"/health\", () =>\n    Results.Ok(new { status = \"ok\" }));",
+          "options": [
+            "HTTP 204 with no body because health endpoints cannot return data.",
+            "HTTP 200 with the plain string ok and no JSON object.",
+            "HTTP 404 because MapGet only handles POST requests.",
+            "HTTP 200 with a JSON object whose status value is ok."
+          ],
+          "answer": 3,
+          "explanation": "MapGet connects a GET path to its handler. Results.Ok sends HTTP 200. ASP.NET Core writes this object as JSON.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "48"
+            }
+          ]
+        },
+        {
+          "id": "q2-check-image-file",
+          "topic": "Checking an image",
+          "prompt": "Priya wants to check which heading a newly built image contains. She wants no published host port and no long-running web container. Which command checks the file directly?",
+          "options": [
+            "docker run --rm --entrypoint cat campus-web:check /usr/share/nginx/html/index.html",
+            "docker port campus-web:check",
+            "docker logs campus-web:check",
+            "docker network inspect campus-web:check"
+          ],
+          "answer": 0,
+          "explanation": "This temporary container runs cat instead of Nginx and prints the image's HTML file. It needs no published port. The other commands expect a container or network, not an image tag.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "36"
+            }
+          ]
+        },
+        {
+          "id": "q2-choose-network",
+          "topic": "Choosing a network",
+          "prompt": "Your fresh Docker setup lists bridge, host and none. Your web container must find the API by the alias api. Which plan best fits this local lab?",
+          "code": "docker network ls\nNAME      DRIVER\nbridge    bridge\nhost      host\nnone      null",
+          "options": [
+            "Use none for both containers because it gives them a shared private connection.",
+            "Create a named bridge network. Join both containers to it and give the API its alias there.",
+            "Use host because it always keeps each container's ports separate from the host.",
+            "Use the default bridge because it always resolves container aliases automatically, just like a user-defined bridge."
+          ],
+          "answer": 1,
+          "explanation": "bridge is Docker's default private network. A user-defined bridge adds automatic name resolution for the lab containers. host shares the host's network environment where supported. none keeps only loopback, so it cannot connect this web app to its API. Create a named bridge and verify both members.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "13-17,47,51"
+            }
+          ]
+        },
+        {
+          "id": "q2-task-status-output",
+          "topic": "Task board code",
+          "prompt": "The API returns the task below. What text does this JavaScript put in the list item?",
+          "code": "const task = { id: 2, title: 'Practise SQL joins', isDone: true };\nli.textContent = task.title + ' - ' +\n    (task.isDone ? 'Done' : 'Pending');",
+          "options": [
+            "Practise SQL joins - Pending",
+            "2 - true",
+            "Practise SQL joins - Done",
+            "TaskBoard.Api.dll - Done"
+          ],
+          "answer": 2,
+          "explanation": "The code reads the title and checks isDone. Its value is true, so the label is Done. The code does not change the task data.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "9,22-23"
+            }
+          ]
+        },
+        {
+          "id": "q2-json-parser",
+          "topic": "Task board code",
+          "prompt": "The endpoint returns a valid JSON array of task objects. A developer uses text() below, so tasks holds a string. Which edit gives the loop the task objects it needs?",
+          "code": "const res = await fetch('/api/tasks');\nconst tasks = await res.text();\nfor (const task of tasks) {\n  console.log(task.title);\n}",
+          "options": [
+            "Use JSON.stringify(await res.text()) to get an array of task objects.",
+            "Replace res.text() with res.status.",
+            "Remove await and loop over the Promise from res.text().",
+            "Replace await res.text() with await res.json()."
+          ],
+          "answer": 3,
+          "explanation": "text() returns a string. json() parses the response into JavaScript data. This endpoint returns an array, so the loop can then read each task object's title.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "21-23"
+            }
+          ]
+        },
+        {
+          "id": "q2-dom-id-mismatch",
+          "topic": "Task board checks",
+          "prompt": "The page loads and /api/tasks returns the expected JSON. The browser says it cannot call appendChild on null. Which fix addresses the code shown?",
+          "code": "HTML: <ul id=\"task-list\"></ul>\nJavaScript: const list = document.querySelector('#tasks');\n// Later: list.appendChild(li);",
+          "options": [
+            "Make the HTML id and JavaScript selector match, for example use #task-list in querySelector.",
+            "Pull nginx:alpine again to rename the HTML element.",
+            "Change the API's internal listening port.",
+            "Replace the shared Docker network with two separate networks."
+          ],
+          "answer": 0,
+          "explanation": "The selector looks for an element that does not exist. It returns null. Match the selector to the HTML id before appending list items.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "20-23"
+            }
+          ]
+        },
+        {
+          "id": "q2-static-file-404",
+          "topic": "Request tracing",
+          "prompt": "The homepage and API work. A new request for /help.html gets 404. The image has no help.html file. Which part of this Nginx configuration explains that response?",
+          "code": "location / {\n    try_files $uri $uri/ =404;\n}\nlocation /api/ {\n    proxy_pass http://api:8080;\n}",
+          "options": [
+            "The API returns every file, so rebuild only the C# project.",
+            "The / location checks for a matching file or directory and returns 404 when neither exists.",
+            "Nginx sends /help.html to /api/tasks automatically.",
+            "Every new browser path creates a file inside the image."
+          ],
+          "answer": 1,
+          "explanation": "The /api/ block handles the API prefix. This static path uses the / block. try_files finds neither the requested file nor directory, so it returns 404.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "28-30"
+            }
+          ]
+        },
+        {
+          "id": "q2-wrong-data-shape",
+          "topic": "Task board checks",
+          "prompt": "Both endpoints work, but a developer changes the task loader to /health. It receives the object below. Why does the loop no longer receive a list of tasks?",
+          "code": "const res = await fetch('/health');\nconst tasks = await res.json();\n// Response: { \"status\": \"ok\" }\nfor (const task of tasks) { /* show each task */ }",
+          "options": [
+            "HTTP 200 always means the response contains a task array.",
+            "The browser needs a separate container for each JSON field.",
+            "The health endpoint returns a status object. Use /api/tasks for the task array.",
+            "json() converts every object into an array of task objects."
+          ],
+          "answer": 2,
+          "explanation": "A successful HTTP response can contain a different data shape. The loader needs the task-array endpoint. A health status object does not provide that array.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "48"
+            },
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "9,21-23"
+            }
+          ]
+        },
+        {
+          "id": "q2-web-service-stopped",
+          "topic": "Troubleshooting",
+          "prompt": "The only service published on host port 8080 is Nginx. Its container has stopped. The API still runs on the private Docker network. Chrome reports connection refused. What does this show?",
+          "code": "m18-task-web: Exited\nm18-task-api: Up, no published host port\nBrowser: http://127.0.0.1:8080",
+          "options": [
+            "The running API automatically takes over Nginx's published port.",
+            "Chrome must receive a JSON response because the API is Up.",
+            "The browser has reached Nginx and Nginx has returned HTTP 502.",
+            "The browser cannot reach the web entry point. Check why the web container stopped."
+          ],
+          "answer": 3,
+          "explanation": "The browser depends on the published web service. With that service stopped, it cannot establish the connection. A running private API does not replace Nginx or return a proxy response.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "15"
+            },
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "39-43,47,51"
+            }
+          ]
+        }
+      ]
     }
   ],
   "short_activities": [
@@ -1567,7 +2004,7 @@ function portalApi(request) {
     var body=request.body||{},token=String(request.token||''), command=request.command_id;
     if (command && method==='POST' && request.path.indexOf('/auth/')!==0 && request.path!=='/admin/attendance/load') {
       if(!/^[a-zA-Z0-9-]{16,100}$/.test(command)) fail_(400,'Invalid save identifier.');
-      var session=session_(ctx,token), key='command:'+command, actor=session.role+':'+(session.student_id||'faculty'), fingerprint=hash_(request.path+'\n'+JSON.stringify(body)), prior=table_(ctx,'settings').data[key];
+      var session=session_(ctx,token), key='command:'+command, actor=session.role+':'+(session.student_id||session.faculty_id||'faculty'), fingerprint=hash_(request.path+'\n'+JSON.stringify(body)), prior=table_(ctx,'settings').data[key];
       if(prior) {
         if(prior.actor!==actor||prior.fingerprint!==fingerprint) fail_(409,'This save identifier belongs to a different request.');
         if(prior.state==='COMPLETED') return {ok:true,data:prior.result};
@@ -1627,7 +2064,7 @@ function finishWrite_(ctx,actor,operation,entity,result) {
   // The data row is the save receipt. An audit failure must not report a saved
   // submission as failed and encourage an accidental duplicate resubmission.
   completeCommand_(ctx,result);
-  try {audit_(ctx,actor,operation,entity);} catch(e) {console.error('Audit append failed for '+operation);}
+  try {audit_(ctx,actor==='faculty'&&ctx.actor?ctx.actor:actor,operation,entity);} catch(e) {console.error('Audit append failed for '+operation);}
   return result;
 }
 function completeCommand_(ctx,result) {
@@ -1641,6 +2078,14 @@ function session_(ctx,token) {
   if(s.role==='student') {
     var a=table_(ctx,'accounts').data[s.student_id];
     if(props.getProperty('HCL_ID_ONLY')!=='true'||!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0) fail_(401,'This account is unavailable.');
+  }
+  if(s.role==='faculty') {
+    if(s.auth_method==='faculty-activation')fail_(403,'Set your new faculty password before opening the dashboard.');
+    if(s.faculty_id) {
+      var p=facultyProfiles_(ctx).find(function(p){return p.faculty_id===s.faculty_id;}),a=facultyAuthRecord_(s.faculty_id);
+      if(!p||p.state!=='ACTIVE'||a.version!==s.credential_version)fail_(401,'Your faculty session has expired. Sign in again.');
+      s.faculty_role=p.role;s.name=p.name;s.email=p.email;
+    } else if(props.getProperty('FACULTY_LEGACY_DISABLED')==='true')fail_(401,'Use your faculty email and password to sign in.');
   }
   return s;
 }
@@ -1660,7 +2105,7 @@ function attendance_(rows) {
   var eligible=rows.filter(function(r){return r.status!=='EXCLUDED';}), present=eligible.filter(function(r){return r.status==='PRESENT';}).length;
   var absent=eligible.filter(function(r){return r.status==='ABSENT';}).length, unmarked=eligible.length-present-absent;
   return {present:present,absent:absent,unmarked:unmarked,eligible:eligible.length,percentage:eligible.length?Math.round(present/eligible.length*10000)/100:null,
-    provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
+    provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status,session_id:r.session_id,module_id:r.module_id,module_title:r.module_title,faculty_name:r.faculty_name,duration_hours:r.duration_hours};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
 }
 function metadata_(ctx) {return table_(ctx,'settings').data.roster || {};}
 function dashboard_(ctx,s) {
@@ -1673,6 +2118,7 @@ function dashboard_(ctx,s) {
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
     journey:{completed:journey.completed,assigned:journey.assigned,score:journey.score,assessed_maximum:journey.assessed_maximum,assigned_maximum:journey.assigned_maximum,submitted:records_(ctx,'journey_entries').filter(own).length},
+    practice_quizzes:publishedQuizzes_(ctx),
     project:projectSummary_(ctx,id),upcoming_tests:[],demo:false,identity_verified:false,storage_mode:'google-sheets-drive',
     source_updated_at:meta.source_modified_at||null,imported_at:meta.roster_imported_at||null};
 }
@@ -1708,6 +2154,11 @@ function submit_(ctx,s,b) {
 function quizDefinitions_() {
   return [{id:'taskboard-foundations',version:'1',title:'TaskBoard foundations (earlier practice)',pass_percent:0,questions:PORTAL_CONTENT_.practice}].concat(PORTAL_CONTENT_.quizzes || []);
 }
+function publishedQuizzes_(ctx) {
+  var milestones=records_(ctx,'milestones').filter(function(m){return m.published===true&&m.kind==='QUIZ';});
+  return quizDefinitions_().filter(function(q){return milestones.some(function(m){return m.quiz_id===q.id&&String(m.quiz_version)===String(q.version);});})
+    .map(function(q){return {id:q.id,title:q.title,question_count:q.questions.length,pass_percent:q.pass_percent||0};});
+}
 function quizDefinition_(id) {
   var quizzes = {}; quizDefinitions_().forEach(function(q){quizzes[q.id]=q;});
   var quiz = quizzes[id || 'taskboard-foundations'];
@@ -1733,6 +2184,7 @@ function practiceSubmit_(ctx,s,b) {
 function route_(ctx,path,method,b,token) {
   var props=PropertiesService.getScriptProperties(), idOnly=props.getProperty('HCL_ID_ONLY')==='true';
   if(path==='/health'&&method==='GET')return {status:'ok',storage_mode:'google-sheets-drive',demo_available:false,local_faculty_access:true,
+    faculty_accounts:true,faculty_legacy_access:props.getProperty('FACULTY_LEGACY_DISABLED')!=='true',
     release:typeof PORTAL_RELEASE_ === 'undefined'?'development':PORTAL_RELEASE_,
     faculty_google_client_id:'',hcl_id_only:idOnly,student_passwords:true,strict_exams_enabled:false};
   if(path==='/auth/hcl/id-login'&&method==='POST') {
@@ -1745,7 +2197,9 @@ function route_(ctx,path,method,b,token) {
     if(!a||['SUSPENDED','ARCHIVED'].indexOf(a.state)>=0)fail_(401,'This HCL ID is not available. Check your ID or contact your instructor.');
     return newSession_(ctx,'student',student,passwordGate_(hcl,a,String(b.password||'')));
   }
+  if(path.indexOf('/auth/faculty/')===0&&method==='POST')return facultyAuthRoute_(ctx,path,b,token);
   if(path==='/auth/admin'&&method==='POST') {
+    if(props.getProperty('FACULTY_LEGACY_DISABLED')==='true')fail_(401,'Use your faculty email and password to sign in.');
     var stored=props.getProperty('FACULTY_KEY_HASH'),actual=hash_(String(b.key||''));
     var cache=CacheService.getScriptCache(), bucket='faculty-attempts:'+Math.floor(Date.now()/300000),count=Number(cache.get(bucket)||0);
     if(count>=10)fail_(429,'Faculty sign-in is temporarily limited. Please try again in five minutes.');
@@ -1753,6 +2207,8 @@ function route_(ctx,path,method,b,token) {
     return newSession_(ctx,'faculty',null);
   }
   var s=session_(ctx,token), match;
+  ctx.actor=s.faculty_id||s.student_id||'faculty';
+  if(path.indexOf('/admin/faculty/')===0&&method==='GET')return facultyAccountsRoute_(ctx,s,path);
   if(path==='/auth/logout'&&method==='POST') {s.revoked_at=now_();put_(ctx,'sessions',hash_(token),s);return finishWrite_(ctx,s.student_id||'faculty','logout',s.session_id,{message:'Signed out.'});}
   // A student who has no password yet (or was allowed a reset) must set one first.
   if(path==='/auth/set-password'&&method==='POST')return setPassword_(ctx,s,b,token);
@@ -1783,7 +2239,7 @@ function route_(ctx,path,method,b,token) {
   if(projectResult!==undefined)return projectResult;
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
-  if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);return attendanceRoute_(ctx,path,method,b);}
+  if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);ctx.faculty=s;return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
   if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{password_status:passwordStatus_(table_(ctx,'accounts').data[student.student_id]),account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
     attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
@@ -1821,6 +2277,7 @@ function syncRoster_(ctx,dryRun) {
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
   var source=SpreadsheetApp.openById(sourceId),prepared=[],classes=[],seen={},stamp=now_(),attendanceIds={};
   records_(ctx,'attendance').forEach(function(r){
+    if(r.module_id||r.faculty_id)return;
     var key=r.student_id+':'+r.date;
     if(attendanceIds[key]&&attendanceIds[key]!==r.attendance_id)throw new Error('Duplicate attendance needs faculty repair before refresh.');
     attendanceIds[key]=r.attendance_id;
@@ -2869,6 +3326,22 @@ function journeyRoute_(ctx, s, path, method, b) {
 function attendanceSource_() {
   return SpreadsheetApp.openById('1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs');
 }
+function attendanceFaculty_(ctx,requested,allowAll) {
+  var s=ctx.faculty||{},own=s.faculty_id||'legacy',id=requested||own;
+  if(s.faculty_id&&s.faculty_role!=='OWNER'&&id!==own)fail_(403,'Use your own faculty attendance.');
+  if(id==='all'&&allowAll)return id;
+  if(id!=='legacy'&&!facultyProfiles_(ctx).some(function(p){return p.faculty_id===id;}))fail_(400,'Select a faculty member.');
+  if(id==='all')fail_(400,'Choose one faculty member to mark a class.');
+  return id;
+}
+function attendanceModule_(ctx,id) {
+  if(!/^m(?:[1-9]|1[0-9]|2[0-3])$/.test(String(id||'')))fail_(400,'Select the course module for this class.');
+  var module=records_(ctx,'modules').find(function(m){return m.id===id;});
+  return module?module.title:'Module '+id.slice(1);
+}
+function attendanceMatches_(c,faculty) {
+  return faculty==='all'||(faculty==='legacy'?!c.faculty_id&&!c.module_id:c.faculty_id===faculty);
+}
 function attendanceClass_(ctx, b) {
   if (['GU', 'GCET'].indexOf(b.campus) < 0) fail_(400, 'Select GU or GCET.');
   var date = String(b.date || '');
@@ -2893,12 +3366,17 @@ function attendanceClass_(ctx, b) {
       duration = p.duration_hours;
     }
   });
-  var current = table_(ctx, 'class_sessions').data[b.campus + ':' + date],
+  var faculty=attendanceFaculty_(ctx,b.faculty_id,false),scoped=faculty!=='legacy',moduleId=scoped?String(b.module_id||''):'',
+    moduleTitle=scoped?attendanceModule_(ctx,moduleId):'',
+    person=scoped?facultyProfiles_(ctx).find(function(p){return p.faculty_id===faculty;}):null,
+    classId=scoped?b.campus+':'+date+':'+faculty+':'+moduleId:b.campus+':'+date;
+  var current = table_(ctx, 'class_sessions').data[classId],
     manual = current && current.origin === 'PORTAL',
     profiles = records_(ctx, 'students'),
     ledger = records_(ctx, 'attendance'),
     seen = {},
     students = [];
+  if(scoped)duration=null;
   if (manual) duration = current.duration_hours;
   rows.slice(1).forEach(function (row) {
     if (
@@ -2921,9 +3399,9 @@ function attendanceClass_(ctx, b) {
     var saved =
         manual &&
         ledger.find(function (r) {
-          return r.student_id === profile.student_id && r.date === date;
+          return r.student_id === profile.student_id && r.date === date && (scoped?r.session_id===classId:!r.faculty_id&&!r.module_id);
         }),
-      raw = saved ? saved.source_status : index < 0 ? '' : String(row[index] || '').trim();
+      raw = saved ? saved.source_status : scoped||index < 0 ? '' : String(row[index] || '').trim();
     var states = {
       present: 'PRESENT',
       absent: 'ABSENT',
@@ -2944,9 +3422,10 @@ function attendanceClass_(ctx, b) {
   if (!students.length) fail_(409, 'No source students were found.');
   return {
     date: date,
+    session_id:classId,faculty_id:scoped?faculty:null,faculty_name:person?person.name:'Earlier attendance',module_id:moduleId,module_title:moduleTitle,
     campus: b.campus,
     column: index < 0 ? null : index + 1,
-    exists: index >= 0 || !!manual,
+    exists: (!scoped&&index >= 0) || !!manual,
     duration_hours: duration,
     students: students,
     revision: hash_(
@@ -2965,6 +3444,7 @@ function attendanceClassPublic_(v) {
   return {
     date: v.date,
     campus: v.campus,
+    session_id:v.session_id,faculty_id:v.faculty_id,faculty_name:v.faculty_name,module_id:v.module_id,module_title:v.module_title,
     duration_hours: v.duration_hours,
     exists: v.exists,
     revision: v.revision,
@@ -2974,11 +3454,15 @@ function attendanceClassPublic_(v) {
   };
 }
 function attendanceRoute_(ctx, path, method, b) {
+  var exportMatch = path.match(/^\/admin\/attendance\/export\/(GU|GCET)(?:\/([A-Za-z0-9-]+))?$/);
+  if (exportMatch && method === 'GET') return attendanceExport_(ctx, exportMatch[1],attendanceFaculty_(ctx,exportMatch[2],true));
   if (path === '/admin/attendance/classes' && method === 'GET')
     return {
-      classes: records_(ctx, 'class_sessions')
+      faculty:(ctx.faculty&&ctx.faculty.faculty_id&&ctx.faculty.faculty_role!=='OWNER'?facultyProfiles_(ctx).filter(function(p){return p.faculty_id===ctx.faculty.faculty_id;}):[{faculty_id:'legacy',name:'Earlier attendance'}].concat(facultyProfiles_(ctx))).map(function(p){return {faculty_id:p.faculty_id,name:p.name};}),
+      modules:Array.from({length:23},function(_,i){var id='m'+(i+1),m=records_(ctx,'modules').find(function(m){return m.id===id;});return {id:id,title:(i+1)+'. '+(m?m.title:'Module '+(i+1))};}),
+      classes: records_(ctx, 'class_sessions').filter(function(c){return !ctx.faculty||!ctx.faculty.faculty_id||ctx.faculty.faculty_role==='OWNER'||c.faculty_id===ctx.faculty.faculty_id;})
         .map(function (c) {
-          return { campus: c.campus, date: c.date, duration_hours: c.duration_hours };
+          return { session_id:c.session_id,campus: c.campus, date: c.date, duration_hours: c.duration_hours,faculty_id:c.faculty_id||'legacy',faculty_name:c.faculty_name||'Earlier attendance',module_id:c.module_id||'',module_title:c.module_title||'' };
         })
         .sort(function (a, b) {
           return b.date.localeCompare(a.date);
@@ -3019,35 +3503,33 @@ function attendanceRoute_(ctx, path, method, b) {
     )
       fail_(409, 'The student list changed. Reload the class.');
     var stamp = now_(),
-      id = view.campus + ':' + view.date,
-      folder = folderChild_(
-        folderChild_(
-          folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),
-          view.campus,
-        ),
-        view.date,
-      );
+      id = view.session_id,
+      folder = folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.admin), 'Class attendance'),view.campus);
+    if(view.faculty_id)folder=folderChild_(folderChild_(folder,view.faculty_id),view.module_id);
+    folder=folderChild_(folder,view.date);
     var artifact = jsonFile_(folder, Utilities.getUuid() + '.json', {
       session_id: id,
       campus: view.campus,
       date: view.date,
+      faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
       duration_hours: hours,
       students: input,
       saved_at: stamp,
-      actor: 'faculty',
+      actor: ctx.actor || 'faculty',
     });
     var existing = records_(ctx, 'attendance');
     view.students.forEach(function (s) {
       var old = existing.find(function (r) {
-          return r.student_id === s.student_id && r.date === view.date;
+          return r.student_id === s.student_id && r.date === view.date && (view.faculty_id?r.session_id===id:!r.faculty_id&&!r.module_id);
         }),
-        key = old ? old.attendance_id : s.student_id + ':' + view.date,
+        key = old ? old.attendance_id : s.student_id + ':' + (view.faculty_id?id:view.date),
         raw = states[s.hcl_id] === s.state ? s.source_status : values[states[s.hcl_id]];
       put_(ctx, 'attendance', key, {
         attendance_id: key,
         student_id: s.student_id,
         session_id: id,
         date: view.date,
+        faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
         status: states[s.hcl_id] === 'DROP' ? 'UNMARKED' : states[s.hcl_id],
         source_status: raw,
         duration_hours: hours,
@@ -3064,6 +3546,7 @@ function attendanceRoute_(ctx, path, method, b) {
       session_id: id,
       campus: view.campus,
       date: view.date,
+      faculty_id:view.faculty_id,faculty_name:view.faculty_name,module_id:view.module_id,module_title:view.module_title,
       duration_hours: hours,
       source_column: view.column,
       origin: 'PORTAL',
@@ -3078,6 +3561,23 @@ function attendanceRoute_(ctx, path, method, b) {
     });
   }
   fail_(404, 'Attendance action not found.');
+}
+function attendanceExport_(ctx, campus,faculty) {
+  faculty=faculty||'legacy';
+  var students = records_(ctx, 'students').filter(function(s){return s.campus === campus && reportableStudent_(s);})
+    .sort(function(a,b){return a.name.localeCompare(b.name) || a.hcl_id.localeCompare(b.hcl_id);});
+  var ids = {}; students.forEach(function(s){ids[s.student_id]=true;});
+  var entries = records_(ctx, 'attendance').filter(function(a){return ids[a.student_id]&&attendanceMatches_(a,faculty);}), columns = {}, values = {};
+  var key=function(c){return c.faculty_id?c.session_id:c.date;};
+  records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus&&attendanceMatches_(c,faculty);}).forEach(function(c){columns[key(c)]=c;});
+  entries.forEach(function(a){columns[key(a)]=columns[key(a)]||a; values[a.student_id+':'+key(a)]=a;});
+  var ordered=Object.keys(columns).sort(function(a,b){return columns[a].date.localeCompare(columns[b].date)||a.localeCompare(b);}), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
+  return {campus:campus,faculty_id:faculty,dates:ordered.map(function(k){return columns[k].date;}),column_labels:ordered.map(function(k){var c=columns[k];return c.date.split('-').reverse().join('-')+(c.faculty_id?' · Module '+String(c.module_id).slice(1)+' · '+c.faculty_name:faculty==='all'?' · Earlier attendance':'');}),rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
+    var a=values[s.student_id+':'+d]; if(!a)return '';
+    if(String(a.source_status||'').toLowerCase()==='drop')return 'Drop';
+    if(String(a.source_status||'').toLowerCase()==='holiday')return 'Holiday';
+    return labels[a.status] === undefined ? '' : labels[a.status];
+  })};})};
 }
 
 /* Capstone project sign-up and GitHub repository access.
@@ -3097,6 +3597,7 @@ function attendanceRoute_(ctx, path, method, b) {
  */
 Object.assign(PORTAL_SCHEMA_, {
   project_members: ['student_id', 'project_id', 'pod_id', 'repo', 'github_username', 'state', 'invite_status', 'joined_at', 'updated_at'],
+  project_reviews: ['review_id', 'student_id', 'project_id', 'pod_id', 'repo', 'issue', 'pr_number', 'pr_url', 'state', 'submitted_at', 'checked_at', 'file_id'],
 });
 
 var PORTAL_PROJECTS_ = [
@@ -3196,7 +3697,7 @@ function projectView_(ctx, s) {
     var st = students[m.student_id] || {};
     return { name: st.name || 'Student', github_username: m.github_username, invite_status: m.invite_status, you: m.student_id === s.student_id };
   }) : [];
-  return { open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, projects: projects, membership: mine ? safeMember_(mine) : null, team: team };
+  return { open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, projects: projects, membership: mine ? safeMember_(mine) : null, team: team, reviews: mine ? projectReviews_(ctx, mine.repo) : [] };
 }
 function projectSummary_(ctx, studentId) {
   var m = projectMembers_(ctx).find(function (x) { return x.student_id === studentId; });
@@ -3259,7 +3760,7 @@ function facultyProjects_(ctx) {
     not_joined: notJoined,
     pods: PORTAL_PROJECTS_.reduce(function (out, p) {
       return out.concat(PORTAL_PODS_.map(function (pod) {
-        return { project_id: p.id, title: p.title, pod_id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod),
+        return { project_id: p.id, title: p.title, pod_id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod), reviews: projectReviews_(ctx, podRepo_(settings, p.id, pod)),
           members: members.filter(function (m) { return m.project_id === p.id && m.pod_id === pod; }).map(function (m) {
             var st = students[m.student_id] || {};
             return Object.assign(safeMember_(m), { student_id: m.student_id, hcl_id: st.hcl_id, name: st.name, campus: st.campus });
@@ -3335,6 +3836,9 @@ function refreshAllInvites_(ctx) {
   return facultyProjects_(ctx);
 }
 function projectRoute_(ctx, s, path, method, b) {
+  if (path === '/me/project/reviews' && method === 'POST') return addProjectReview_(ctx, s, b);
+  if (path === '/me/project/reviews/refresh' && method === 'POST') { studentOnly_(s); return refreshProjectReview_(ctx, s, b); }
+  if (path === '/admin/projects/reviews/refresh' && method === 'POST') { facultyOnly_(s); return refreshProjectReview_(ctx, s, b); }
   if (path === '/me/project' && method === 'GET') { studentOnly_(s); return projectView_(ctx, s); }
   if (path === '/me/project/join' && method === 'POST') return joinProject_(ctx, s, b);
   if (path === '/me/project/refresh' && method === 'POST') return refreshInvite_(ctx, s);
@@ -3344,6 +3848,87 @@ function projectRoute_(ctx, s, path, method, b) {
   if (path === '/admin/projects/move' && method === 'POST') { facultyOnly_(s); return moveMember_(ctx, b); }
   if (path === '/admin/projects/refresh' && method === 'POST') { facultyOnly_(s); return refreshAllInvites_(ctx); }
   return undefined;
+}
+
+function setupProjectReviews_(ctx) {
+  if (ctx.book.getSheetByName('project_reviews')) return;
+  try { ctx.book.insertSheet('project_reviews'); } catch (e) { if (ctx.book.getSheetByName('project_reviews')) return; throw e; }
+  var sheet = ctx.book.getSheetByName('project_reviews'), headers = ['record_id'].concat(PORTAL_SCHEMA_.project_reviews, ['record_json']);
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontFamily('Open Sans').setFontWeight('bold').setBackground('#B0322C').setFontColor('#FFFFFF');
+  sheet.setFrozenRows(1); sheet.setHiddenGridlines(true); sheet.setColumnWidths(2, headers.length - 2, 155);
+  sheet.hideColumns(1); sheet.hideColumns(headers.length);
+}
+function projectReviews_(ctx, repo) {
+  setupProjectReviews_(ctx);
+  var students = table_(ctx, 'students').data;
+  return records_(ctx, 'project_reviews').filter(function (r) { return r.repo === repo; }).map(function (r) {
+    return { review_id: r.review_id, issue: r.issue, pr_number: r.pr_number, pr_url: r.pr_url, state: r.state,
+      name: (students[r.student_id] || {}).name || 'Student', github_username: r.github_username,
+      submitted_at: r.submitted_at, checked_at: r.checked_at };
+  }).sort(function (a, b) { return b.submitted_at.localeCompare(a.submitted_at); });
+}
+function projectMemberForReview_(ctx, s) {
+  studentOnly_(s);
+  var member = projectMembers_(ctx).find(function (m) { return m.student_id === s.student_id; });
+  if (!member) fail_(403, 'Join a project pod before you add a PR.');
+  if (member.invite_status !== 'ACTIVE') fail_(403, 'Accept your pod invitation and click Check access first.');
+  return member;
+}
+function readProjectPull_(repo, number) {
+  var settings = projectSettings_(), path = '/repos/' + repo + '/pulls/' + number;
+  var response;
+  try {
+    response = github_(settings, 'GET', path);
+    // Pod repositories are public. A token used for invitations may lack PR
+    // read permission; use an unauthenticated public read in that case.
+    if ([0, 401, 403, 404].indexOf(response.code) >= 0) {
+      var result = UrlFetchApp.fetch('https://api.github.com' + path, {method:'get',muteHttpExceptions:true,
+        headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+      response = {code:result.getResponseCode(),body:JSON.parse(result.getContentText())};
+    }
+  } catch (e) { fail_(503, 'GitHub could not check this PR. Please try again in a few minutes.'); }
+  if (response.code === 404) fail_(400, 'GitHub could not find this PR. Check the link.');
+  if (response.code !== 200 || !response.body) fail_(503, 'GitHub could not check this PR. Please try again in a few minutes.');
+  var pr = response.body;
+  if (Number(pr.number) !== Number(number) || !pr.base || !pr.base.repo ||
+      String(pr.base.repo.full_name).toLowerCase() !== repo.toLowerCase() || pr.base.ref !== 'dev')
+    fail_(400, 'Choose a PR for your own pod with dev as its base branch.');
+  if (!pr.user || !pr.user.login || ['open', 'closed'].indexOf(pr.state) < 0) fail_(503, 'GitHub returned incomplete PR details. Try again later.');
+  return {github_username:pr.user.login,state:pr.merged_at ? 'MERGED' : pr.state === 'closed' ? 'CLOSED' : pr.draft ? 'DRAFT' : 'OPEN'};
+}
+function saveProjectReview_(ctx, s, row, operation) {
+  var folder = folderChild_(folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.submissions), row.student_id), 'Project PR reviews'), row.project_id + '-pod-' + row.pod_id);
+  var evidence = jsonFile_(folder, 'PR-' + row.pr_number + '-' + Utilities.getUuid() + '.json', row);
+  row.file_id = evidence.file_id; row.artifact = evidence;
+  put_(ctx, 'project_reviews', row.review_id, row);
+  var result = projectReviews_(ctx, row.repo).find(function (r) { return r.review_id === row.review_id; });
+  return finishWrite_(ctx, s.student_id || 'faculty', operation, row.review_id, result);
+}
+function addProjectReview_(ctx, s, b) {
+  var member = projectMemberForReview_(ctx, s), issue = String(b.issue || '').trim(), url = String(b.pr_url || '').trim();
+  if (issue.length < 2 || issue.length > 120 || /[\x00-\x1f]/.test(issue)) fail_(400, 'Enter an issue, for example Issue 1. Use up to 120 characters.');
+  var match = url.match(/^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/pull\/([1-9][0-9]{0,8})\/?$/i);
+  if (!match || (match[1] + '/' + match[2]).toLowerCase() !== member.repo.toLowerCase()) fail_(400, 'Paste a PR link from your own project pod.');
+  setupProjectReviews_(ctx);
+  var id = member.repo.toLowerCase() + ':' + match[3], old = table_(ctx, 'project_reviews').data[id];
+  if (old) fail_(409, 'This PR is already in the pod list. Use Check status to update it.');
+  var check = readProjectPull_(member.repo, match[3]);
+  if (check.github_username.toLowerCase() !== member.github_username.toLowerCase()) fail_(403, 'Add a PR you opened with your registered GitHub account.');
+  if (check.state !== 'OPEN') fail_(400, check.state === 'DRAFT' ? 'On GitHub, choose Ready for review first. Then add the PR here.' : 'This PR is already closed or merged. Add an open PR for review.');
+  var stamp = now_(), row = {review_id:id,student_id:s.student_id,project_id:member.project_id,pod_id:member.pod_id,repo:member.repo,
+    issue:issue,pr_number:Number(match[3]),pr_url:'https://github.com/' + member.repo + '/pull/' + match[3],
+    github_username:check.github_username,state:check.state,submitted_at:stamp,checked_at:stamp};
+  return saveProjectReview_(ctx, s, row, 'add_project_pr');
+}
+function refreshProjectReview_(ctx, s, b) {
+  setupProjectReviews_(ctx);
+  var row = table_(ctx, 'project_reviews').data[String(b.review_id || '')];
+  if (!row) fail_(404, 'PR entry not found.');
+  if (s.role !== 'faculty' && projectMemberForReview_(ctx, s).repo !== row.repo) fail_(404, 'PR entry not found.');
+  var check = readProjectPull_(row.repo, row.pr_number), updated = Object.assign({}, row, {state:check.state,checked_at:now_()});
+  if (check.github_username.toLowerCase() !== row.github_username.toLowerCase()) fail_(409, 'The PR author no longer matches this entry. Ask faculty to check it.');
+  delete updated.file_id; delete updated.artifact;
+  return saveProjectReview_(ctx, s, updated, 'refresh_project_pr');
 }
 
 /* Student passwords on top of HCL ID sign-in.
@@ -3415,4 +4000,151 @@ function allowPasswordReset_(ctx, studentId, b) {
   a.reset_changed_at = now_();
   put_(ctx, 'accounts', studentId, a);
   return finishWrite_(ctx, 'faculty', a.reset_allowed ? 'allow_password_reset' : 'cancel_password_reset', studentId, { student_id: studentId, password_status: passwordStatus_(a) });
+}
+
+/* Faculty identity metadata lives in the private registry. Password material and
+ * one-time-code hashes live in Script Properties, never in Sheets or receipts.
+ */
+PORTAL_SCHEMA_.faculty_profiles = ['faculty_id','name','email','role','state','updated_at'];
+var FACULTY_PASSWORD_ROUNDS_ = 600000;
+
+function facultyProfiles_(ctx) {
+  return ctx.book.getSheetByName('faculty_profiles') ? records_(ctx,'faculty_profiles') : [];
+}
+function facultyAuthRecord_(id) {
+  var raw=PropertiesService.getScriptProperties().getProperty('FACULTY_AUTH_'+id);
+  return raw ? JSON.parse(raw) : {};
+}
+function facultyPublic_(p) {
+  return {faculty_id:p.faculty_id,name:p.name,email:p.email,role:p.role,state:p.state,updated_at:p.updated_at};
+}
+function facultyOwner_(s) {
+  facultyOnly_(s);
+  if(s.faculty_id && s.faculty_role!=='OWNER') fail_(403,'Only the portal owner can manage faculty accounts.');
+}
+function facultyPassword_(password,salt,rounds) {
+  var bytes=function(value){return Utilities.newBlob(value).getBytes().map(function(b){return (b+256)%256;});};
+  return FacultyKdf.derive(bytes(password),bytes(salt),rounds);
+}
+function checkFacultyPassword_(password) {
+  if(typeof password!=='string'||password.length<12||password.length>128||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))
+    fail_(400,'Use 12–128 characters, with at least one letter and one number.');
+}
+function facultyLimit_(email) {
+  var cache=CacheService.getScriptCache(), key='faculty-login:'+hash_(email), count=Number(cache.get(key)||0);
+  if(count>=5) fail_(429,'Too many unsuccessful attempts. Wait 15 minutes and try again.');
+  return {failed:function(){cache.put(key,String(count+1),900);},clear:function(){cache.put(key,'0',1);}};
+}
+function facultyCode_() {
+  var alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',value=parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,10),16),code='';
+  for(var i=0;i<7;i++){code+=alphabet[value%32];value=Math.floor(value/32);}
+  return code;
+}
+function facultyCodeLogin_(ctx,p,a) {
+  var token=Utilities.getUuid()+Utilities.getUuid(),stamp=now_();
+  delete a.invitation_hash;delete a.invitation_expires_at;
+  a.pending_session_hash=hash_(token);
+  PropertiesService.getScriptProperties().setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
+  put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),faculty_id:p.faculty_id,role:'faculty',auth_method:'faculty-activation',
+    credential_version:a.version,issued_at:stamp,expires_at:new Date(Date.now()+10*60*1000).toISOString(),revoked_at:null});
+  audit_(ctx,p.faculty_id,'faculty_code_used',p.faculty_id);
+  return {access_token:token,role:'faculty',name:p.name,email:p.email,faculty_id:p.faculty_id,faculty_role:p.role,must_set_password:true};
+}
+function facultySetPassword_(ctx,p,a,b) {
+  checkFacultyPassword_(b.password);
+  if(b.password!==b.confirm_password)fail_(400,'The two passwords must match.');
+  a.password_salt=Utilities.getUuid()+Utilities.getUuid();a.password_rounds=FACULTY_PASSWORD_ROUNDS_;
+  a.password_hash=facultyPassword_(b.password,a.password_salt,a.password_rounds);a.version=Number(a.version||0)+1;
+  delete a.invitation_hash;delete a.invitation_expires_at;delete a.pending_session_hash;
+  var recovery=p.role==='OWNER'?Utilities.getUuid()+Utilities.getUuid():null;
+  if(recovery)a.recovery_hash=hash_(recovery);
+  var properties=PropertiesService.getScriptProperties();properties.setProperty('FACULTY_AUTH_'+p.faculty_id,JSON.stringify(a));
+  p.state='ACTIVE';p.updated_at=now_();put_(ctx,'faculty_profiles',p.faculty_id,p);
+  if(p.role==='OWNER')properties.setProperty('FACULTY_LEGACY_DISABLED','true');
+  audit_(ctx,p.faculty_id,'faculty_password_set',p.faculty_id);
+  var result=facultySession_(ctx,p,a);if(recovery)result.recovery_code=recovery;return result;
+}
+function facultySession_(ctx,p,a) {
+  var token=Utilities.getUuid()+Utilities.getUuid(),stamp=now_();
+  put_(ctx,'sessions',hash_(token),{session_id:Utilities.getUuid(),student_id:null,faculty_id:p.faculty_id,faculty_role:p.role,
+    name:p.name,email:p.email,role:'faculty',auth_method:'faculty-password',credential_version:a.version,
+    issued_at:stamp,expires_at:new Date(Date.now()+30*60*1000).toISOString(),revoked_at:null});
+  audit_(ctx,p.faculty_id,'faculty_login',p.faculty_id);
+  return {access_token:token,role:'faculty',name:p.name,email:p.email,faculty_role:p.role,faculty_id:p.faculty_id};
+}
+function facultyEnsureTable_(ctx) {
+  if(ctx.book.getSheetByName('faculty_profiles')) return;
+  var sh=ctx.book.insertSheet('faculty_profiles'), headers=['record_id'].concat(PORTAL_SCHEMA_.faculty_profiles,['record_json']);
+  sh.getRange(1,1,1,headers.length).setValues([headers]).setFontFamily('Open Sans').setFontWeight('bold').setBackground('#B0322C').setFontColor('#FFFFFF');
+  sh.setFrozenRows(1);sh.setFrozenColumns(2);sh.setHiddenGridlines(true);sh.hideColumns(1);sh.hideColumns(headers.length);
+  sh.setColumnWidths(2,headers.length-2,180);
+}
+function facultyProvision_(ctx,s,b) {
+  facultyOwner_(s);
+  if(facultyProfiles_(ctx).length) fail_(409,'Faculty accounts already exist. Use the account list.');
+  var input=b.profiles;
+  if(!Array.isArray(input)||input.length!==3) fail_(400,'Enter the three faculty profiles.');
+  var seen={},owners=0;
+  var profiles=input.map(function(p){
+    var email=String(p.email||'').trim().toLowerCase(),name=String(p.name||'').trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||name.length<2||name.length>100||seen[email])fail_(400,'Use a name and unique valid email for each faculty member.');
+    if(['OWNER','FACULTY'].indexOf(p.role)<0)fail_(400,'Choose a faculty role.');
+    if(p.role==='OWNER')owners++; seen[email]=true;
+    return {faculty_id:'faculty-'+Utilities.getUuid(),name:name,email:email,role:p.role,state:'INVITED',updated_at:now_()};
+  });
+  if(owners!==1)fail_(400,'Choose exactly one portal owner.');
+  facultyEnsureTable_(ctx);
+  var properties={}, invites=[];
+  profiles.forEach(function(p){var code=facultyCode_();
+    properties['FACULTY_AUTH_'+p.faculty_id]=JSON.stringify({invitation_hash:hash_(code),invitation_expires_at:new Date(Date.now()+72*60*60*1000).toISOString(),version:0});
+    invites.push({name:p.name,email:p.email,role:p.role,activation_code:code});
+  });
+  PropertiesService.getScriptProperties().setProperties(properties);
+  profiles.forEach(function(p){put_(ctx,'faculty_profiles',p.faculty_id,p);});
+  audit_(ctx,s.faculty_id||'faculty-owner','faculty_profiles_created','faculty_profiles');
+  return {profiles:profiles.map(facultyPublic_),invitations:invites,message:'Accounts are ready. Share each code privately with its owner. Codes expire in 72 hours.'};
+}
+function facultyAuthRoute_(ctx,path,b,token) {
+  if(path==='/auth/faculty/provision') return facultyProvision_(ctx,session_(ctx,token),b);
+  if(path==='/auth/faculty/reset-code') {
+    var owner=session_(ctx,token);facultyOwner_(owner);
+    var target=facultyProfiles_(ctx).find(function(p){return p.faculty_id===b.faculty_id;});
+    if(!target)fail_(404,'Faculty account not found.');
+    var code=facultyCode_(),auth=facultyAuthRecord_(target.faculty_id);
+    delete auth.pending_session_hash;
+    auth.invitation_hash=hash_(code);auth.invitation_expires_at=new Date(Date.now()+72*60*60*1000).toISOString();
+    PropertiesService.getScriptProperties().setProperty('FACULTY_AUTH_'+target.faculty_id,JSON.stringify(auth));
+    audit_(ctx,owner.faculty_id||'faculty-owner','faculty_reset_code_issued',target.faculty_id);
+    return {email:target.email,activation_code:code,message:'The current password still works until the new code is used. Share this code privately.'};
+  }
+  if(path==='/auth/faculty/set-password') {
+    var pending=table_(ctx,'sessions').data[hash_(token)],profile=pending&&facultyProfiles_(ctx).find(function(p){return p.faculty_id===pending.faculty_id;}),record=profile&&facultyAuthRecord_(profile.faculty_id);
+    if(!pending||pending.auth_method!=='faculty-activation'||pending.revoked_at||Date.parse(pending.expires_at)<=Date.now()||!profile||profile.state==='DISABLED'||record.version!==pending.credential_version||!sameText_(record.pending_session_hash||'',hash_(token)))fail_(401,'Sign in again with a fresh one-time code.');
+    return facultySetPassword_(ctx,profile,record,b);
+  }
+  var email=String(b.email||'').trim().toLowerCase(),p=facultyProfiles_(ctx).find(function(p){return p.email===email;}),
+    limiter=facultyLimit_(email),a=p&&facultyAuthRecord_(p.faculty_id);
+  if(path==='/auth/faculty/login') {
+    var candidate=String(b.password||'').trim().toUpperCase();
+    if(p&&p.state!=='DISABLED'&&a.invitation_hash&&Date.parse(a.invitation_expires_at)>Date.now()&&/^[A-HJ-NP-Z2-9]{7}$/.test(candidate)&&sameText_(hash_(candidate),a.invitation_hash)) {
+      limiter.clear();return facultyCodeLogin_(ctx,p,a);
+    }
+    if(!p||p.state!=='ACTIVE'||!a.password_hash||typeof b.password!=='string'||b.password.length>128||
+      !sameText_(facultyPassword_(b.password,a.password_salt,a.password_rounds),a.password_hash)) {
+      limiter.failed();fail_(401,'Unable to sign in. Check your email and password.');
+    }
+    limiter.clear();return facultySession_(ctx,p,a);
+  }
+  if(path==='/auth/faculty/activate') {
+    var supplied=String(b.activation_code||''),inviteOk=a&&a.invitation_hash&&Date.parse(a.invitation_expires_at)>Date.now()&&sameText_(hash_(supplied),a.invitation_hash),
+      recoveryOk=p&&p.role==='OWNER'&&a.recovery_hash&&sameText_(hash_(supplied),a.recovery_hash);
+    if(!p||p.state==='DISABLED'||(!inviteOk&&!recoveryOk)){limiter.failed();fail_(401,'Check your email and one-time code. Ask the portal owner for a fresh code if it expired.');}
+    limiter.clear();return facultySetPassword_(ctx,p,a,b);
+  }
+  fail_(404,'Faculty sign-in action not found.');
+}
+function facultyAccountsRoute_(ctx,s,path) {
+  facultyOwner_(s);
+  if(path==='/admin/faculty/accounts')return {profiles:facultyProfiles_(ctx).map(facultyPublic_)};
+  fail_(404,'Faculty account action not found.');
 }
