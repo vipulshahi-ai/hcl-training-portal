@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.15.2 | Not deployed yet | Faculty classes ignore workbook date columns | Prepared |
 | 0.15.1 | Version 34, 24 December 2026 5:52 PM IST | dd7f16e4d5a030469a52e28b9b7cd1a76f469ede | Deployed; date heading message confirmed on the live attendance page; 1.5 and 2.5 hour classes not yet saved on the live portal |
 | 0.15.0 | Version 33, 24 December 2026 4:26 PM IST | 09b8023214bd61a11f56b0a9f4578e083c04d09e | Deployed; Quiz 3 checkpoint added and read back as Open; not yet checked from a student account |
 | 0.14.1 | Version 31, 21 December 2026 5:21 PM IST | 0ff4524 | Deployed; generic Faculty labels, active named account and retired setup access verified |
@@ -22,6 +23,10 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.15.2
+
+A faculty class now loads and saves without reading the date columns in the attendance workbook, so a bad date heading there no longer blocks marking. Names and HCL IDs are still checked. **Earlier attendance** and the roster refresh still read those columns and name a heading they cannot read.
 
 ## Application 0.15.1
 

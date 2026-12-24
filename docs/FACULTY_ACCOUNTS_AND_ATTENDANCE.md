@@ -25,7 +25,7 @@ Faculty can manage course records. Only the owner can create or reset faculty ac
 5. Click the selected button again to clear a mistaken selection.
 6. Click **Save class attendance**. Wait for the saved message.
 
-Each faculty/module/date/campus combination has its own class. Two teachers can take different modules on the same day. A teacher cannot edit another teacher's class. The owner can manage all classes. Each faculty member can record one class per module/campus/date; record its total duration as 1, 2 or 3 hours.
+Each faculty/module/date/campus combination has its own class. Two teachers can take different modules on the same day. A teacher cannot edit another teacher's class. The owner can manage all classes. Each faculty member can record one class per module/campus/date; record its total duration as 1, 1.5, 2, 2.5 or 3 hours. Date columns in the attendance workbook do not affect these classes.
 
 **Earlier attendance** preserves the existing imported and portal-saved records without guessing their faculty/module. The owner can view or manage those records separately. New named classes start unmarked and do not copy another teacher's marks. Existing excluded and drop records remain intact unless faculty deliberately changes them. The portal checks the saved revision before overwriting a changed class.
 

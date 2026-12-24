@@ -334,7 +334,7 @@ function route_(ctx,path,method,b,token) {
 
 // A bad heading is a workbook problem, not a storage outage. Name it so faculty can fix it.
 function attendanceDateError_(raw) {
-  fail_(409,'Fix the date heading "'+raw.slice(0,60)+'" in the attendance workbook. Use day-month-year with dashes, for example 24-12-2026 (1.5 Hr.).');
+  fail_(409,'Fix the date heading "'+raw.slice(0,60)+'" in the attendance workbook. Use day-month-year with dashes, for example 24-12-2026.');
 }
 function attendanceHeader_(text) {
   var raw=String(text||'').trim(),duration=raw.match(/\s*\((\d+(?:\.\d+)?)\s*Hrs?\.?\)\s*$/i);
@@ -346,7 +346,8 @@ function attendanceHeader_(text) {
   if(isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)attendanceDateError_(raw);
   return {date:date,duration_hours:duration?Number(duration[1]):null,source_header:raw};
 }
-function syncRoster_(ctx,dryRun) {
+// rosterOnly checks names and IDs without reading the workbook date columns.
+function syncRoster_(ctx,dryRun,rosterOnly) {
   var sourceId='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs';
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
   var source=SpreadsheetApp.openById(sourceId),prepared=[],classes=[],seen={},stamp=now_(),attendanceIds={};
@@ -360,7 +361,7 @@ function syncRoster_(ctx,dryRun) {
     var sheet=source.getSheetByName(campus);if(!sheet)throw new Error('Missing source campus tab.');
     var rows=sheet.getDataRange().getDisplayValues(),head=rows[0];
     if(head[0]!=='Name'||head[1]!=='ID')throw new Error('Attendance headers have changed.');
-    var dates=[];head.slice(2).forEach(function(text,i){
+    var dates=[];if(!rosterOnly)head.slice(2).forEach(function(text,i){
       if(!text)return;var parsed=attendanceHeader_(text);
       if(dates.some(function(d){return d.date===parsed.date;}))throw new Error('Duplicate attendance date in '+campus+'.');
       dates.push(Object.assign({index:i+2},parsed));
@@ -381,7 +382,7 @@ function syncRoster_(ctx,dryRun) {
     });
   });
   if(!prepared.length)throw new Error('The roster contains no students.');
-  if(dryRun)return {students:prepared.length};
+  if(dryRun||rosterOnly)return {students:prepared.length};
   if(ctx.book.getSheetByName('class_sessions'))classes.forEach(function(c){var old=table_(ctx,'class_sessions').data[c.session_id];if(!old||old.origin!=='PORTAL')put_(ctx,'class_sessions',c.session_id,c);});
   var count=0;prepared.forEach(function(p){var attendance=p.attendance;delete p.attendance;put_(ctx,'students',p.student_id,p);
     if(!table_(ctx,'accounts').data[p.student_id])put_(ctx,'accounts',p.student_id,{student_id:p.student_id,state:'ID_ONLY',identity_verified:false});

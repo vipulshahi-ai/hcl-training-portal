@@ -33,7 +33,9 @@ function attendanceClass_(ctx, b) {
     duration = null;
   if (head[0] !== 'Name' || head[1] !== 'ID')
     fail_(409, 'The source roster headings changed. Review the original workbook.');
-  head.slice(2).forEach(function (h, i) {
+  var faculty=attendanceFaculty_(ctx,b.faculty_id,false),scoped=faculty!=='legacy';
+  // Faculty classes live in the registry, so workbook date columns must not block them.
+  if (!scoped) head.slice(2).forEach(function (h, i) {
     if (!h) return;
     var p = attendanceHeader_(h);
     if (p.date === date) {
@@ -42,7 +44,7 @@ function attendanceClass_(ctx, b) {
       duration = p.duration_hours;
     }
   });
-  var faculty=attendanceFaculty_(ctx,b.faculty_id,false),scoped=faculty!=='legacy',moduleId=scoped?String(b.module_id||''):'',
+  var moduleId=scoped?String(b.module_id||''):'',
     moduleTitle=scoped?attendanceModule_(ctx,moduleId):'',
     person=scoped?facultyProfiles_(ctx).find(function(p){return p.faculty_id===faculty;}):null,
     classId=scoped?b.campus+':'+date+':'+faculty+':'+moduleId:b.campus+':'+date;
@@ -106,7 +108,7 @@ function attendanceClass_(ctx, b) {
     students: students,
     revision: hash_(
       JSON.stringify({
-        head: head,
+        head: scoped ? head.slice(0, 2) : head,
         source_cells: rows.map(function (r) {
           return index < 0 ? '' : r[index];
         }),
@@ -149,7 +151,7 @@ function attendanceRoute_(ctx, path, method, b) {
   if (path === '/admin/attendance/save' && method === 'POST') {
     var hours = Number(b.duration_hours);
     if ([1, 1.5, 2, 2.5, 3].indexOf(hours) < 0) fail_(400, 'Select a class duration of 1, 1.5, 2, 2.5 or 3 hours.');
-    syncRoster_(ctx, true);
+    syncRoster_(ctx, true, attendanceFaculty_(ctx,b.faculty_id,false)!=='legacy');
     var view = attendanceClass_(ctx, b);
     if (!b.revision || b.revision !== view.revision)
       fail_(409, 'The roster or class changed. Reload the class before saving.');
