@@ -7,7 +7,7 @@ attendance, the final course resources, practical submissions/reviews and scored
 practice quizzes. Open Sans and the Galgotias red/orange/yellow/blue palette are
 used throughout.
 
-The faculty release adds date/campus attendance entry with 1, 2 or 3 hour class
+The faculty release adds date/campus attendance entry with 1, 1.5, 2, 2.5 or 3 hour class
 durations, managed learning resources, a Module 18–23 milestone roadmap,
 evidence and reflection submissions, rubric-based reviews and report snapshots.
 See the [student and faculty guide](docs/USER_GUIDE.md) for the complete process.

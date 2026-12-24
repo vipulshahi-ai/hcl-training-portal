@@ -332,14 +332,18 @@ function route_(ctx,path,method,b,token) {
   fail_(404,'This feature is not available in the current release.');
 }
 
+// A bad heading is a workbook problem, not a storage outage. Name it so faculty can fix it.
+function attendanceDateError_(raw) {
+  fail_(409,'Fix the date heading "'+raw.slice(0,60)+'" in the attendance workbook. Use day-month-year with dashes, for example 24-12-2026 (1.5 Hr.).');
+}
 function attendanceHeader_(text) {
   var raw=String(text||'').trim(),duration=raw.match(/\s*\((\d+(?:\.\d+)?)\s*Hrs?\.?\)\s*$/i);
   var value=raw.replace(/\s*\(\d+(?:\.\d+)?\s*Hrs?\.?\)\s*$/i,'').trim(),p,date;
   if((p=value.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/)))date=p[3]+'-'+('0'+p[2]).slice(-2)+'-'+('0'+p[1]).slice(-2);
   else if((p=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)))date=p[3]+'-'+('0'+p[1]).slice(-2)+'-'+('0'+p[2]).slice(-2);
   else if(/^\d{4}-\d{2}-\d{2}$/.test(value))date=value;
-  else throw new Error('Unrecognized attendance date: '+raw.slice(0,100));
-  if(isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw new Error('Invalid attendance date: '+raw.slice(0,100));
+  else attendanceDateError_(raw);
+  if(isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)attendanceDateError_(raw);
   return {date:date,duration_hours:duration?Number(duration[1]):null,source_header:raw};
 }
 function syncRoster_(ctx,dryRun) {

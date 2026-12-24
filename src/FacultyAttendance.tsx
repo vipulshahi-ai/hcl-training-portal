@@ -98,7 +98,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
       <h2>Class attendance</h2>
       <p>
         Select your module, campus and date. Each faculty member keeps separate class attendance.
-        Choose 1, 2 or 3 hours. Click Present or Absent. Click Save class attendance to save your marks.
+        Choose 1, 1.5, 2, 2.5 or 3 hours. Click Present or Absent. Click Save class attendance to save your marks.
         Earlier attendance stays separate. The source workbook stays unchanged.
       </p>
       {error && (
@@ -173,7 +173,9 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
               >
                 <option value="">Select duration</option>
                 <option value="1">1 hour</option>
+                <option value="1.5">1.5 hours</option>
                 <option value="2">2 hours</option>
+                <option value="2.5">2.5 hours</option>
                 <option value="3">3 hours</option>
               </select>
             </label>
