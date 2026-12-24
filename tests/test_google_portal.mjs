@@ -702,6 +702,16 @@ assert.equal(namedLoad({...scopeA,faculty_id:staffB.data.faculty_id},teacherA).s
 assert.equal(call('/admin/attendance/export/GU/all','GET',{},teacherA).status,403);
 assert.equal(namedLoad({...scopeA,module_id:'m99'},teacherA).status,400);
 assert.equal(writes,namedBefore,'Rejected faculty/module scope makes no writes');
+// Workbook date columns never block a faculty class; the earlier-attendance view still names the bad heading.
+const cleanCells=sourceSheets.GU.cells;
+sourceSheets.GU.cells=cleanCells.map((r,i)=>[...r,i?'Someday':'24/11/2026 (1.5 Hr.)']);
+const unreadable=namedLoad(scopeA19,teacherA);assert.equal(unreadable.ok,true,'A bad workbook heading does not block a faculty class');
+sourceSheets.GU.cells=cleanCells.map((r,i)=>[...r,i?'':'Monday']);
+assert.equal(saveNamed(scopeA19,unreadable.data,'ABSENT',teacherA).ok,true,'Editing a workbook date column does not force a reload');
+const legacyLoad=namedLoad({campus:'GU',date:'2026-12-22',faculty_id:'legacy'},ownerToken);assert.equal(legacyLoad.status,409);assert.ok(legacyLoad.detail.includes('Monday'));
+sourceSheets.GU.cells=[...cleanCells.map(r=>[...r]),['New Student','HCLTFP9991003','Present']];
+assert.equal(saveNamed(scopeA19,unreadable.data,'ABSENT',teacherA).status,409,'A changed student list still stops the save');
+sourceSheets.GU.cells=cleanCells;
 const ownClasses=call('/admin/attendance/classes','GET',{},teacherA).data.classes;
 assert.equal(ownClasses.length,2);assert.ok(ownClasses.every(c=>c.faculty_id===staffReset.data.faculty_id));
 const aExport=call('/admin/attendance/export/GU','GET',{},teacherA).data;
