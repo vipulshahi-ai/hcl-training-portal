@@ -4,7 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
-| 0.15.1 | Not deployed yet | Attendance duration change | Prepared |
+| 0.15.1 | Version 34, 24 December 2026 5:52 PM IST | dd7f16e4d5a030469a52e28b9b7cd1a76f469ede | Deployed; date heading message confirmed on the live attendance page; 1.5 and 2.5 hour classes not yet saved on the live portal |
 | 0.15.0 | Version 33, 24 December 2026 4:26 PM IST | 09b8023214bd61a11f56b0a9f4578e083c04d09e | Deployed; Quiz 3 checkpoint added and read back as Open; not yet checked from a student account |
 | 0.14.1 | Version 31, 21 December 2026 5:21 PM IST | 0ff4524 | Deployed; generic Faculty labels, active named account and retired setup access verified |
 | 0.14.0 | Version 30, 21 December 2026 4:58 PM IST | 8bc798835131539d3adb06eab1c69efc36f56409 | Deployed; seven-character codes issued, separate faculty/module class and combined Excel preparation verified |
