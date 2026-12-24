@@ -22,15 +22,21 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
     [busy, setBusy] = useState(false),
     [exporting, setExporting] = useState(false),
     [saves, setSaves] = useState(0),
+    [earlier, setEarlier] = useState(false),
+    [ready, setReady] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState('');
   const list = async () => {
     const r=await api<{classes:ClassInfo[];faculty:{faculty_id:string;name:string}[];modules:{id:string;title:string}[]}>('/admin/attendance/classes');
-    setClasses(r.classes);setFacultyOptions(r.faculty);setModules(r.modules);
+    setClasses(r.classes);setFacultyOptions(r.faculty);setModules(r.modules);setReady(true);
   };
   useEffect(() => {
     list().catch((e) => setError(e.message));
   }, []);
+  const ownClass = (c: ClassInfo) => c.faculty_id === faculty && (faculty === 'legacy' || c.module_id === moduleId);
+  // Classes saved before faculty accounts existed sit under Earlier attendance. Only the owner receives them.
+  const savedClass = classes.find((c) => c.campus === campus && c.date === date && ownClass(c)) ||
+    (faculty === 'all' ? undefined : classes.find((c) => c.campus === campus && c.date === date && c.faculty_id === 'legacy'));
   function change(nextCampus: string, nextDate: string) {
     setCampus(nextCampus);
     setDate(nextDate);
@@ -39,13 +45,16 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
     setMessage('');
     setError('');
     setHours('');
+    setEarlier(false);
   }
-  async function load() {
+  async function load(separate = false) {
     setBusy(true);
     setError('');
     setMessage('');
+    const useEarlier = !separate && faculty !== 'legacy' && savedClass?.faculty_id === 'legacy';
     try {
-      const data = await post<ClassView>('/admin/attendance/load', { campus, date,faculty_id:faculty,module_id:moduleId });
+      const data = await post<ClassView>('/admin/attendance/load', { campus, date,faculty_id:useEarlier?'legacy':faculty,module_id:moduleId });
+      setEarlier(useEarlier);
       setView(data);
       setMarks(data.students);
       setHours(data.duration_hours ? String(data.duration_hours) : '');
@@ -64,7 +73,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
       const result = await post<{ class: ClassView; message: string }>('/admin/attendance/save', {
         campus: view.campus,
         date: view.date,
-        faculty_id:view.faculty_id,module_id:view.module_id,
+        faculty_id:view.faculty_id||'legacy',module_id:view.module_id,
         duration_hours: Number(hours),
         revision: view.revision,
         students: marks.map((s) => ({ hcl_id: s.hcl_id, state: s.state })),
@@ -140,26 +149,26 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
         <label>
           Existing class
           <select
-            value={classes.find((c) => c.campus === campus && c.date === date&&c.faculty_id===faculty&&(faculty==='legacy'||c.module_id===moduleId))?.session_id||''}
+            value={savedClass?.session_id||''}
             disabled={busy}
             onChange={(e) => {
-              const c=classes.find(c=>c.session_id===e.target.value);if(c){setModuleId(c.module_id||'m18');change(campus,c.date);}
+              const c=classes.find(c=>c.session_id===e.target.value);if(c){if(c.module_id)setModuleId(c.module_id);change(campus,c.date);}
             }}
           >
             <option value="">Choose an existing date or enter a new date</option>
             {classes
-              .filter((c) => c.campus === campus&&c.faculty_id===faculty)
+              .filter((c) => c.campus === campus&&(c.faculty_id===faculty||(c.faculty_id==='legacy'&&faculty!=='all')))
               .map((c) => (
                 <option key={c.session_id} value={c.session_id}>
                   {c.date} ·{' '}
                   {c.duration_hours ? `${c.duration_hours} hour(s)` : 'duration not recorded'}
-                  {c.module_id?` · Module ${c.module_id.slice(1)}`:''}
+                  {c.module_id?` · Module ${c.module_id.slice(1)}`:faculty==='legacy'?'':' · Earlier attendance'}
                 </option>
               ))}
           </select>
         </label>
       </div>
-      <button className="button outline" disabled={busy || !date||faculty==='all'} onClick={() => void load()}>
+      <button className="button outline" disabled={busy || !ready || !date||faculty==='all'} onClick={() => void load()}>
         {busy ? 'Working…' : 'Load class'}
       </button>
       <button className="button outline" style={{marginLeft: 10}} disabled={busy || exporting} onClick={() => void exportAttendance()}>
@@ -168,6 +177,12 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
       <p className="journey-note">The Excel file includes Name, HCL ID and separate class columns. New class headings show date, module and faculty. Save your class before downloading.</p>
       {view && (
         <>
+          {earlier && (
+            <p role="status" className="journey-intro">
+              These are the saved marks for this date. The class was recorded under Earlier attendance, before classes had a faculty name and module. Any change you save updates that class.{' '}
+              <button className="button small outline" disabled={busy} onClick={() => void load(true)}>Start a separate Module {moduleId.slice(1)} class</button>
+            </p>
+          )}
           <div className="journey-form">
             <label>
               Class duration

@@ -350,7 +350,8 @@ function attendanceHeader_(text) {
 function syncRoster_(ctx,dryRun,rosterOnly) {
   var sourceId='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevCYLs';
   if(ctx.book.getId()===sourceId)throw new Error('Source workbook cannot be the portal registry.');
-  var source=SpreadsheetApp.openById(sourceId),prepared=[],classes=[],seen={},stamp=now_(),attendanceIds={};
+  var source=SpreadsheetApp.openById(sourceId),prepared=[],classes=[],skipped=[],seen={},stamp=now_(),attendanceIds={},
+    saved=!rosterOnly&&ctx.book.getSheetByName('class_sessions')?records_(ctx,'class_sessions'):[];
   records_(ctx,'attendance').forEach(function(r){
     if(r.module_id||r.faculty_id)return;
     var key=r.student_id+':'+r.date;
@@ -362,7 +363,12 @@ function syncRoster_(ctx,dryRun,rosterOnly) {
     var rows=sheet.getDataRange().getDisplayValues(),head=rows[0];
     if(head[0]!=='Name'||head[1]!=='ID')throw new Error('Attendance headers have changed.');
     var dates=[];if(!rosterOnly)head.slice(2).forEach(function(text,i){
-      if(!text)return;var parsed=attendanceHeader_(text);
+      if(!text)return;var parsed;
+      // One bad heading must not hold back the other dates. Report it instead.
+      try{parsed=attendanceHeader_(text);}catch(e){skipped.push({campus:campus,heading:String(text).slice(0,60),reason:'unreadable'});return;}
+      var sameDay=saved.filter(function(c){return c.campus===campus&&c.date===parsed.date;});
+      // The class was already marked in the portal. Importing the column too would count it twice.
+      if(sameDay.length&&sameDay.every(function(c){return c.faculty_id;})){skipped.push({campus:campus,heading:String(text).slice(0,60),reason:'saved'});return;}
       if(dates.some(function(d){return d.date===parsed.date;}))throw new Error('Duplicate attendance date in '+campus+'.');
       dates.push(Object.assign({index:i+2},parsed));
     });
@@ -390,7 +396,7 @@ function syncRoster_(ctx,dryRun,rosterOnly) {
   });
   var meta={key:'roster',value:stamp,roster_imported_at:stamp,source_modified_at:DriveApp.getFileById(sourceId).getLastUpdated().toISOString(),imported_students:prepared.length};
   put_(ctx,'settings','roster',meta);
-  return finishWrite_(ctx,'faculty','sync_roster','attendance-source',{students:prepared.length,attendance_records:count});
+  return finishWrite_(ctx,'faculty','sync_roster','attendance-source',{students:prepared.length,attendance_records:count,skipped:skipped});
 }
 function seedResources_(ctx) {
   PORTAL_CONTENT_.modules.forEach(function(r){if(!table_(ctx,'modules').data[r.id])put_(ctx,'modules',r.id,r);});

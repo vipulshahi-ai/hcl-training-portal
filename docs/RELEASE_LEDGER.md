@@ -4,7 +4,8 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
-| 0.15.3 | Not deployed yet | Attendance till date table; 1.5 and 2.5 hour saves | Prepared |
+| 0.15.4 | Not deployed yet | Earlier dates open their saved marks; refresh skips bad headings | Prepared |
+| 0.15.3 | Version 36, 24 December 2026 6:29 PM IST | e542ee695fa306723d5c728f25b62e2c63ccc408 | Deployed; attendance till date checked with live GU classes |
 | 0.15.2 | Version 35, 24 December 2026 6:03 PM IST | 066acd5f9f89f08e0a3e27aabca76140286c8eeb | Deployed; GU and GCET classes loaded on the live attendance page |
 | 0.15.1 | Version 34, 24 December 2026 5:52 PM IST | dd7f16e4d5a030469a52e28b9b7cd1a76f469ede | Deployed; date heading message confirmed on the live attendance page; 1.5 and 2.5 hour classes not yet saved on the live portal |
 | 0.15.0 | Version 33, 24 December 2026 4:26 PM IST | 09b8023214bd61a11f56b0a9f4578e083c04d09e | Deployed; Quiz 3 checkpoint added and read back as Open; not yet checked from a student account |
@@ -24,6 +25,12 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.15.4
+
+When the owner loads a date that has no class for the chosen faculty and module but was recorded under **Earlier attendance**, the portal opens those saved marks. A button starts a separate class instead. Earlier dates also appear in **Existing class**. Saving a change to an Earlier attendance class now works from a named owner account.
+
+**Refresh attendance roster** imports every readable date and lists the headings it skipped. It also skips a date that faculty already saved as a class in the portal, so the class is not counted twice.
 
 ## Application 0.15.3
 

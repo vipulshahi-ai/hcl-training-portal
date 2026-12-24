@@ -702,17 +702,25 @@ assert.equal(namedLoad({...scopeA,faculty_id:staffB.data.faculty_id},teacherA).s
 assert.equal(call('/admin/attendance/export/GU/all','GET',{},teacherA).status,403);
 assert.equal(namedLoad({...scopeA,module_id:'m99'},teacherA).status,400);
 assert.equal(writes,namedBefore,'Rejected faculty/module scope makes no writes');
-// Workbook date columns never block a faculty class; earlier classes stay readable and only the roster refresh names the bad heading.
+// Workbook date columns never block a faculty class; earlier classes stay readable and the roster refresh skips and names the bad heading.
 const cleanCells=sourceSheets.GU.cells;
 sourceSheets.GU.cells=cleanCells.map((r,i)=>[...r,i?'Someday':'24/11/2026 (1.5 Hr.)']);
 const unreadable=namedLoad(scopeA19,teacherA);assert.equal(unreadable.ok,true,'A bad workbook heading does not block a faculty class');
 sourceSheets.GU.cells=cleanCells.map((r,i)=>[...r,i?'':'Monday']);
 assert.equal(saveNamed(scopeA19,unreadable.data,'ABSENT',teacherA).ok,true,'Editing a workbook date column does not force a reload');
 const legacyLoad=namedLoad({campus:'GU',date:'2026-12-07',faculty_id:'legacy'},ownerToken);assert.equal(legacyLoad.ok,true,'A bad heading does not hide earlier classes');assert.equal(legacyLoad.data.exists,true);assert.ok(legacyLoad.data.students.every(s=>s.state!=='UNMARKED'));
-assert.throws(()=>sandbox.syncRoster_(sandbox.context_()),e=>e.status===409&&e.message.includes('Monday'),'Roster refresh still names a bad heading');
+sourceSheets.GU.cells=cleanCells.map((r,i)=>[...r,i?'Present':'Monday',i?'Absent':'22-12-2026',i?'Present':'23-12-2026']);
+const plain=v=>JSON.parse(JSON.stringify(v)),partial=sandbox.syncRoster_(sandbox.context_()),imported=()=>call('/admin/attendance/classes','GET',{},ownerToken).data.classes.filter(c=>c.campus==='GU'&&c.faculty_id==='legacy').map(c=>c.date);
+assert.deepEqual(plain(partial.skipped),[{campus:'GU',heading:'Monday',reason:'unreadable'},{campus:'GU',heading:'22-12-2026',reason:'saved'}]);
+assert.ok(imported().includes('2026-12-23'),'Readable dates import despite a bad heading');
+assert.equal(imported().includes('2026-12-22'),false,'A class already saved by faculty is not imported a second time');
 sourceSheets.GU.cells=[...cleanCells.map(r=>[...r]),['New Student','HCLTFP9991003','Present']];
 assert.equal(saveNamed(scopeA19,unreadable.data,'ABSENT',teacherA).status,409,'A changed student list still stops the save');
 sourceSheets.GU.cells=cleanCells;
+const earlierScope={campus:'GU',date:'2026-12-07',faculty_id:'legacy',module_id:''},earlierView=namedLoad(earlierScope,ownerToken).data;
+assert.equal(earlierView.faculty_id,null);assert.equal(saveNamed(earlierScope,earlierView,'PRESENT',ownerToken).ok,true,'A named owner can update an earlier class');
+assert.equal(call('/admin/attendance/classes','GET',{},ownerToken).data.classes.filter(c=>c.campus==='GU'&&c.date==='2026-12-07').length,1,'Updating an earlier class does not add a second one');
+assert.equal(call('/admin/attendance/classes','GET',{},teacherA).data.classes.some(c=>c.faculty_id==='legacy'),false,'Other faculty never receive earlier classes');
 const ownClasses=call('/admin/attendance/classes','GET',{},teacherA).data.classes;
 assert.equal(ownClasses.length,2);assert.ok(ownClasses.every(c=>c.faculty_id===staffReset.data.faculty_id));
 const aExport=call('/admin/attendance/export/GU','GET',{},teacherA).data;

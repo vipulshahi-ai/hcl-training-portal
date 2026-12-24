@@ -1636,6 +1636,7 @@ function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
     [storage, setStorage] = useState(''),
+    [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [activation, setActivation] = useState<{ student: Student; token: string } | null>(null);
   async function load() {
@@ -1787,8 +1788,12 @@ function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
                   onClick={async () => {
                     setBusy(true);
                     setError('');
+                    setNotice('');
                     try {
-                      await post('/admin/roster/sync', {});
+                      const r = await post<{ skipped?: { campus: string; heading: string; reason: string }[] }>('/admin/roster/sync', {});
+                      const list = (reason: string) => (r.skipped || []).filter((s) => s.reason === reason).map((s) => `${s.campus} ${s.heading}`).join(', ');
+                      const bad = list('unreadable'), saved = list('saved');
+                      setNotice('Attendance roster refreshed.' + (bad ? ` Not imported, because the date heading is unclear: ${bad}. Use day-month-year with dashes, for example 24-12-2026.` : '') + (saved ? ` Not imported, because the class is already saved in the portal: ${saved}.` : ''));
                       await load();
                     } catch (e) {
                       setError((e as Error).message);
@@ -1801,6 +1806,7 @@ function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
                 </button>
               )}
             </div>
+            {notice && <p role="status">{notice}</p>}
             <div className="faculty-roster-tools">
               <label className="search-box">
                 <Search size={17} />
