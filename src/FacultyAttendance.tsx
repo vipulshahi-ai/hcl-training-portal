@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { api, post } from './api';
 import { downloadAttendanceWorkbook, type AttendanceExport } from './attendanceExport';
 import type {Auth} from './types';
+import { AttendanceHistory } from './AttendanceHistory';
+
+const DURATIONS = ['1', '1.5', '2', '2.5', '3'];
 
 type ClassInfo = { campus: string; date: string; duration_hours: number | null;session_id:string;faculty_id:string;faculty_name:string;module_id:string;module_title:string };
 type Mark = { hcl_id: string; name: string; state: string; source_status: string };
@@ -18,6 +21,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
     [marks, setMarks] = useState<Mark[]>([]),
     [busy, setBusy] = useState(false),
     [exporting, setExporting] = useState(false),
+    [saves, setSaves] = useState(0),
     [error, setError] = useState(''),
     [message, setMessage] = useState('');
   const list = async () => {
@@ -68,6 +72,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
       setView(result.class);
       setMarks(result.class.students);
       setMessage(result.message);
+      setSaves((n) => n + 1);
       await list();
       await onSaved();
     } catch (e) {
@@ -94,6 +99,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
       ? {...row, state: row.state === state ? 'UNMARKED' : state} : row));
   }
   return (
+    <>
     <section className="panel journey-admin">
       <h2>Class attendance</h2>
       <p>
@@ -172,11 +178,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
                 onChange={(e) => setHours(e.target.value)}
               >
                 <option value="">Select duration</option>
-                <option value="1">1 hour</option>
-                <option value="1.5">1.5 hours</option>
-                <option value="2">2 hours</option>
-                <option value="2.5">2.5 hours</option>
-                <option value="3">3 hours</option>
+                {DURATIONS.map((h) => <option key={h} value={h}>{h === '1' ? '1 hour' : `${h} hours`}</option>)}
               </select>
             </label>
           </div>
@@ -235,7 +237,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
           </p>
           <button
             className="button primary"
-            disabled={busy || !['1', '2', '3'].includes(hours)}
+            disabled={busy || !DURATIONS.includes(hours)}
             onClick={() => void save()}
           >
             {busy ? 'Saving…' : 'Save class attendance'}
@@ -243,5 +245,7 @@ export function FacultyAttendance({ auth,onSaved }: { auth:Auth;onSaved: () => P
         </>
       )}
     </section>
+    <AttendanceHistory campus={campus} scope={owner ? 'all' : auth.facultyId!} refresh={saves} />
+    </>
   );
 }

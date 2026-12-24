@@ -37,7 +37,8 @@ function attendanceClass_(ctx, b) {
   // Faculty classes live in the registry, so workbook date columns must not block them.
   if (!scoped) head.slice(2).forEach(function (h, i) {
     if (!h) return;
-    var p = attendanceHeader_(h);
+    var p;
+    try { p = attendanceHeader_(h); } catch (e) { return; } // Roster refresh names unreadable headings.
     if (p.date === date) {
       if (index >= 0) fail_(409, 'Duplicate class dates in the source.');
       index = i + 2;
@@ -151,7 +152,7 @@ function attendanceRoute_(ctx, path, method, b) {
   if (path === '/admin/attendance/save' && method === 'POST') {
     var hours = Number(b.duration_hours);
     if ([1, 1.5, 2, 2.5, 3].indexOf(hours) < 0) fail_(400, 'Select a class duration of 1, 1.5, 2, 2.5 or 3 hours.');
-    syncRoster_(ctx, true, attendanceFaculty_(ctx,b.faculty_id,false)!=='legacy');
+    syncRoster_(ctx, true, true);
     var view = attendanceClass_(ctx, b);
     if (!b.revision || b.revision !== view.revision)
       fail_(409, 'The roster or class changed. Reload the class before saving.');
