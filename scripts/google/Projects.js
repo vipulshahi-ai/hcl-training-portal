@@ -166,9 +166,16 @@ function refreshInvite_(ctx, s) {
 }
 function facultyProjects_(ctx) {
   var settings = projectSettings_(), members = projectMembers_(ctx), students = table_(ctx, 'students').data;
+  var inPod = {}; members.forEach(function (m) { inPod[m.student_id] = true; });
+  var roster = records_(ctx, 'students').filter(reportableStudent_);
+  var notJoined = roster.filter(function (st) { return !inPod[st.student_id]; })
+    .map(function (st) { return { student_id: st.student_id, hcl_id: st.hcl_id, name: st.name, campus: st.campus }; })
+    .sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
   return {
     open: settings.open, locked: settings.locked, lock_at: settings.lock_at, capacity: settings.capacity, org: settings.org, token_set: !!settings.token,
-    total_students: records_(ctx, 'students').filter(reportableStudent_).length,
+    total_students: roster.length,
+    joined_students: roster.length - notJoined.length,
+    not_joined: notJoined,
     pods: PORTAL_PROJECTS_.reduce(function (out, p) {
       return out.concat(PORTAL_PODS_.map(function (pod) {
         return { project_id: p.id, title: p.title, pod_id: pod, label: podLabel_(pod), repo: podRepo_(settings, p.id, pod), reviews: projectReviews_(ctx, podRepo_(settings, p.id, pod)),

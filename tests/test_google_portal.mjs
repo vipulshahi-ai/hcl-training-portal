@@ -5,7 +5,7 @@ import { createHash, randomUUID, pbkdf2Sync } from 'node:crypto';
 
 // Contract tests exercise the deployable Apps Script entry point with in-memory
 // Google service fakes. Production persistence is verified separately in Google.
-const props = new Map([['DATA_SPREADSHEET_ID','test-registry'],['HCL_ID_ONLY','true']]);
+const props = new Map([['DATA_SPREADSHEET_ID','test-registry'],['HCL_ID_ONLY','true'],['PROJECT_LOCK_AT','2099-12-31T23:59:00+05:30']]); // Fixed future lock so tests do not depend on today's date.
 const cache = new Map(), sheets = new Map(), files = new Map();
 let writes = 0, driveWrites = 0;
 const range = (sheet,row,col,rows,cols) => ({
@@ -465,14 +465,14 @@ assert.equal(sandbox.records_(sandbox.context_(),'project_reviews')[0].state,'ME
 pullState='open';pullMerged=null;
 props.set('PROJECT_LOCK_AT','2020-01-01T00:00:00+05:30');
 assert.equal(call('/admin/projects/reviews/refresh','POST',{review_id:prStored.review_id},faculty).data.state,'OPEN');
-props.delete('PROJECT_LOCK_AT');
+props.set('PROJECT_LOCK_AT','2099-12-31T23:59:00+05:30');
 githubReply=(url,o)=>o.headers.Authorization ? {code:403,body:{}} : {code:200,body:{number:39,state:'open',draft:false,user:{login:'student-a'},base:{ref:'dev',repo:{full_name:prStored.repo}}}};
 assert.equal(call('/me/project/reviews/refresh','POST',{review_id:prStored.review_id},pa).ok,true);
 assert.equal(JSON.stringify(call('/me/project','GET',{},pa)).includes('test-token'),false);
 
 githubReply=()=>({code:422,body:{}});
 props.set('PROJECT_SIGNUP','closed');
-const pc=call('/admin/projects','GET',{},faculty).data;assert.equal(pc.pods.length,12);assert.equal(pc.token_set,true);
+const pc=call('/admin/projects','GET',{},faculty).data;assert.equal(pc.pods.length,12);assert.equal(pc.token_set,true);assert.ok(Array.isArray(pc.not_joined));assert.equal(pc.joined_students+pc.not_joined.length,pc.total_students);assert.ok(pc.not_joined.every(n=>!pc.pods.some(p=>p.members.some(m=>m.student_id===n.student_id))),'not_joined excludes pod members');
 assert.equal(pc.pods.find(p=>p.repo==='gu-code-dev/parkeasy-pod-a').members[0].hcl_id,'HCLTFP9991001');
 assert.equal(call('/admin/projects','GET',{},pa).status,403);
 githubReply=(url,o)=>url.includes('/invitations?')?{code:200,body:[{id:7,invitee:{login:'student-b'}}]}:{code:204};
@@ -504,7 +504,7 @@ assert.ok(github.some(g=>g.method==='DELETE'&&g.url.includes('/hireflow-pod-b/co
 assert.equal(call('/me/project','GET',{},pb).data.membership.repo,'gu-code-dev/kisanmandi-pod-b');
 assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'b'},faculty).status,400);
 assert.equal(call('/admin/projects/move','POST',{student_id:'b',project_id:'kisanmandi',pod_id:'a'},pb).status,403,'Students cannot use faculty move');
-props.delete('PROJECT_LOCK_AT');
+props.set('PROJECT_LOCK_AT','2099-12-31T23:59:00+05:30');
 props.delete('POD_CAPACITY');props.delete('GITHUB_TOKEN');
 
 // Passwords: hashed only, required once set, attempt limit, faculty reset.
