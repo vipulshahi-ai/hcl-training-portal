@@ -610,13 +610,15 @@ function SetPassword({ auth, onDone, onLogout }: { auth: Auth; onDone: () => voi
 
 function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
   const [page, setPage] = useState<Page>('overview'),
-    [practiceId, setPracticeId] = useState('docker-quiz-2'),
+    [chosenPracticeId, setPracticeId] = useState(''),
     [data, setData] = useState<Dashboard | null>(null),
     [error, setError] = useState('');
   const [mobile, setMobile] = useState(false),
     [toast, setToast] = useState(''),
     [search, setSearch] = useState('');
   const [viewer, setViewer] = useState<{ resource: Resource; url: string; error: string } | null>(null);
+  // Open the newest published quiz until the student picks another one.
+  const practiceId = chosenPracticeId || (data?.practice_quizzes?.some(q => q.id === 'docker-quiz-3') ? 'docker-quiz-3' : 'docker-quiz-2');
   const pdfCache = useRef(new PdfCache()), viewerRequest = useRef(0);
   const closeViewer = () => { viewerRequest.current++; setViewer(null); };
   const load = async () => {
@@ -1463,7 +1465,7 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
   const selectedQuiz = quizList.find(q => q.id === quizId);
   const [questions, setQuestions] = useState<Question[] | null>(null),
     [quizVersion, setQuizVersion] = useState('1'),
-    [quizTitle, setQuizTitle] = useState(selectedQuiz?.title || (quizId === 'docker-quiz-2' ? 'Quiz 2 - Docker in practice' : quizId === 'docker-module18-final' ? 'Quiz 1 - Docker Parts 1-4' : 'Module 18 Docker practice')),
+    [quizTitle, setQuizTitle] = useState(selectedQuiz?.title || (quizId === 'docker-quiz-3' ? 'Quiz 3 - Docker command results' : quizId === 'docker-quiz-2' ? 'Quiz 2 - Docker in practice' : quizId === 'docker-module18-final' ? 'Quiz 1 - Docker Parts 1-4' : 'Module 18 Docker practice')),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<PracticeResult | null>(null),
     [error, setError] = useState(''),
@@ -1513,7 +1515,7 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
           <Pill tone="teal">Ungraded practice</Pill>
           <h2>{quizTitle}</h2>
           <p>
-            {quizId === 'docker-quiz-2' ? 'Answer 20 practical scenarios. Read the commands, output and code. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-module18-final' ? 'Answer 30 questions from Hands-on Parts 1-4. Read commands, Dockerfiles and error scenarios. Reach 21/30. Submit to see the answers and fixes.' : 'Practise from the course resources. Submit to see the answers and fixes.'}
+            {quizId === 'docker-quiz-3' ? 'Answer 20 practical scenarios. Read each command and its result. Predict the output, find the fault or choose the next command. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-quiz-2' ? 'Answer 20 practical scenarios. Read the commands, output and code. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-module18-final' ? 'Answer 30 questions from Hands-on Parts 1-4. Read commands, Dockerfiles and error scenarios. Reach 21/30. Submit to see the answers and fixes.' : 'Practise from the course resources. Submit to see the answers and fixes.'}
           </p>
         </div>
         {!questions && (

@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.14.1";
+var PORTAL_RELEASE_ = "0.15.0";
 "use strict";var FacultyKdf=(()=>{var H=Object.defineProperty;var et=Object.getOwnPropertyDescriptor;var nt=Object.getOwnPropertyNames;var rt=Object.prototype.hasOwnProperty;var ot=(e,t,n)=>t in e?H(e,t,{enumerable:!0,configurable:!0,writable:!0,value:n}):e[t]=n;var st=(e,t)=>{for(var n in t)H(e,n,{get:t[n],enumerable:!0})},ct=(e,t,n,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of nt(t))!rt.call(e,r)&&r!==n&&H(e,r,{get:()=>t[r],enumerable:!(s=et(t,r))||s.enumerable});return e};var it=e=>ct(H({},"__esModule",{value:!0}),e);var d=(e,t,n)=>ot(e,typeof t!="symbol"?t+"":t,n);var Lt={};st(Lt,{derive:()=>At});function F(e){return e instanceof Uint8Array||ArrayBuffer.isView(e)&&e.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in e&&e.BYTES_PER_ELEMENT===1}var m=e=>e?`"${e}" `:"",V=(e,t)=>Object.prototype.hasOwnProperty.call(e,t);function y(e,t=""){if(typeof e!="number")throw new TypeError(m(t)+"expected number, got "+typeof e);if(!Number.isSafeInteger(e)||e<0)throw new RangeError(m(t)+"expected integer >= 0, got "+e);return e}function O(e,t="outputLen"){if(y(e,t),e>=2**29)throw new RangeError(m(t)+"expected fewer than 2^29 bytes");return e}function K(e,t=""){if(typeof e!="boolean")throw new TypeError(m(t)+"expected boolean, got type="+typeof e);return e}function _(e,t,n=""){if(F(e)&&(t===void 0||e.length===t))return e;t!==void 0&&y(t,"length");let s=F(e),r=t!==void 0?` of length ${t}`:"",i=s?`length=${e.length}`:`type=${typeof e}`,c=m(n)+"expected Uint8Array"+r+", got "+i;throw s?new RangeError(c):new TypeError(c)}function k(e){if(typeof e!="function"||typeof e.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(Object.prototype.hasOwnProperty.call(e,"tupleMode")&&e.tupleMode)throw new TypeError("expected a byte-stream hash");if(y(e.outputLen),y(e.blockLen),e.outputLen<1||e.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var ft=(e,t)=>{if(e===null||typeof e!="object"||Array.isArray(e)||Object.prototype.toString.call(e)!=="[object Object]")throw new TypeError(m(t==="object"?"":t)+"expected object, got type="+typeof e)},C=(e,t)=>{if(ft(e,t),ArrayBuffer.isView(e))throw new TypeError(`"${t}" expected object, got ArrayBuffer view`);if(V(e,"__proto__"))throw new TypeError(`"${t}.__proto__" is not allowed`)};function A(e,t=!0){if(t!==!0&&t!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof t);if(e.destroyed)throw new Error("hash was destroyed");if(t&&e.finished)throw new Error("digest() was already called")}function U(e,t){_(e,void 0,"output");let n=t.outputLen;if(!(e.length>=n))throw new RangeError('"output" expected length >= '+n)}function w(...e){for(let t=0;t<e.length;t++)e[t].fill(0)}function I(e){return new DataView(e.buffer,e.byteOffset,e.byteLength)}function at(e){if(typeof e!="string")throw new TypeError("string expected");let t=new TextEncoder().encode(e);try{return new Uint8Array(t)}finally{w(t)}}function M(e,t=""){return typeof e=="string"?at(e):_(e,void 0,t)}function X(e,t,n="opts",s=[]){C(e,"defaults"),t!==void 0&&C(t,n);let r=Object.assign(Object.create(null),e,t);if(t===void 0)return r;let i=Object.getPrototypeOf(t);if((i===Object.prototype||i===null)&&Object.getOwnPropertyNames(t).length===Object.keys(t).length)return r;for(let c of s.concat(Object.keys(e)))if(V(t,c))Object.prototype.propertyIsEnumerable.call(t,c)||(r[c]=t[c]);else if(c in t){for(let o=i;o!==null;o=Object.getPrototypeOf(o))if(V(o,c)){if(o===Object.prototype)break;throw new TypeError(`"${c}" option must be an own property`)}}return r}function G(e,t){try{return O(e.outputLen),e.update(t).digest()}catch(n){throw e.destroy(),n}}function Y(e){let t;try{return t=new Uint8Array(O(e.outputLen)),e.digestInto(t),t}catch(n){throw t&&w(t),e.destroy(),n}}function z(e,t,n,s=!1){let r=Uint8Array.prototype,i=Object.getPrototypeOf,c=ArrayBuffer.isView,o=Object.prototype.hasOwnProperty,a=Object.getOwnPropertyDescriptor(i(r),Symbol.toStringTag).get;return Object.freeze(Object.assign((f,u)=>s&&u!==void 0||!c(f)||i(f)!==r||a.call(f)!=="Uint8Array"||o.call(f,"length")||o.call(f,"buffer")||o.call(f,"byteOffset")||o.call(f,"byteLength")||f.length>t?e(f,u):n(f,f.length),e))}function ut(e,t,n){let s=t(void 0);return e.outputLen=s.outputLen,e.blockLen=s.blockLen,e.canXOF=s.canXOF,e.create=r=>t(r),n&&Object.assign(e,n),Object.freeze(e)}function J(e,t){return ut((s,r)=>{let i=e(r);try{return i.update(s).digest()}catch(c){throw i.destroy(),c}},e,t)}var q=e=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,e])});var T=class{constructor(t,n){d(this,"oHash");d(this,"iHash");d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"finished",!1);d(this,"destroyed",!1);if(k(t),_(n,void 0,"key"),this.iHash=t.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let s=this.blockLen,r=new Uint8Array(s),i,c;try{if(n.length>s){let o=t.create();try{i=new Uint8Array(O(o.outputLen)),o.update(n).digestInto(i)}finally{o.destroy()}}r.set(i??n);for(let o=0;o<r.length;o++)r[o]^=54;this.iHash.update(r),this.oHash=c=t.create();for(let o=0;o<r.length;o++)r[o]^=106;c.update(r)}catch(o){throw this.iHash.destroy(),c?.destroy(),o}finally{w(r),i&&w(i)}}update(t){return A(this),this.iHash.update(t),this}digestInto(t){A(this),U(t,this),this.finished=!0;let n=t.subarray(0,this.outputLen);this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){return A(this),Y(this)}_cloneInto(t){let n=t;t||(t=Object.create(Object.getPrototypeOf(this),{}));let{oHash:s,iHash:r,finished:i,destroyed:c,blockLen:o,outputLen:a,canXOF:l}=this;return t=t,t.finished=i,t.destroyed=c,t.blockLen=o,t.outputLen=a,t.canXOF=l,t.oHash=s._cloneInto(n?.oHash),t.iHash=r._cloneInto(n?.iHash),t}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},Q=(()=>{let e=((t,n,s)=>G(new T(t,n),s));return e.create=(t,n)=>new T(t,n),e})();function lt(e,t,n,s){k(e);let r=X({dkLen:32,asyncTick:10},s,"opts",["c"]),{c:i,dkLen:c,asyncTick:o}=r;if(y(i,"c"),y(c,"dkLen"),y(o,"asyncTick"),i<1)throw new Error('"c" (iterations) must be >= 1');if(c<1)throw new RangeError('"dkLen" must be >= 1');if(c>(2**32-1)*e.outputLen)throw new RangeError("derived key too long");O(c,"dkLen");let a=M(t,"password");try{let l=M(n,"salt");try{let f=new Uint8Array(c),{iHash:u,oHash:p,outputLen:h}=Q.create(e,a),L=new Uint8Array(h),g=pt(u,p,l,L);return{c:i,dkLen:c,asyncTick:o,DK:f,outputLen:h,eng:g}}finally{typeof n=="string"&&w(l)}}finally{typeof t=="string"&&w(a)}}function pt(e,t,n,s){let r=new Uint8Array(4),i=I(r),c=e._cloneInto().update(n),o=t._cloneInto(),a=e._cloneInto,l=t._cloneInto;return{u1:(f,u)=>{i.setInt32(0,f,!1),c._cloneInto(o).update(r).digestInto(s),t._cloneInto(o).update(s).digestInto(s),u.set(s.subarray(0,u.length))},rounds:(f,u)=>{for(let p=1;p<f;p++){a.call(e,o).update(s).digestInto(s),l.call(t,o).update(s).digestInto(s);for(let h=0;h<u.length;h++)u[h]^=s[h]}},output:f=>(e.destroy(),t.destroy(),c.destroy(),o.destroy(),w(s),f)}}function Z(e,t,n,s){let{c:r,dkLen:i,DK:c,outputLen:o,eng:a}=lt(e,t,n,s);for(let l=1,f=0;f<i;l++,f+=o){let u=c.subarray(f,f+o);a.u1(l,u),a.rounds(r,u)}return a.output(c)}var ht=e=>e/2**32|0,dt=e=>e>>>0;function v(e,t,n,s){let r=ht(n),i=dt(n);e.setUint32(t,s?i:r,s),e.setUint32(t+4,s?r:i,s)}var j=class{constructor(t,n,s,r){d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"padOffset");d(this,"isLE");d(this,"buffer");d(this,"view");d(this,"finished",!1);d(this,"length",0);d(this,"pos",0);d(this,"destroyed",!1);y(t,"blockLen"),y(n,"outputLen"),y(s,"padOffset"),K(r,"isLE"),this.blockLen=t,this.outputLen=n,this.padOffset=s,this.isLE=r,this.buffer=new Uint8Array(t),this.view=I(this.buffer)}update(t){A(this),_(t);let{view:n,buffer:s,blockLen:r}=this,i=t.length,c=!1;for(let o=0;o<i;){let a=Math.min(r-this.pos,i-o);if(a===r){if(i-o<2*r&&t.byteLength-o>=r){s.set(i===r?t:t.subarray(o,o+r)),this.process(n,0),s.fill(0),o+=r,c=!0;continue}let l=I(t);for(;r<=i-o;o+=r)this.process(l,o);c=!0;continue}s.set(o===0&&a===i?t:t.subarray(o,o+a),this.pos),this.pos+=a,o+=a,this.pos===r&&(this.process(n,0),this.pos=0,c=!0)}return this.length+=t.length,c&&this.roundClean(),this}digestInto(t){A(this),U(t,this),this.finished=!0;let{buffer:n,view:s,blockLen:r,isLE:i}=this,{pos:c}=this;n[c++]=128,n.fill(0,c),this.padOffset>r-c&&(this.process(s,0),n.fill(0)),v(s,r-8,this.length*8,i),this.process(s,0),this.roundClean();let o=this.outputLen,a=o/4,l=this.get();if(o%4||a>l.length)throw new Error("invalid outputLen");for(let f=0,u=0;f<a;f++,u+=4){let p=l[f];i?(t[u]=p,t[u+1]=p>>>8,t[u+2]=p>>>16,t[u+3]=p>>>24):(t[u]=p>>>24,t[u+1]=p>>>16,t[u+2]=p>>>8,t[u+3]=p)}}digest(){let{buffer:t,outputLen:n}=this;this.digestInto(t);let s=t.slice(0,n);return this.destroy(),s}_cloneIntoMeta(t){let{buffer:n,length:s,finished:r,destroyed:i,pos:c}=this;return t.destroyed=i,t.finished=r,t.length=s,t.pos=c,c&&t.buffer.set(n),t}clone(){return this._cloneInto()}};function R(e,t,n){let s=0;for(let r=2,i=0;i<e.length;r++){let c=2;for(;r%c;)c++;if(c===r){let o=t(r)%1*4294967296|0;e[i++]=o,s=(s<<5)-s+o|0}}if(s!==n)throw new Error("invalid SHA2 constants");return e}var P=R(new Uint32Array(8),Math.sqrt,-1516613119);var S=R(new Int32Array(64),Math.cbrt,-366505483),B=new Int32Array(new ArrayBuffer(64)),$=!1;function yt(e,t,n){e[t]=n>>>24,e[t+1]=n>>>16,e[t+2]=n>>>8,e[t+3]=n}var xt=new Int32Array(8);function W(e,t){let n=e[0],s=e[1],r=e[2],i=e[3],c=e[4],o=e[5],a=e[6],l=e[7],f=0,u=0;for(let p=0;p<64;p+=2){let h=p&15,L=t[h];if(p>=16){let x=t[h+1&15],b=t[h+14&15];L=(L+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[h+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[h]=L}f=((l+S[p]|0)+L|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0;let g=p+1&15,E=t[g];if(p>=16){let x=t[g+1&15],b=t[g+14&15];E=(E+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[g+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[g]=E}f=((l+S[p+1]|0)+E|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0}e[0]=n+e[0]|0,e[1]=s+e[1]|0,e[2]=r+e[2]|0,e[3]=i+e[3]|0,e[4]=c+e[4]|0,e[5]=o+e[5]|0,e[6]=a+e[6]|0,e[7]=l+e[7]|0}function bt(e,t,n,s,r,i){i.set(n);for(let o=0;;o+=64){let a=Math.min(64,Math.max(0,t-o)),l=0;for(;l+4<=a;l+=4){let h=o+l;r[l>>>2]=e[h]<<24|e[h+1]<<16|e[h+2]<<8|e[h+3]}for(let h=l>>>2;h<16;h++)r[h]=0;let f=0,u=24;for(;l<a;l++,u-=8)f|=e[o+l]<<u;t>=o&&a<64&&(r[l>>>2]=f|128<<u);let p=t-o<56;if(p&&(r[15]=t*8),W(i,r),p)break}let c=new Uint8Array(s);for(let o=0;o<s;o+=4)yt(c,o,i[o>>>2]);return c}function wt(e,t,n,s){let r=!$,i=r?B:new Int32Array(16),c=r?xt:new Int32Array(8);r&&($=!0);try{return bt(e,t,n,s,i,c)}finally{for(let o=0;o<16;o++)i[o]=0;for(let o=0;o<8;o++)c[o]=0;r&&($=!1)}}function gt(e,t){let n=e.outputLen;return z(e,119,(s,r)=>wt(s,r,t,n))}var N=class extends j{constructor(n,s){super(64,n,8,!1);d(this,"S");let r=new Int32Array(8);r.set(s),this.S=r}get(){return this.S}_cloneInto(n){return(n||(n=new this.constructor)).S.set(this.S),this._cloneIntoMeta(n)}process(n,s){for(let r=0;r<16;r++,s+=4)B[r]=n.getInt32(s,!1);W(this.S,B)}roundClean(){for(let n=0;n<16;n++)B[n]=0}destroy(){this.destroyed=!0,this.buffer.fill(0);for(let n=0;n<8;n++)this.S[n]=0}},D=class extends N{constructor(){super(32,P)}};var tt=gt(J(()=>new D,q(1)),P);function At(e,t,n){return Array.from(Z(tt,new Uint8Array(e),new Uint8Array(t),{c:n,dkLen:32})).map(s=>s.toString(16).padStart(2,"0")).join("")}return it(Lt);})();
 
 var PORTAL_CONTENT_ = {
@@ -537,6 +537,28 @@ var PORTAL_CONTENT_ = {
         "m18-hands-2",
         "m18-hands-3",
         "m18-hands-4"
+      ]
+    },
+    {
+      "id": "m18-quiz-3",
+      "module_id": "m18",
+      "sequence": 17,
+      "title": "Quiz 3 - Docker command results",
+      "kind": "QUIZ",
+      "maximum": 0,
+      "pass_score": 0,
+      "published": true,
+      "due_date": "",
+      "quiz_id": "docker-quiz-3",
+      "quiz_version": "1",
+      "practice_pass_percent": 70,
+      "instructions": "Answer 20 practical scenarios. Read each command and its result. Predict the output, find the fault or choose the next command. Submit to save your score and see the fixes. Reach 14/20 to complete this practice checkpoint. You can retry. Practice scores do not add course marks.",
+      "rubric": "Automatic answer checking with explanations. Completion requires 70% on this quiz version. Course-mark contribution is zero.",
+      "resource_ids": [
+        "m18-hands-2",
+        "m18-hands-3",
+        "m18-hands-4",
+        "m18-docker-guide"
       ]
     }
   ],
@@ -1558,6 +1580,434 @@ var PORTAL_CONTENT_ = {
             {
               "resource_id": "m18-hands-4",
               "pdf_pages": "39-43,47,51"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "docker-quiz-3",
+      "version": "1",
+      "title": "Quiz 3 - Docker command results",
+      "pass_percent": 70,
+      "questions": [
+        {
+          "id": "q3-exit-127",
+          "topic": "Read the exit code",
+          "prompt": "Farah starts a container, but the site never opens. She collects the output below. What went wrong?",
+          "code": "docker run -d --name web-lab nginx:alpine ngnix\ndocker ps -a --filter name=web-lab\n# STATUS: Exited (127)\ndocker logs web-lab\n# /docker-entrypoint.sh: exec: line 47: ngnix: not found",
+          "options": [
+            "The nginx:alpine image was never downloaded to this laptop.",
+            "The command after the image name is misspelt, so the container has no program to run.",
+            "Host port 127 is already used by another program.",
+            "Nginx started correctly and then crashed because index.html is missing from the image."
+          ],
+          "answer": 1,
+          "explanation": "Text after the image name replaces the default command. ngnix does not exist in the image, so the start-up script stops with code 127, which means command not found. Remove the extra word or spell nginx correctly.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "10,15"
+            }
+          ]
+        },
+        {
+          "id": "q3-job-finished",
+          "topic": "Predict the result",
+          "prompt": "You run these commands one after another. What do the last two commands show?",
+          "code": "docker run -d --name report alpine echo \"report ready\"\n# wait two seconds\ndocker ps\ndocker logs report",
+          "options": [
+            "docker ps lists report as Up because -d keeps every container running. docker logs prints: report ready",
+            "docker ps does not list report. docker logs fails because the container has stopped.",
+            "docker ps lists report as Exited (1). docker logs prints an error.",
+            "docker ps does not list report. docker logs still prints: report ready"
+          ],
+          "answer": 3,
+          "explanation": "A container runs only as long as its main process. echo prints one line and ends with code 0, so the container stops. -d does not keep it alive. Its logs stay available until you remove the container.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "10,15"
+            }
+          ]
+        },
+        {
+          "id": "q3-writable-layer",
+          "topic": "Predict the result",
+          "prompt": "Imran writes a note inside a container. He restarts it, then later replaces it. What do the two cat commands print?",
+          "code": "docker exec notes sh -c \"echo draft > /tmp/note.txt\"\ndocker restart notes\ndocker exec notes cat /tmp/note.txt      # first cat\n\ndocker rm -f notes\ndocker run -d --name notes nginx:alpine\ndocker exec notes cat /tmp/note.txt      # second cat",
+          "options": [
+            "First: draft. Second: No such file or directory.",
+            "First: No such file or directory. Second: draft.",
+            "Both print draft because the container name is the same.",
+            "Both print No such file or directory because restart clears the container."
+          ],
+          "answer": 0,
+          "explanation": "restart keeps the same container and its writable layer, so the note survives. rm deletes that layer. The new container has the same name but starts fresh from the image.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "15-16"
+            },
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "47"
+            }
+          ]
+        },
+        {
+          "id": "q3-rm-running",
+          "topic": "Choose the next command",
+          "prompt": "Sana wants to remove her own lab container cleanly. Docker refuses. Which commands should she run next?",
+          "code": "docker rm notes\n# Error response from daemon: cannot remove container \"notes\":\n# container is running: stop the container before removing or force remove",
+          "options": [
+            "docker rmi notes, then docker rm notes",
+            "docker restart notes, then docker rm notes",
+            "docker stop notes, then docker rm notes",
+            "docker pull notes, then docker rm notes"
+          ],
+          "answer": 2,
+          "explanation": "The message gives the reason: the container is still running. Stop it, then remove it. restart leaves it running, and rmi works on images, not containers.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "15-16"
+            }
+          ]
+        },
+        {
+          "id": "q3-image-in-use",
+          "topic": "Read the error",
+          "prompt": "No container is running, yet Docker will not delete this image. What is the cleanest fix?",
+          "code": "docker ps\n# no rows\ndocker rmi campus-web:lab\n# conflict: unable to delete campus-web:lab (must be forced) -\n# container abe83711e07b is using its referenced image",
+          "options": [
+            "Restart Docker Desktop. docker ps shows no rows, so nothing on this laptop can be using the image.",
+            "Run docker logout, because the image is locked by your account.",
+            "Find the stopped container with docker ps -a, remove it if it is yours, then run docker rmi again.",
+            "Rebuild the image, because only new images can be deleted."
+          ],
+          "answer": 2,
+          "explanation": "A stopped container still refers to its image, and docker ps hides stopped containers. The error names the container. Check it with docker ps -a before you remove it.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "10,15-16"
+            }
+          ]
+        },
+        {
+          "id": "q3-restart-old-image",
+          "topic": "Predict the result",
+          "prompt": "The image campus-web:lab contains Version A. Container campus runs from it. You change the page to Version B and continue as below. What do the two cat commands print?",
+          "code": "docker build -t campus-web:lab .\ndocker restart campus\ndocker exec campus cat /usr/share/nginx/html/index.html      # first\ndocker run --rm campus-web:lab cat /usr/share/nginx/html/index.html      # second",
+          "options": [
+            "First: Version A. Second: Version B.",
+            "First: Version B. Second: Version B.",
+            "First: Version B. Second: Version A.",
+            "First: Version A. Second: Version A."
+          ],
+          "answer": 0,
+          "explanation": "The build moves the campus-web:lab tag to a new image. The existing container keeps the image it was created from, even after a restart. A new container uses the new image.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "36"
+            },
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "52"
+            }
+          ]
+        },
+        {
+          "id": "q3-env-port",
+          "topic": "Diagnose from output",
+          "prompt": "The API container is Up, but curl gets no HTTP reply. Which change fixes the request?",
+          "code": "docker run -d --name api9 -p 127.0.0.1:8090:8080 -e ASPNETCORE_HTTP_PORTS=9090 m18-api:v1\ndocker logs api9\n# Now listening on: http://0.0.0.0:9090\ncurl.exe -i http://127.0.0.1:8090/health\n# no HTTP reply",
+          "options": [
+            "Open http://127.0.0.1:9090/health without changing the container.",
+            "Run docker restart api9 so that Docker detects the new port.",
+            "Rebuild the image with a new tag, because -e only works during docker build.",
+            "Recreate it with matching ports, for example -p 127.0.0.1:8090:9090."
+          ],
+          "answer": 3,
+          "explanation": "The log shows the app listening on 9090, but Docker forwards host port 8090 to container port 8080. Nothing listens there. Match the container side of -p to the real listening port. Port 9090 is not published on Windows.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "63-64"
+            },
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "65"
+            }
+          ]
+        },
+        {
+          "id": "q3-who-can-reach",
+          "topic": "Read the PORTS column",
+          "prompt": "Both containers run on your laptop. A classmate on the same Wi-Fi wants to open one of them. Your firewall allows the connection. Which one can they reach?",
+          "code": "docker ps\nNAMES   PORTS\nweb-a   127.0.0.1:8081->80/tcp\nweb-b   0.0.0.0:8082->80/tcp",
+          "options": [
+            "Only web-a, at http://127.0.0.1:8081 on their own laptop",
+            "Only web-b, at your laptop's IP address and port 8082",
+            "Both, because each container listens on port 80",
+            "Neither, because Docker can never publish a port outside your laptop"
+          ],
+          "answer": 1,
+          "explanation": "127.0.0.1 accepts connections only from your own laptop. 0.0.0.0 means every network address of the laptop, so other devices can try port 8082. Use 127.0.0.1 in labs unless you want to share.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-2",
+              "pdf_pages": "8,12"
+            }
+          ]
+        },
+        {
+          "id": "q3-wrong-context",
+          "topic": "Fix the build",
+          "prompt": "You are in the Campus_Tracker folder. index.html, nginx.conf and Dockerfile are all inside simple-web. Which command fixes this build?",
+          "code": "docker build -t campus-web:lab -f simple-web/Dockerfile .\n# > COPY index.html /usr/share/nginx/html/index.html\n# ERROR: \"/index.html\": not found",
+          "options": [
+            "docker build -t campus-web:lab -f simple-web/index.html .",
+            "docker pull campus-web:lab",
+            "docker build --no-cache -t campus-web:lab -f simple-web/Dockerfile .",
+            "docker build -t campus-web:lab ./simple-web"
+          ],
+          "answer": 3,
+          "explanation": "The last argument is the build context. With a dot, Docker looks for index.html in Campus_Tracker. Pass ./simple-web so that COPY can find the files. Docker then finds the Dockerfile there too.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-3",
+              "pdf_pages": "24,55"
+            },
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "12"
+            }
+          ]
+        },
+        {
+          "id": "q3-bad-address",
+          "topic": "Diagnose from output",
+          "prompt": "The API runs on m18-task-net with the alias api. A test from task-web fails. Which command solves the problem without recreating a container?",
+          "code": "docker exec task-web wget -qO- http://api:8080/health\n# wget: bad address 'api:8080'\ndocker network inspect m18-task-net\n# Containers: task-api only",
+          "options": [
+            "docker network create m18-task-net",
+            "docker network connect m18-task-net task-web",
+            "docker restart task-api",
+            "docker port task-api 8080"
+          ],
+          "answer": 1,
+          "explanation": "bad address means the name api could not be resolved. The inspect output shows that task-web is not on the network. Connect it, then repeat the same wget. It should return the status ok JSON.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "13-17,47"
+            }
+          ]
+        },
+        {
+          "id": "q3-web-alone",
+          "topic": "Read the logs",
+          "prompt": "Dev starts only the web image from the task tracker. No API container is running. The web container stops within a second. What does the log show?",
+          "code": "docker run -d --name web-only -p 127.0.0.1:8083:80 m18-simple-web:v1\ndocker ps -a --filter name=web-only\n# STATUS: Exited (1)\ndocker logs web-only\n# [emerg] host not found in upstream \"api\" in /etc/nginx/conf.d/default.conf:3",
+          "options": [
+            "Nginx cannot resolve the name api at start-up, so it exits. Run web on a network where api exists.",
+            "Port 8083 is busy, so Nginx exits. Choose another host port.",
+            "The image has no nginx.conf file, so Nginx exits. Add the file and rebuild the web image.",
+            "The API returned an error page, so Nginx exits. Read the API logs."
+          ],
+          "answer": 0,
+          "explanation": "Nginx looks up the name in proxy_pass when it starts. Without a container called api on the same network, the lookup fails and Nginx stops. This is different from a 502, where Nginx runs but cannot get a reply.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "28-30,42"
+            }
+          ]
+        },
+        {
+          "id": "q3-yaml-nesting",
+          "topic": "Fix the YAML",
+          "prompt": "Compose rejects this file. Which edit fixes it?",
+          "code": "services:\n  api:\n    image: m18-api:v1\n    web:\n      image: nginx:alpine\n\ndocker compose config --quiet\n# validating compose.yaml: services.api.web ...",
+          "options": [
+            "Move image: m18-api:v1 two spaces to the left so that it lines up with api.",
+            "Replace the spaces before web with one tab.",
+            "Move web two spaces to the left so that it lines up with api.",
+            "Delete the services line so that api and web become top-level keys."
+          ],
+          "answer": 2,
+          "explanation": "The message points to services.api.web, so Compose reads web as a setting of api. Services sit at the same level under services. YAML does not allow tabs for indentation.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "10"
+            }
+          ]
+        },
+        {
+          "id": "q3-missing-image",
+          "topic": "Compose on another PC",
+          "prompt": "Maya sends Arun only her compose.yaml. It uses her local image and has no build setting for api. Arun runs it on his PC. What should happen next?",
+          "code": "services:\n  api:\n    image: m18-api:v1\n\ndocker compose up -d\n# pull access denied for m18-api, repository does not exist\n# or may require 'docker login'",
+          "options": [
+            "Arun needs the image itself: build it from Maya's API source, or pull it from a registry she pushed it to.",
+            "Arun should run docker compose restart, because the first pull often fails.",
+            "Arun should add a ports entry for api, because Compose cannot pull an image for a service without one.",
+            "Arun should rename the service to m18-api, because service and image names must match."
+          ],
+          "answer": 0,
+          "explanation": "compose.yaml stores the image name, not the image. Compose does not find m18-api:v1 on Arun's PC, so it tries Docker Hub, where that image is not available. He needs the source or a shared image.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "3-4,20"
+            }
+          ]
+        },
+        {
+          "id": "q3-project-name",
+          "topic": "Read the output",
+          "prompt": "You started the app a minute ago and Chrome shows the tasks. In the same folder, the second command lists nothing. Why?",
+          "code": "cd D:\\GU_docker\\Campus_Tracker\ndocker compose -p m18-bridge up -d\ndocker compose ps\n# NAME   IMAGE   COMMAND   SERVICE   CREATED   STATUS   PORTS\n# (no rows)",
+          "options": [
+            "The containers have stopped. docker compose ps always lists the running services of every project.",
+            "docker compose ps works only after docker compose down.",
+            "Without -p, Compose looks for a project named after the folder. Use docker compose -p m18-bridge ps.",
+            "compose.yaml needs a ports entry for api before ps can list the services."
+          ],
+          "answer": 2,
+          "explanation": "The project name selects which containers Compose manages. The app belongs to m18-bridge, but the second command uses the default name from the folder. docker compose ls shows the projects that exist.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "22,28"
+            }
+          ]
+        },
+        {
+          "id": "q3-restart-port",
+          "topic": "Predict the result",
+          "prompt": "web is published on host port 8080. You edit compose.yaml to use 127.0.0.1:8085:80, save it and run these commands. What does the last command print?",
+          "code": "docker compose -p m18-bridge restart web\ndocker compose -p m18-bridge port web 80",
+          "options": [
+            "127.0.0.1:8085",
+            "127.0.0.1:80",
+            "Both 127.0.0.1:8080 and 127.0.0.1:8085",
+            "127.0.0.1:8080"
+          ],
+          "answer": 3,
+          "explanation": "restart stops and starts the existing container. It does not apply changes from compose.yaml, so the old port stays. Run docker compose -p m18-bridge up -d to apply the new mapping.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "47,53"
+            }
+          ]
+        },
+        {
+          "id": "q3-up-recreates",
+          "topic": "Predict the result",
+          "prompt": "Both services are running. You change only the host port of web in compose.yaml. Then you run up again. Which container IDs change?",
+          "code": "docker compose -p m18-bridge ps -q api     # 7ca6af832e5e\ndocker compose -p m18-bridge ps -q web     # fc10a6435787\n# change only the web port, then save\ndocker compose -p m18-bridge up -d --no-build\n# compare both IDs again",
+          "options": [
+            "Both IDs change, because up always replaces every container.",
+            "Only the web ID changes.",
+            "Neither ID changes, because --no-build keeps the old containers.",
+            "Only the api ID changes, because api starts before web."
+          ],
+          "answer": 1,
+          "explanation": "up compares the file with the running containers. web has a new setting, so Compose recreates it. api is unchanged, so its container stays. --no-build only stops Compose from building images.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "69-70"
+            }
+          ]
+        },
+        {
+          "id": "q3-up-but-no-reply",
+          "topic": "Diagnose from output",
+          "prompt": "Both containers show Up, but the page does not open on port 8085. Study the three results. Where is the fault?",
+          "code": "docker compose -p m18-test ps\n# web   Up   80/tcp, 127.0.0.1:8085->81/tcp\ncurl.exe -i http://127.0.0.1:8085/health\n# curl: (52) Empty reply from server\ndocker compose -p m18-test exec web wget -qO- http://api:8080/health\n# {\"status\":\"ok\"}",
+          "options": [
+            "In the API. It is not ready to answer requests.",
+            "In the project network. The web container cannot reach the api container.",
+            "In the published port. It forwards to 81, but Nginx listens on 80.",
+            "In the browser. It must use port 81 instead of 8085."
+          ],
+          "answer": 2,
+          "explanation": "The wget result proves that the API and the network work. The PORTS column shows 8085 going to 81, where nothing listens. Change the mapping to 8085:80 and run up again. Up only means that the process is running.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "61,65-70"
+            }
+          ]
+        },
+        {
+          "id": "q3-exec-stopped",
+          "topic": "Choose the next command",
+          "prompt": "Ravi stopped the project before lunch. Now he wants to list the files in web. He wants to keep the same containers. What should he run first?",
+          "code": "docker compose -p m18-bridge exec web ls /usr/share/nginx/html\n# service \"web\" is not running\ndocker compose -p m18-bridge ps -a\n# api   Exited (0)\n# web   Exited (0)",
+          "options": [
+            "docker compose -p m18-bridge start",
+            "docker compose -p m18-bridge down",
+            "docker compose -p m18-bridge logs web",
+            "docker compose -p m18-bridge config"
+          ],
+          "answer": 0,
+          "explanation": "exec needs a running container. Both containers still exist, so start brings the same ones back. down would remove them, and logs or config would not start anything.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "47,51"
+            }
+          ]
+        },
+        {
+          "id": "q3-who-sent-404",
+          "topic": "Trace the 404",
+          "prompt": "A tester gets a 404 through Nginx and then tests the API directly. /api/tasks works on both routes. What do these results show?",
+          "code": "curl.exe -i http://127.0.0.1:8080/api/task\n# HTTP/1.1 404 Not Found\n# Server: nginx\n# Content-Length: 0\ndocker compose -p m18-bridge exec web wget -qO- http://api:8080/api/task\n# wget: server returned error: HTTP/1.1 404 Not Found",
+          "options": [
+            "Nginx blocks the request before it reaches the API, because the Server header says nginx.",
+            "The API container has stopped, so Nginx returns 404 in its place.",
+            "index.html is missing from the web image, so every path returns 404.",
+            "Nginx forwards the request, but the API has no /api/task route. Use /api/tasks."
+          ],
+          "answer": 3,
+          "explanation": "The direct test skips the Nginx proxy and still gets 404, so the API itself does not know this path. The Server header names Nginx because the reply passes through it. A stopped API would not give this 404.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-4",
+              "pdf_pages": "28-30"
+            },
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "38-41"
+            }
+          ]
+        },
+        {
+          "id": "q3-down-one-project",
+          "topic": "Predict the result",
+          "prompt": "Two Compose projects are running: m18-bridge on 8080 and m18-bridge-bad on 8085. You run the first command below. What do the next two commands show?",
+          "code": "docker compose -p m18-bridge-bad -f compose.bad.yaml down\ndocker compose ls -a\ndocker image ls",
+          "options": [
+            "No projects are listed, because both projects use the same images. The images are still there.",
+            "Only m18-bridge is listed as a project. The images used by both projects are still there.",
+            "m18-bridge-bad is listed as exited(2). The images are still there.",
+            "Only m18-bridge is listed as a project. The images used by m18-bridge-bad are gone."
+          ],
+          "answer": 1,
+          "explanation": "down removes the containers and default network of the selected project only. The other project keeps running. Images stay unless you ask Compose to remove them.",
+          "source_refs": [
+            {
+              "resource_id": "m18-hands-5",
+              "pdf_pages": "47,73-74"
             }
           ]
         }

@@ -134,7 +134,7 @@ props.set('FACULTY_KEY_HASH',sandbox.hash_('test-faculty-only-key'));
 const faculty=call('/auth/admin','POST',{key:'test-faculty-only-key'}).data.access_token;
 const journeyToken=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991001'}).data.access_token;
 let journey=call('/me/journey','GET',{},journeyToken).data;
-assert.equal(journey.items.length,16);assert.equal(journey.assigned,8);
+assert.equal(journey.items.length,17);assert.equal(journey.assigned,9);
 assert.equal(journey.items.reduce((n,i)=>n+i.milestone.maximum,0),100);
 assert.equal(journey.items[0].milestone.maximum,1);
 for(const item of journey.items) sandbox.put_(sandbox.context_(),'milestones',item.milestone.id,{...item.milestone,published:false});
@@ -585,6 +585,35 @@ const q2Writes=driveWrites;
 assert.equal(call('/practice/submit','POST',{quiz_id:q2.id,quiz_version:'stale',answers:{}},qaToken).status,409);
 assert.equal(call('/practice/submit','POST',{quiz_id:q2.id,quiz_version:q2.version,answers:{}},qaToken).status,400);
 assert.equal(q2Writes,driveWrites,'Rejected forms create no evidence files');
+// Quiz 3: new questions, separate publication, grading boundary and progress isolation.
+const quiz3Plan=JSON.parse(readFileSync(new URL('../content/quiz3-docker.json',import.meta.url),'utf8'));
+const q3=quiz3Plan.quiz, q3m=quiz3Plan.milestone;
+const earlier=[...finalPlan.quiz.questions,...q2.questions], textKey=v=>String(v||'').replace(/\s+/g,' ').trim().toLowerCase();
+assert.equal(q3.questions.length,20);
+assert.equal(new Set(q3.questions.map(q=>q.id)).size,20);
+for(const q of q3.questions) {
+  assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);
+  assert.ok(Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4);
+  assert.ok(q.code&&q.explanation&&q.source_refs.length,'Every Quiz 3 question shows a command, file or result');
+  assert.equal(earlier.some(old=>old.id===q.id||textKey(old.prompt)===textKey(q.prompt)||textKey(old.code)===textKey(q.code)),false,'No repeated Quiz 1 or Quiz 2 question');
+}
+assert.deepEqual([0,1,2,3].map(a=>q3.questions.filter(q=>q.answer===a).length),[5,5,5,5]);
+assert.equal(JSON.stringify(sandbox.PORTAL_CONTENT_.quizzes.find(q=>q.id===q3.id)),JSON.stringify(q3),'Backend bundle matches the Quiz 3 source');
+assert.equal(new Set(sandbox.JOURNEY_SEED_.map(m=>m.sequence)).size,sandbox.JOURNEY_SEED_.length,'Checkpoint sequences stay unique');
+sandbox.put_(sandbox.context_(),'milestones',q3m.id,{...q3m,published:false});
+assert.equal(catalog().some(q=>q.id===q3.id),false,'Unpublished Quiz 3 stays outside the selector');
+sandbox.put_(sandbox.context_(),'milestones',q3m.id,q3m);
+assert.ok(catalog().some(q=>q.id===q3.id&&q.question_count===20));
+const publicQ3=call('/practice/'+q3.id,'GET',{},qaToken);
+assert.ok(publicQ3.data.questions.length===20&&publicQ3.data.questions.every(q=>!('answer' in q)&&!('explanation' in q)&&!('source_refs' in q)));
+const q3Submit=correct=>call('/practice/submit','POST',{quiz_id:q3.id,quiz_version:q3.version,answers:Object.fromEntries(q3.questions.map((q,i)=>[q.id,i<correct?q.answer:(q.answer+1)%4]))},qaToken);
+assert.equal(q3Submit(13).data.passed,false);
+assert.equal(q3Submit(14).data.passed,true);
+q3Submit(0);
+const afterQ3=call('/me/journey','GET',{},qaToken).data;
+assert.equal(afterQ3.items.find(i=>i.milestone.id===q3m.id).state,'COMPLETED');
+assert.equal(afterQ3.items.find(i=>i.milestone.id===q3m.id).practice.best_score,14);
+assert.equal(afterQ3.items.find(i=>i.milestone.id===q2m.id).practice.best_score,14,'Quiz 3 cannot rewrite Quiz 2');
 // Attendance exports preserve saved dates, source flags and unmarked values.
 const exportBefore=writes;
 sandbox.put_(sandbox.context_(),'attendance','export-holiday',{attendance_id:'export-holiday',student_id:'a',date:'2026-12-13',status:'EXCLUDED',source_status:'Holiday'});

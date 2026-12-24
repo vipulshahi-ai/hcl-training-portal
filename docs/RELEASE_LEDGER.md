@@ -4,6 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
+| 0.15.0 | Not deployed yet | Quiz 3 change | Prepared; needs the Apps Script update and the Quiz 3 checkpoint |
 | 0.14.1 | Version 31, 21 December 2026 5:21 PM IST | 0ff4524 | Deployed; generic Faculty labels, active named account and retired setup access verified |
 | 0.14.0 | Version 30, 21 December 2026 4:58 PM IST | 8bc798835131539d3adb06eab1c69efc36f56409 | Deployed; seven-character codes issued, separate faculty/module class and combined Excel preparation verified |
 | 0.13.0 | Version 29, 21 December 2026 4:36 PM IST | 6654b8a4f26b2bf5b52d50649d9ef2eb0fe1a4e5 | Deployed; owner setup sign-in and live attendance controls verified; named activation pending |
@@ -20,6 +21,10 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 | 0.6.0 | Version 9, 13 December 2026 11:23 AM IST | 836041aac02f00a985e844a595a3883b129fe0fc | Deployed; final Docker catalogue, folder filters and protected PDF rendering verified |
 | 0.5.0 | Version 7, 12 December 2026 4:58 PM IST | df88870f93ddcfd2b09700a267468d0a8b52a077 | Deployed; source/HTML match checked; student/faculty login, form transitions, resource version labels and live quiz-binding save verified |
 | 0.4 pilot label | Version 6, 12 December 2026 1:47 PM IST | fe0ac26c1853652147082d6e085925993ae6613b | Verified GitHub student/faculty wrappers and four Module 18 activities |
+
+## Application 0.15.0
+
+Prepared Quiz 3 - Docker command results: 20 new questions that ask students to predict output, find a fault or choose the next command. It has its own checkpoint, `m18-quiz-3`, sequence 17, linked to `docker-quiz-3` version 1, with a 14/20 target and zero course marks. Quiz 1 and Quiz 2 definitions and results are unchanged. Practice & tests opens Quiz 3 first once its checkpoint is published. Not deployed yet; record the Google version here after the release. See [Quiz 3 maintenance](QUIZ3_DOCKER.md).
 
 ## Application 0.14.1
 
