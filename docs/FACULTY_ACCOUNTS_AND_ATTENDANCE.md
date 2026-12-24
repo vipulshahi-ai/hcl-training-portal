@@ -29,6 +29,10 @@ Each faculty/module/date/campus combination has its own class. Two teachers can 
 
 **Earlier attendance** preserves the existing imported and portal-saved records without guessing their faculty/module. The owner can view or manage those records separately. New named classes start unmarked and do not copy another teacher's marks. Existing excluded and drop records remain intact unless faculty deliberately changes them. The portal checks the saved revision before overwriting a changed class.
 
+## See attendance till date
+
+Open **Class attendance** and choose the campus. The **attendance till date** table below the form lists each student with their status for every saved class. The owner sees all classes. Other faculty see their own classes.
+
 ## Download attendance in Excel
 
 1. Save any attendance edits first.
