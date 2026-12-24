@@ -8,7 +8,7 @@ Published for the 21 December 2026 session. This is a separate quiz; Quiz 1 defi
 - Completion target: 14/20 (70%). Retrying below an earlier passing score does not remove completion.
 - Practice scores do not add faculty course marks. No deadline blocks access.
 - Student title, introduction, topics and questions do not name the source parts.
-- Practice & tests opens Quiz 2 by default. A selector retains access to published Quiz 1.
+- Practice & tests opens Quiz 2 by default until Quiz 3 is published (from 0.15.0). A selector retains access to every published quiz.
 - The new journey checkpoint appears separately from Quiz 1. Its placement at sequence 16 avoids renumbering existing milestones.
 
 ## Coverage and distinct scenarios
