@@ -4,7 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
-| 0.15.4 | Not deployed yet | Earlier dates open their saved marks; refresh skips bad headings | Prepared |
+| 0.15.4 | Version 37, 24 December 2026 6:40 PM IST | 89c7f2b8cf41e0f6ffb3ea5b51f4bf176b123b6b | Deployed; saved marks for 18 and 21 December opened live |
 | 0.15.3 | Version 36, 24 December 2026 6:29 PM IST | e542ee695fa306723d5c728f25b62e2c63ccc408 | Deployed; attendance till date checked with live GU classes |
 | 0.15.2 | Version 35, 24 December 2026 6:03 PM IST | 066acd5f9f89f08e0a3e27aabca76140286c8eeb | Deployed; GU and GCET classes loaded on the live attendance page |
 | 0.15.1 | Version 34, 24 December 2026 5:52 PM IST | dd7f16e4d5a030469a52e28b9b7cd1a76f469ede | Deployed; date heading message confirmed on the live attendance page; 1.5 and 2.5 hour classes not yet saved on the live portal |
