@@ -19,7 +19,7 @@ Faculty can manage course records. Only the owner can create or reset faculty ac
 ## Mark attendance
 
 1. Open **Class attendance**. Choose GU or GCET. The owner can select a faculty member; other faculty use their own classes.
-2. Select the course module, date and duration: **1 hour**, **2 hours**, or **3 hours**.
+2. Select the course module, date and duration: **1**, **1.5**, **2**, **2.5** or **3 hours**.
 3. Load the class.
 4. Click **Present** or **Absent** beside each name.
 5. Click the selected button again to clear a mistaken selection.

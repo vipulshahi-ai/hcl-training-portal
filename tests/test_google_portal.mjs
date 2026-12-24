@@ -123,6 +123,8 @@ sandbox.DriveApp.getFileById=id=>id==='1NdPTcvQpqCtierWFliab8bsVIlMa8rP4PV5dvevC
 const attendanceCount=sheets.get('attendance').cells.length;
 assert.equal(sandbox.attendanceHeader_('12/7/2026 (2 Hrs.)').date,'2026-12-07');
 assert.equal(sandbox.attendanceHeader_('12/11/2026 (1 Hr.)').duration_hours,1);
+assert.equal(sandbox.attendanceHeader_('24-12-2026 (1.5 Hr.)').duration_hours,1.5);
+for(const heading of ['24/11/2026 (1.5 Hr.)','Monday']) assert.throws(()=>sandbox.attendanceHeader_(heading),e=>e.status===409&&e.message.includes(heading),'A bad date heading is named, not reported as a storage outage');
 assert.equal(sandbox.attendanceHeader_('07-12-2026').date,'2026-12-07');
 assert.throws(()=>sandbox.attendanceHeader_('31-02-2026'));
 sandbox.syncRoster_(sandbox.context_());sandbox.syncRoster_(sandbox.context_());
@@ -194,7 +196,7 @@ assert.equal(call('/admin/attendance/classes','GET',{},journeyToken).status,403)
 let classView=call('/admin/attendance/load','POST',{campus:'GU',date:'2026-12-07'},faculty).data;
 const originalOtherCampus=JSON.stringify(sourceSheets.GCET.cells);
 const originalSourceCampus=JSON.stringify(sourceSheets.GU.cells);
-for(const duration of [1,2,3]){
+for(const duration of [1,1.5,2,2.5,3]){
   const saved=call('/admin/attendance/save','POST',{campus:'GU',date:'2026-12-07',duration_hours:duration,revision:classView.revision,students:classView.students},faculty);
   assert.equal(saved.ok,true);assert.equal(saved.data.class.duration_hours,duration);classView=saved.data.class;
   assert.equal(JSON.stringify(sourceSheets.GCET.cells),originalOtherCampus);

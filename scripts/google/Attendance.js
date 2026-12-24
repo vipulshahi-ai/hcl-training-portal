@@ -148,7 +148,7 @@ function attendanceRoute_(ctx, path, method, b) {
     return attendanceClassPublic_(attendanceClass_(ctx, b));
   if (path === '/admin/attendance/save' && method === 'POST') {
     var hours = Number(b.duration_hours);
-    if ([1, 2, 3].indexOf(hours) < 0) fail_(400, 'Select a class duration of 1, 2 or 3 hours.');
+    if ([1, 1.5, 2, 2.5, 3].indexOf(hours) < 0) fail_(400, 'Select a class duration of 1, 1.5, 2, 2.5 or 3 hours.');
     syncRoster_(ctx, true);
     var view = attendanceClass_(ctx, b);
     if (!b.revision || b.revision !== view.revision)
