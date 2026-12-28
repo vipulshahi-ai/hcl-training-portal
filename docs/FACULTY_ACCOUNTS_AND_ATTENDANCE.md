@@ -44,6 +44,22 @@ Open **Class attendance** and choose the campus. The **attendance till date** ta
 
 Column A contains the name. Column B contains the HCL ID. Later columns contain classes in date order. New class headings include the date, module and faculty name. Same-day classes stay in separate columns. Each cell shows the saved status. Empty cells stay empty. Holiday, No class and Drop labels stay visible. The export excludes verification profiles and keeps the selected campus only. The header and first two columns stay visible while scrolling. The download does not change attendance.
 
+## Attendance requests
+
+Students open **My attendance → Request attendance**, tick the classes they missed (Absent or not marked), write a reason and confirm that it is true. The form warns that every reason is cross-verified, that an incorrect reason or unnecessary activity gets no attendance, and that an incorrect reason can cost two classes. A student can withdraw a request until it is decided. Each class can be in one request; a rejected class cannot be requested again unless faculty undo the decision.
+
+Faculty open **Attendance requests**:
+
+1. Verify the reason outside the portal.
+2. **Approve** marks the ticked classes Present. Untick any date you do not accept.
+3. **Reject** leaves the marks unchanged and needs a note that the student can read.
+4. **Reject with 2-class penalty** also deducts two classes from the attended count. It is never automatic. The class marks stay as they were; the deduction shows separately on the student's dashboard, the roster, the attendance table, the Excel download and reports.
+5. **Undo this decision** restores the earlier marks, removes the penalty and returns the request to **To verify**.
+
+The owner sees every request. Other faculty see requests made up only of their own classes. Approved marks survive a roster refresh. The attendance workbook is not changed, so it can still show Absent for an approved class.
+
+All requests are rows in the `attendance_requests` table of the private registry. Reasons can be personal: keep the registry Restricted. Source: `AttendanceRequests.js`, `AttendanceRequests.tsx`.
+
 ## Storage and maintenance
 
 - The private registry contains `faculty_profiles`: identity, email, role and account state.

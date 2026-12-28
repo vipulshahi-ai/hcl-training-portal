@@ -29,6 +29,7 @@ import {
 import { api, post, setBearer, downloadAttachment } from './api';
 import { StudentJourney, FacultyJourney } from './Journey';
 import { FacultyAttendance } from './FacultyAttendance';
+import { FacultyRequests, StudentRequests } from './AttendanceRequests';
 import { FacultyAccounts, FacultySignIn } from './FacultyAccounts';
 import { StudentProjects, FacultyProjects } from './Projects';
 import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
@@ -847,7 +848,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
                   openResource={resource}
                 />
               )}
-              {page === 'attendance' && <AttendancePage data={data} />}
+              {page === 'attendance' && <AttendancePage data={data} onChange={load} />}
               {page === 'submissions' && (
                 data.journey ? <StudentJourney resources={data.resources} onResource={resource} onChange={load} onPractice={(id)=>{setPracticeId(id);go('practice');}} /> : <SubmissionsPage data={data} reload={load} notify={setToast} />
               )}
@@ -985,7 +986,7 @@ function Overview({
         <Metric
           title="My attendance"
           value={attended === null ? '—' : `${attended.toFixed(0)}%`}
-          detail={`${d.attendance.present} of ${d.attendance.eligible} eligible sessions${d.attendance.provisional ? ' · provisional' : ''}`}
+          detail={`${d.attendance.counted ?? d.attendance.present} of ${d.attendance.eligible} eligible sessions${d.attendance.provisional ? ' · provisional' : ''}`}
           icon={<CalendarDays size={20} />}
           tone="teal"
         />
@@ -1225,7 +1226,7 @@ function Library({
   );
 }
 
-function AttendancePage({ data }: { data: Dashboard }) {
+function AttendancePage({ data, onChange }: { data: Dashboard; onChange: () => Promise<void> }) {
   const a = data.attendance;
   function exportCsv() {
     const rows = [
@@ -1248,7 +1249,7 @@ function AttendancePage({ data }: { data: Dashboard }) {
         <Metric
           title="Attendance"
           value={a.percentage === null ? '—' : `${a.percentage.toFixed(1)}%`}
-          detail={`${a.present} / ${a.eligible} eligible sessions`}
+          detail={`${a.counted ?? a.present} / ${a.eligible} eligible sessions${a.penalty ? ` · ${a.penalty} deducted as a penalty` : ''}`}
           icon={<CalendarDays size={20} />}
           tone="teal"
         />
@@ -1274,7 +1275,8 @@ function AttendancePage({ data }: { data: Dashboard }) {
           tone="violet"
         />
       </div>
-      <section className="panel">
+      {data.attendance_requests && <StudentRequests initial={data.attendance_requests} onChange={onChange} />}
+      <section className="panel" style={{ marginTop: 24 }}>
         <div className="panel-heading">
           <div>
             <h2>Session history</h2>
@@ -1631,7 +1633,7 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
 function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
   const [students, setStudents] = useState<Student[]>([]),
     [submissions, setSubmissions] = useState<Submission[]>([]),
-    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'projects' | 'accounts'>('roster'),
+    [page, setPage] = useState<'roster' | 'reviews' | 'learning' | 'attendance' | 'requests' | 'projects' | 'accounts'>('roster'),
     [search, setSearch] = useState(''),
     [campus, setCampus] = useState('All campuses'),
     [error, setError] = useState(''),
@@ -1771,6 +1773,7 @@ function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
           </button>
           <button className={page === 'learning' ? 'selected' : ''} onClick={() => setPage('learning')}>Learning & reports</button>
           <button className={page === 'attendance' ? 'selected' : ''} onClick={() => setPage('attendance')}>Class attendance</button>
+          <button className={page === 'requests' ? 'selected' : ''} onClick={() => setPage('requests')}>Attendance requests</button>
           <button className={page === 'projects' ? 'selected' : ''} onClick={() => setPage('projects')}>Project pods</button>
           <button className={page === 'accounts' ? 'selected' : ''} onClick={() => setPage('accounts')}>Faculty accounts</button>
         </div>
@@ -1848,7 +1851,8 @@ function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
                       <td className="mono">{s.hcl_id}</td>
                       <td>{s.campus}</td>
                       <td>
-                        {s.attendance?.present} / {s.attendance?.eligible}
+                        {s.attendance?.counted ?? s.attendance?.present} / {s.attendance?.eligible}
+                        {!!s.attendance?.penalty && <small> ({s.attendance.penalty} deducted)</small>}
                       </td>
                       <td>
                         <Pill tone={s.account_state === 'ACTIVE' ? 'teal' : ''}>
@@ -1935,7 +1939,7 @@ function Faculty({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
               ))
             )}
           </section>
-        ) : page === 'attendance' ? <FacultyAttendance auth={auth} onSaved={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
+        ) : page === 'attendance' ? <FacultyAttendance auth={auth} onSaved={load} /> : page === 'requests' ? <FacultyRequests onChange={load} /> : page === 'projects' ? <FacultyProjects /> : <FacultyJourney />}
         <footer className="workspace-footer">
           <span>HCL Training · Faculty workspace</span>
           <span>Roster records remain private.</span>
