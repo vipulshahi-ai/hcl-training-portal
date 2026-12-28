@@ -46,9 +46,27 @@ export type Attendance = {
   eligible: number;
   percentage: number | null;
   provisional: boolean;
+  penalty?: number;
+  counted?: number;
   records: AttendanceRecord[];
 };
+export type AttendanceRequest = {
+  request_id: string;
+  reason: string;
+  state: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+  submitted_at: string;
+  reviewed_at: string | null;
+  note: string;
+  penalty_classes: number;
+  classes: { attendance_id: string; date: string; module_id: string; faculty_name: string; granted: boolean | null }[];
+};
+export type StudentAttendanceRequests = {
+  penalty_per_request: number;
+  available: { attendance_id: string; date: string; status: string; module_id: string; module_title: string; faculty_name: string }[];
+  requests: AttendanceRequest[];
+};
 export type Dashboard = {
+  attendance_requests?: StudentAttendanceRequests;
   practice_quizzes?: {id: string; title: string; question_count: number; pass_percent: number}[];
   student: Student;
   attendance: Attendance;

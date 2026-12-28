@@ -39,6 +39,7 @@ function setupPortal_() {
     seedResources_(ctx);
     setupJourney_(ctx);
     setupProjects_(ctx);
+    attendanceRequestTable_(ctx);
     var result = syncRoster_(ctx);
     SpreadsheetApp.flush();
     console.log(JSON.stringify({registry:ctx.book.getUrl(),drive:DriveApp.getFolderById(PORTAL_FOLDERS_.root).getUrl(),imported:result}));
@@ -171,10 +172,12 @@ function facultyOnly_(s) {if(s.role!=='faculty') fail_(403,'Faculty access is re
 function reportableStudent_(s) {return s.synthetic !== true && s.exclude_from_reports !== true;}
 function safeStudent_(s) {return {student_id:s.student_id,hcl_id:s.hcl_id,name:s.name,campus:s.campus,training_batch:s.training_batch};}
 function safeResource_(r) {var out={};['id','module_id','title','kind','format','description','byte_length','session_order','version','category','release_label','download_name'].forEach(function(k){out[k]=r[k];});out.view_revision=hash_(r.file_id+':'+(r.version||''));return out;}
-function attendance_(rows) {
+// Approved absences are changed in the records. A penalty only lowers the attended count, so the saved marks stay true.
+function attendance_(rows,penalty) {
   var eligible=rows.filter(function(r){return r.status!=='EXCLUDED';}), present=eligible.filter(function(r){return r.status==='PRESENT';}).length;
   var absent=eligible.filter(function(r){return r.status==='ABSENT';}).length, unmarked=eligible.length-present-absent;
-  return {present:present,absent:absent,unmarked:unmarked,eligible:eligible.length,percentage:eligible.length?Math.round(present/eligible.length*10000)/100:null,
+  var counted=Math.max(0,present-(penalty||0));
+  return {present:present,absent:absent,unmarked:unmarked,eligible:eligible.length,penalty:penalty||0,counted:counted,percentage:eligible.length?Math.round(counted/eligible.length*10000)/100:null,
     provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status,session_id:r.session_id,module_id:r.module_id,module_title:r.module_title,faculty_name:r.faculty_name,duration_hours:r.duration_hours};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
 }
 function metadata_(ctx) {return table_(ctx,'settings').data.roster || {};}
@@ -183,7 +186,7 @@ function dashboard_(ctx,s) {
   var submissions=records_(ctx,'submissions').filter(own), meta=metadata_(ctx);
   var accepted={};submissions.forEach(function(r){if(r.state==='ACCEPTED')accepted[r.practical_id]=true;});
   var journey=journeyData_(ctx,id);
-  return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own)),
+  return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own),attendancePenalty_(ctx,id)),attendance_requests:studentAttendanceRequests_(ctx,id),
     modules:records_(ctx,'modules').sort(function(a,b){return Number(a.number)-Number(b.number);}),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
@@ -309,10 +312,12 @@ function route_(ctx,path,method,b,token) {
   if(projectResult!==undefined)return projectResult;
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
+  var attendanceRequest=attendanceRequestRoute_(ctx,s,path,method,b);
+  if(attendanceRequest!==undefined)return attendanceRequest;
   if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);ctx.faculty=s;return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
   if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{password_status:passwordStatus_(table_(ctx,'accounts').data[student.student_id]),account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
-    attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
+    attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}),attendancePenalty_(ctx,student.student_id))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
   if(path==='/admin/roster/sync'&&method==='POST')return syncRoster_(ctx);
   if(path==='/admin/submissions'&&method==='GET')return {submissions:records_(ctx,'submissions').map(function(row){
     var evidence=JSON.parse(DriveApp.getFileById(row.file_id).getBlob().getDataAsString());

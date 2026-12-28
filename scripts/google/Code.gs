@@ -1,4 +1,4 @@
-var PORTAL_RELEASE_ = "0.15.4";
+var PORTAL_RELEASE_ = "0.16.0";
 "use strict";var FacultyKdf=(()=>{var H=Object.defineProperty;var et=Object.getOwnPropertyDescriptor;var nt=Object.getOwnPropertyNames;var rt=Object.prototype.hasOwnProperty;var ot=(e,t,n)=>t in e?H(e,t,{enumerable:!0,configurable:!0,writable:!0,value:n}):e[t]=n;var st=(e,t)=>{for(var n in t)H(e,n,{get:t[n],enumerable:!0})},ct=(e,t,n,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of nt(t))!rt.call(e,r)&&r!==n&&H(e,r,{get:()=>t[r],enumerable:!(s=et(t,r))||s.enumerable});return e};var it=e=>ct(H({},"__esModule",{value:!0}),e);var d=(e,t,n)=>ot(e,typeof t!="symbol"?t+"":t,n);var Lt={};st(Lt,{derive:()=>At});function F(e){return e instanceof Uint8Array||ArrayBuffer.isView(e)&&e.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in e&&e.BYTES_PER_ELEMENT===1}var m=e=>e?`"${e}" `:"",V=(e,t)=>Object.prototype.hasOwnProperty.call(e,t);function y(e,t=""){if(typeof e!="number")throw new TypeError(m(t)+"expected number, got "+typeof e);if(!Number.isSafeInteger(e)||e<0)throw new RangeError(m(t)+"expected integer >= 0, got "+e);return e}function O(e,t="outputLen"){if(y(e,t),e>=2**29)throw new RangeError(m(t)+"expected fewer than 2^29 bytes");return e}function K(e,t=""){if(typeof e!="boolean")throw new TypeError(m(t)+"expected boolean, got type="+typeof e);return e}function _(e,t,n=""){if(F(e)&&(t===void 0||e.length===t))return e;t!==void 0&&y(t,"length");let s=F(e),r=t!==void 0?` of length ${t}`:"",i=s?`length=${e.length}`:`type=${typeof e}`,c=m(n)+"expected Uint8Array"+r+", got "+i;throw s?new RangeError(c):new TypeError(c)}function k(e){if(typeof e!="function"||typeof e.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(Object.prototype.hasOwnProperty.call(e,"tupleMode")&&e.tupleMode)throw new TypeError("expected a byte-stream hash");if(y(e.outputLen),y(e.blockLen),e.outputLen<1||e.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var ft=(e,t)=>{if(e===null||typeof e!="object"||Array.isArray(e)||Object.prototype.toString.call(e)!=="[object Object]")throw new TypeError(m(t==="object"?"":t)+"expected object, got type="+typeof e)},C=(e,t)=>{if(ft(e,t),ArrayBuffer.isView(e))throw new TypeError(`"${t}" expected object, got ArrayBuffer view`);if(V(e,"__proto__"))throw new TypeError(`"${t}.__proto__" is not allowed`)};function A(e,t=!0){if(t!==!0&&t!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof t);if(e.destroyed)throw new Error("hash was destroyed");if(t&&e.finished)throw new Error("digest() was already called")}function U(e,t){_(e,void 0,"output");let n=t.outputLen;if(!(e.length>=n))throw new RangeError('"output" expected length >= '+n)}function w(...e){for(let t=0;t<e.length;t++)e[t].fill(0)}function I(e){return new DataView(e.buffer,e.byteOffset,e.byteLength)}function at(e){if(typeof e!="string")throw new TypeError("string expected");let t=new TextEncoder().encode(e);try{return new Uint8Array(t)}finally{w(t)}}function M(e,t=""){return typeof e=="string"?at(e):_(e,void 0,t)}function X(e,t,n="opts",s=[]){C(e,"defaults"),t!==void 0&&C(t,n);let r=Object.assign(Object.create(null),e,t);if(t===void 0)return r;let i=Object.getPrototypeOf(t);if((i===Object.prototype||i===null)&&Object.getOwnPropertyNames(t).length===Object.keys(t).length)return r;for(let c of s.concat(Object.keys(e)))if(V(t,c))Object.prototype.propertyIsEnumerable.call(t,c)||(r[c]=t[c]);else if(c in t){for(let o=i;o!==null;o=Object.getPrototypeOf(o))if(V(o,c)){if(o===Object.prototype)break;throw new TypeError(`"${c}" option must be an own property`)}}return r}function G(e,t){try{return O(e.outputLen),e.update(t).digest()}catch(n){throw e.destroy(),n}}function Y(e){let t;try{return t=new Uint8Array(O(e.outputLen)),e.digestInto(t),t}catch(n){throw t&&w(t),e.destroy(),n}}function z(e,t,n,s=!1){let r=Uint8Array.prototype,i=Object.getPrototypeOf,c=ArrayBuffer.isView,o=Object.prototype.hasOwnProperty,a=Object.getOwnPropertyDescriptor(i(r),Symbol.toStringTag).get;return Object.freeze(Object.assign((f,u)=>s&&u!==void 0||!c(f)||i(f)!==r||a.call(f)!=="Uint8Array"||o.call(f,"length")||o.call(f,"buffer")||o.call(f,"byteOffset")||o.call(f,"byteLength")||f.length>t?e(f,u):n(f,f.length),e))}function ut(e,t,n){let s=t(void 0);return e.outputLen=s.outputLen,e.blockLen=s.blockLen,e.canXOF=s.canXOF,e.create=r=>t(r),n&&Object.assign(e,n),Object.freeze(e)}function J(e,t){return ut((s,r)=>{let i=e(r);try{return i.update(s).digest()}catch(c){throw i.destroy(),c}},e,t)}var q=e=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,e])});var T=class{constructor(t,n){d(this,"oHash");d(this,"iHash");d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"finished",!1);d(this,"destroyed",!1);if(k(t),_(n,void 0,"key"),this.iHash=t.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let s=this.blockLen,r=new Uint8Array(s),i,c;try{if(n.length>s){let o=t.create();try{i=new Uint8Array(O(o.outputLen)),o.update(n).digestInto(i)}finally{o.destroy()}}r.set(i??n);for(let o=0;o<r.length;o++)r[o]^=54;this.iHash.update(r),this.oHash=c=t.create();for(let o=0;o<r.length;o++)r[o]^=106;c.update(r)}catch(o){throw this.iHash.destroy(),c?.destroy(),o}finally{w(r),i&&w(i)}}update(t){return A(this),this.iHash.update(t),this}digestInto(t){A(this),U(t,this),this.finished=!0;let n=t.subarray(0,this.outputLen);this.iHash.digestInto(n),this.oHash.update(n),this.oHash.digestInto(n),this.destroy()}digest(){return A(this),Y(this)}_cloneInto(t){let n=t;t||(t=Object.create(Object.getPrototypeOf(this),{}));let{oHash:s,iHash:r,finished:i,destroyed:c,blockLen:o,outputLen:a,canXOF:l}=this;return t=t,t.finished=i,t.destroyed=c,t.blockLen=o,t.outputLen=a,t.canXOF=l,t.oHash=s._cloneInto(n?.oHash),t.iHash=r._cloneInto(n?.iHash),t}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},Q=(()=>{let e=((t,n,s)=>G(new T(t,n),s));return e.create=(t,n)=>new T(t,n),e})();function lt(e,t,n,s){k(e);let r=X({dkLen:32,asyncTick:10},s,"opts",["c"]),{c:i,dkLen:c,asyncTick:o}=r;if(y(i,"c"),y(c,"dkLen"),y(o,"asyncTick"),i<1)throw new Error('"c" (iterations) must be >= 1');if(c<1)throw new RangeError('"dkLen" must be >= 1');if(c>(2**32-1)*e.outputLen)throw new RangeError("derived key too long");O(c,"dkLen");let a=M(t,"password");try{let l=M(n,"salt");try{let f=new Uint8Array(c),{iHash:u,oHash:p,outputLen:h}=Q.create(e,a),L=new Uint8Array(h),g=pt(u,p,l,L);return{c:i,dkLen:c,asyncTick:o,DK:f,outputLen:h,eng:g}}finally{typeof n=="string"&&w(l)}}finally{typeof t=="string"&&w(a)}}function pt(e,t,n,s){let r=new Uint8Array(4),i=I(r),c=e._cloneInto().update(n),o=t._cloneInto(),a=e._cloneInto,l=t._cloneInto;return{u1:(f,u)=>{i.setInt32(0,f,!1),c._cloneInto(o).update(r).digestInto(s),t._cloneInto(o).update(s).digestInto(s),u.set(s.subarray(0,u.length))},rounds:(f,u)=>{for(let p=1;p<f;p++){a.call(e,o).update(s).digestInto(s),l.call(t,o).update(s).digestInto(s);for(let h=0;h<u.length;h++)u[h]^=s[h]}},output:f=>(e.destroy(),t.destroy(),c.destroy(),o.destroy(),w(s),f)}}function Z(e,t,n,s){let{c:r,dkLen:i,DK:c,outputLen:o,eng:a}=lt(e,t,n,s);for(let l=1,f=0;f<i;l++,f+=o){let u=c.subarray(f,f+o);a.u1(l,u),a.rounds(r,u)}return a.output(c)}var ht=e=>e/2**32|0,dt=e=>e>>>0;function v(e,t,n,s){let r=ht(n),i=dt(n);e.setUint32(t,s?i:r,s),e.setUint32(t+4,s?r:i,s)}var j=class{constructor(t,n,s,r){d(this,"blockLen");d(this,"outputLen");d(this,"canXOF",!1);d(this,"padOffset");d(this,"isLE");d(this,"buffer");d(this,"view");d(this,"finished",!1);d(this,"length",0);d(this,"pos",0);d(this,"destroyed",!1);y(t,"blockLen"),y(n,"outputLen"),y(s,"padOffset"),K(r,"isLE"),this.blockLen=t,this.outputLen=n,this.padOffset=s,this.isLE=r,this.buffer=new Uint8Array(t),this.view=I(this.buffer)}update(t){A(this),_(t);let{view:n,buffer:s,blockLen:r}=this,i=t.length,c=!1;for(let o=0;o<i;){let a=Math.min(r-this.pos,i-o);if(a===r){if(i-o<2*r&&t.byteLength-o>=r){s.set(i===r?t:t.subarray(o,o+r)),this.process(n,0),s.fill(0),o+=r,c=!0;continue}let l=I(t);for(;r<=i-o;o+=r)this.process(l,o);c=!0;continue}s.set(o===0&&a===i?t:t.subarray(o,o+a),this.pos),this.pos+=a,o+=a,this.pos===r&&(this.process(n,0),this.pos=0,c=!0)}return this.length+=t.length,c&&this.roundClean(),this}digestInto(t){A(this),U(t,this),this.finished=!0;let{buffer:n,view:s,blockLen:r,isLE:i}=this,{pos:c}=this;n[c++]=128,n.fill(0,c),this.padOffset>r-c&&(this.process(s,0),n.fill(0)),v(s,r-8,this.length*8,i),this.process(s,0),this.roundClean();let o=this.outputLen,a=o/4,l=this.get();if(o%4||a>l.length)throw new Error("invalid outputLen");for(let f=0,u=0;f<a;f++,u+=4){let p=l[f];i?(t[u]=p,t[u+1]=p>>>8,t[u+2]=p>>>16,t[u+3]=p>>>24):(t[u]=p>>>24,t[u+1]=p>>>16,t[u+2]=p>>>8,t[u+3]=p)}}digest(){let{buffer:t,outputLen:n}=this;this.digestInto(t);let s=t.slice(0,n);return this.destroy(),s}_cloneIntoMeta(t){let{buffer:n,length:s,finished:r,destroyed:i,pos:c}=this;return t.destroyed=i,t.finished=r,t.length=s,t.pos=c,c&&t.buffer.set(n),t}clone(){return this._cloneInto()}};function R(e,t,n){let s=0;for(let r=2,i=0;i<e.length;r++){let c=2;for(;r%c;)c++;if(c===r){let o=t(r)%1*4294967296|0;e[i++]=o,s=(s<<5)-s+o|0}}if(s!==n)throw new Error("invalid SHA2 constants");return e}var P=R(new Uint32Array(8),Math.sqrt,-1516613119);var S=R(new Int32Array(64),Math.cbrt,-366505483),B=new Int32Array(new ArrayBuffer(64)),$=!1;function yt(e,t,n){e[t]=n>>>24,e[t+1]=n>>>16,e[t+2]=n>>>8,e[t+3]=n}var xt=new Int32Array(8);function W(e,t){let n=e[0],s=e[1],r=e[2],i=e[3],c=e[4],o=e[5],a=e[6],l=e[7],f=0,u=0;for(let p=0;p<64;p+=2){let h=p&15,L=t[h];if(p>=16){let x=t[h+1&15],b=t[h+14&15];L=(L+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[h+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[h]=L}f=((l+S[p]|0)+L|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0;let g=p+1&15,E=t[g];if(p>=16){let x=t[g+1&15],b=t[g+14&15];E=(E+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)|0)+(t[g+9&15]+((b>>>17|b<<15)^(b>>>19|b<<13)^b>>>10)|0)|0,t[g]=E}f=((l+S[p+1]|0)+E|0)+(a^c&(o^a))|0,f=f+((c>>>6|c<<26)^(c>>>11|c<<21)^(c>>>25|c<<7))|0,u=((n>>>2|n<<30)^(n>>>13|n<<19)^(n>>>22|n<<10))+(n&s^r&(n^s))|0,l=a,a=o,o=c,c=i+f|0,i=r,r=s,s=n,n=f+u|0}e[0]=n+e[0]|0,e[1]=s+e[1]|0,e[2]=r+e[2]|0,e[3]=i+e[3]|0,e[4]=c+e[4]|0,e[5]=o+e[5]|0,e[6]=a+e[6]|0,e[7]=l+e[7]|0}function bt(e,t,n,s,r,i){i.set(n);for(let o=0;;o+=64){let a=Math.min(64,Math.max(0,t-o)),l=0;for(;l+4<=a;l+=4){let h=o+l;r[l>>>2]=e[h]<<24|e[h+1]<<16|e[h+2]<<8|e[h+3]}for(let h=l>>>2;h<16;h++)r[h]=0;let f=0,u=24;for(;l<a;l++,u-=8)f|=e[o+l]<<u;t>=o&&a<64&&(r[l>>>2]=f|128<<u);let p=t-o<56;if(p&&(r[15]=t*8),W(i,r),p)break}let c=new Uint8Array(s);for(let o=0;o<s;o+=4)yt(c,o,i[o>>>2]);return c}function wt(e,t,n,s){let r=!$,i=r?B:new Int32Array(16),c=r?xt:new Int32Array(8);r&&($=!0);try{return bt(e,t,n,s,i,c)}finally{for(let o=0;o<16;o++)i[o]=0;for(let o=0;o<8;o++)c[o]=0;r&&($=!1)}}function gt(e,t){let n=e.outputLen;return z(e,119,(s,r)=>wt(s,r,t,n))}var N=class extends j{constructor(n,s){super(64,n,8,!1);d(this,"S");let r=new Int32Array(8);r.set(s),this.S=r}get(){return this.S}_cloneInto(n){return(n||(n=new this.constructor)).S.set(this.S),this._cloneIntoMeta(n)}process(n,s){for(let r=0;r<16;r++,s+=4)B[r]=n.getInt32(s,!1);W(this.S,B)}roundClean(){for(let n=0;n<16;n++)B[n]=0}destroy(){this.destroyed=!0,this.buffer.fill(0);for(let n=0;n<8;n++)this.S[n]=0}},D=class extends N{constructor(){super(32,P)}};var tt=gt(J(()=>new D,q(1)),P);function At(e,t,n){return Array.from(Z(tt,new Uint8Array(e),new Uint8Array(t),{c:n,dkLen:32})).map(s=>s.toString(16).padStart(2,"0")).join("")}return it(Lt);})();
 
 var PORTAL_CONTENT_ = {
@@ -2419,6 +2419,7 @@ function setupPortal_() {
     seedResources_(ctx);
     setupJourney_(ctx);
     setupProjects_(ctx);
+    attendanceRequestTable_(ctx);
     var result = syncRoster_(ctx);
     SpreadsheetApp.flush();
     console.log(JSON.stringify({registry:ctx.book.getUrl(),drive:DriveApp.getFolderById(PORTAL_FOLDERS_.root).getUrl(),imported:result}));
@@ -2551,10 +2552,12 @@ function facultyOnly_(s) {if(s.role!=='faculty') fail_(403,'Faculty access is re
 function reportableStudent_(s) {return s.synthetic !== true && s.exclude_from_reports !== true;}
 function safeStudent_(s) {return {student_id:s.student_id,hcl_id:s.hcl_id,name:s.name,campus:s.campus,training_batch:s.training_batch};}
 function safeResource_(r) {var out={};['id','module_id','title','kind','format','description','byte_length','session_order','version','category','release_label','download_name'].forEach(function(k){out[k]=r[k];});out.view_revision=hash_(r.file_id+':'+(r.version||''));return out;}
-function attendance_(rows) {
+// Approved absences are changed in the records. A penalty only lowers the attended count, so the saved marks stay true.
+function attendance_(rows,penalty) {
   var eligible=rows.filter(function(r){return r.status!=='EXCLUDED';}), present=eligible.filter(function(r){return r.status==='PRESENT';}).length;
   var absent=eligible.filter(function(r){return r.status==='ABSENT';}).length, unmarked=eligible.length-present-absent;
-  return {present:present,absent:absent,unmarked:unmarked,eligible:eligible.length,percentage:eligible.length?Math.round(present/eligible.length*10000)/100:null,
+  var counted=Math.max(0,present-(penalty||0));
+  return {present:present,absent:absent,unmarked:unmarked,eligible:eligible.length,penalty:penalty||0,counted:counted,percentage:eligible.length?Math.round(counted/eligible.length*10000)/100:null,
     provisional:unmarked>0,records:rows.map(function(r){return {date:r.date,status:r.status,source_status:r.source_status,session_id:r.session_id,module_id:r.module_id,module_title:r.module_title,faculty_name:r.faculty_name,duration_hours:r.duration_hours};}).sort(function(a,b){return a.date.localeCompare(b.date);})};
 }
 function metadata_(ctx) {return table_(ctx,'settings').data.roster || {};}
@@ -2563,7 +2566,7 @@ function dashboard_(ctx,s) {
   var submissions=records_(ctx,'submissions').filter(own), meta=metadata_(ctx);
   var accepted={};submissions.forEach(function(r){if(r.state==='ACCEPTED')accepted[r.practical_id]=true;});
   var journey=journeyData_(ctx,id);
-  return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own)),
+  return {student:safeStudent_(table_(ctx,'students').data[id]),attendance:attendance_(records_(ctx,'attendance').filter(own),attendancePenalty_(ctx,id)),attendance_requests:studentAttendanceRequests_(ctx,id),
     modules:records_(ctx,'modules').sort(function(a,b){return Number(a.number)-Number(b.number);}),practicals:records_(ctx,'practicals'),resources:records_(ctx,'resources').filter(function(r){return r.published===true;}).sort(function(a,b){return a.session_order-b.session_order;}).map(safeResource_),
     submissions:submissions.map(safeSubmission_),grades:records_(ctx,'grades').filter(own).map(function(r){var out=Object.assign({},r);delete out.artifact;delete out.file_id;return out;}),
     progress:records_(ctx,'progress').filter(own).map(function(p){var r=table_(ctx,'resources').data[p.resource_id],out=Object.assign({},p);out.current_version=!!r&&p.file_id===r.file_id&&p.resource_version===(r.version||'');delete out.file_id;return out;}),learning:{completed:Object.keys(accepted).length,required:PORTAL_CONTENT_.practicals.length},
@@ -2689,10 +2692,12 @@ function route_(ctx,path,method,b,token) {
   if(projectResult!==undefined)return projectResult;
   var journeyResult=journeyRoute_(ctx,s,path,method,b);
   if(journeyResult!==undefined)return journeyResult;
+  var attendanceRequest=attendanceRequestRoute_(ctx,s,path,method,b);
+  if(attendanceRequest!==undefined)return attendanceRequest;
   if(path.indexOf('/admin/attendance/')===0){facultyOnly_(s);ctx.faculty=s;return attendanceRoute_(ctx,path,method,b);}
   facultyOnly_(s);
   if(path==='/admin/students'&&method==='GET')return {students:records_(ctx,'students').filter(reportableStudent_).map(function(student){return Object.assign(safeStudent_(student),{password_status:passwordStatus_(table_(ctx,'accounts').data[student.student_id]),account_state:idOnly?'ID_ONLY':table_(ctx,'accounts').data[student.student_id].state,
-    attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
+    attendance:attendance_(records_(ctx,'attendance').filter(function(r){return r.student_id===student.student_id;}),attendancePenalty_(ctx,student.student_id))});}),metadata:metadata_(ctx),storage_mode:'google-sheets-drive',hcl_id_only:idOnly};
   if(path==='/admin/roster/sync'&&method==='POST')return syncRoster_(ctx);
   if(path==='/admin/submissions'&&method==='GET')return {submissions:records_(ctx,'submissions').map(function(row){
     var evidence=JSON.parse(DriveApp.getFileById(row.file_id).getBlob().getDataAsString());
@@ -3508,6 +3513,7 @@ function reportsGenerate_(ctx) {
       'Assessed maximum',
       'Assigned maximum',
       'Generated at',
+      'Classes deducted as penalty',
     ],
   ];
   var gradeRows = [
@@ -3532,6 +3538,7 @@ function reportsGenerate_(ctx) {
         records_(ctx, 'attendance').filter(function (r) {
           return r.student_id === sid;
         }),
+        attendancePenalty_(ctx, sid),
       );
     summary.push([
       student.hcl_id,
@@ -3547,6 +3554,7 @@ function reportsGenerate_(ctx) {
       j.assessed_maximum || '',
       j.assigned_maximum,
       stamp,
+      a.penalty,
     ]);
     var studentFolder = folder.createFolder(student.hcl_id),
       items = j.items
@@ -3686,7 +3694,7 @@ function reportsGenerate_(ctx) {
       a.eligible +
       ' eligible sessions; ' +
       a.unmarked +
-      ' unmarked. Completed milestones: ' +
+      ' unmarked' + (a.penalty ? '; ' + a.penalty + ' deducted as a penalty' : '') + '. Completed milestones: ' +
       j.completed +
       '/' +
       j.assigned +
@@ -3861,9 +3869,9 @@ function attendanceClass_(ctx, b) {
     });
     if (!profile) fail_(409, 'Refresh the attendance roster before marking a newly added student.');
     var saved =
-        manual &&
         ledger.find(function (r) {
-          return r.student_id === profile.student_id && r.date === date && (scoped?r.session_id===classId:!r.faculty_id&&!r.module_id);
+          // An approved attendance request counts even when the class came from the workbook.
+          return (manual || r.request_id) && r.student_id === profile.student_id && r.date === date && (scoped?r.session_id===classId:!r.faculty_id&&!r.module_id);
         }),
       raw = saved ? saved.source_status : scoped||index < 0 ? '' : String(row[index] || '').trim();
     var states = {
@@ -3998,6 +4006,7 @@ function attendanceRoute_(ctx, path, method, b) {
         source_status: raw,
         duration_hours: hours,
         origin: 'PORTAL',
+        request_id: old && states[s.hcl_id] === 'PRESENT' ? old.request_id || null : null,
         updated_at: stamp,
       });
       if (states[s.hcl_id] === 'DROP') {
@@ -4036,12 +4045,149 @@ function attendanceExport_(ctx, campus,faculty) {
   records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus&&attendanceMatches_(c,faculty);}).forEach(function(c){columns[key(c)]=c;});
   entries.forEach(function(a){columns[key(a)]=columns[key(a)]||a; values[a.student_id+':'+key(a)]=a;});
   var ordered=Object.keys(columns).sort(function(a,b){return columns[a].date.localeCompare(columns[b].date)||a.localeCompare(b);}), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
-  return {campus:campus,faculty_id:faculty,dates:ordered.map(function(k){return columns[k].date;}),column_labels:ordered.map(function(k){var c=columns[k];return c.date.split('-').reverse().join('-')+(c.faculty_id?' · Module '+String(c.module_id).slice(1)+' · '+c.faculty_name:faculty==='all'?' · Earlier attendance':'');}),rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
+  return {campus:campus,faculty_id:faculty,dates:ordered.map(function(k){return columns[k].date;}),column_labels:ordered.map(function(k){var c=columns[k];return c.date.split('-').reverse().join('-')+(c.faculty_id?' · Module '+String(c.module_id).slice(1)+' · '+c.faculty_name:faculty==='all'?' · Earlier attendance':'');}),rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,penalty:attendancePenalty_(ctx,s.student_id),statuses:ordered.map(function(d){
     var a=values[s.student_id+':'+d]; if(!a)return '';
     if(String(a.source_status||'').toLowerCase()==='drop')return 'Drop';
     if(String(a.source_status||'').toLowerCase()==='holiday')return 'Holiday';
     return labels[a.status] === undefined ? '' : labels[a.status];
   })};})};
+}
+
+/* Students ask for attendance on classes they missed. Every request is one row in
+ * the private attendance_requests Sheet. Marks change only after a faculty decision. */
+PORTAL_SCHEMA_.attendance_requests = ['request_id','student_id','hcl_id','name','campus','dates','reason','state','submitted_at','reviewed_at','reviewer','note','penalty_classes'];
+var ATTENDANCE_PENALTY_ = 2;
+
+function attendanceRequestTable_(ctx) {
+  if (ctx.book.getSheetByName('attendance_requests')) return;
+  var sh = ctx.book.insertSheet('attendance_requests'), headers = ['record_id'].concat(PORTAL_SCHEMA_.attendance_requests, ['record_json']);
+  sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontFamily('Open Sans').setFontWeight('bold').setBackground('#B0322C').setFontColor('#FFFFFF');
+  sh.setFrozenRows(1); sh.setHiddenGridlines(true); sh.setColumnWidths(2, headers.length - 2, 155);
+  sh.hideColumns(1); sh.hideColumns(headers.length);
+}
+// Reads run without the script lock, so they never create the Sheet.
+function attendanceRequests_(ctx) {
+  return ctx.book.getSheetByName('attendance_requests') ? records_(ctx, 'attendance_requests') : [];
+}
+function attendancePenalty_(ctx, studentId) {
+  return attendanceRequests_(ctx).reduce(function (n, r) { return n + (r.student_id === studentId && r.state === 'REJECTED' ? r.penalty_classes || 0 : 0); }, 0);
+}
+function attendanceRequestable_(a) {
+  return (a.status === 'ABSENT' || a.status === 'UNMARKED') && String(a.source_status || '').toLowerCase() !== 'drop';
+}
+function attendanceRequestPublic_(r) {
+  return { request_id: r.request_id, reason: r.reason, state: r.state, submitted_at: r.submitted_at, reviewed_at: r.reviewed_at || null, note: r.note || '', penalty_classes: r.penalty_classes || 0,
+    classes: r.classes.map(function (c) { return { attendance_id: c.attendance_id, date: c.date, module_id: c.module_id || '', faculty_name: c.faculty_name || '', granted: c.granted === undefined ? null : c.granted }; }) };
+}
+function studentAttendanceRequests_(ctx, studentId) {
+  var rows = attendanceRequests_(ctx).filter(function (r) { return r.student_id === studentId; }), used = {};
+  // One request per class. A rejected class needs a faculty decision to open again.
+  rows.forEach(function (r) { if (r.state !== 'WITHDRAWN') r.classes.forEach(function (c) { used[c.attendance_id] = true; }); });
+  return {
+    penalty_per_request: ATTENDANCE_PENALTY_,
+    available: records_(ctx, 'attendance').filter(function (a) { return a.student_id === studentId && attendanceRequestable_(a) && !used[a.attendance_id]; })
+      .map(function (a) { return { attendance_id: a.attendance_id, date: a.date, status: a.status, module_id: a.module_id || '', module_title: a.module_title || '', faculty_name: a.faculty_name || '' }; })
+      .sort(function (a, b) { return b.date.localeCompare(a.date); }),
+    requests: rows.map(attendanceRequestPublic_).sort(function (a, b) { return b.submitted_at.localeCompare(a.submitted_at); }),
+  };
+}
+// Faculty handle requests made up only of their own classes. The owner handles every request.
+function attendanceRequestScope_(s, r) {
+  return !s.faculty_id || s.faculty_role === 'OWNER' || r.classes.every(function (c) { return c.faculty_id === s.faculty_id; });
+}
+function attendanceRequestRoute_(ctx, s, path, method, b) {
+  if (path === '/me/attendance/requests' && method === 'POST') { studentOnly_(s); return submitAttendanceRequest_(ctx, s, b); }
+  if (path === '/me/attendance/requests/withdraw' && method === 'POST') { studentOnly_(s); return withdrawAttendanceRequest_(ctx, s, b); }
+  if (path === '/admin/attendance/requests' && method === 'GET') {
+    facultyOnly_(s);
+    var students = table_(ctx, 'students').data;
+    return { penalty_per_request: ATTENDANCE_PENALTY_, requests: attendanceRequests_(ctx).filter(function (r) { return r.state !== 'WITHDRAWN' && attendanceRequestScope_(s, r); }).map(function (r) {
+      var p = students[r.student_id] || {};
+      return Object.assign(attendanceRequestPublic_(r), { name: p.name || r.name, hcl_id: r.hcl_id, campus: p.campus || r.campus, reviewer: r.reviewer || '' });
+    }).sort(function (a, b) { return b.submitted_at.localeCompare(a.submitted_at); }) };
+  }
+  if (path === '/admin/attendance/requests/review' && method === 'POST') { facultyOnly_(s); return reviewAttendanceRequest_(ctx, s, b); }
+  if (path === '/admin/attendance/requests/reopen' && method === 'POST') { facultyOnly_(s); return reopenAttendanceRequest_(ctx, s, b); }
+  return undefined;
+}
+function submitAttendanceRequest_(ctx, s, b) {
+  var ids = b.attendance_ids, reason = String(b.reason || '').trim(), seen = {};
+  if (!Array.isArray(ids) || !ids.length || ids.length > 30) fail_(400, 'Select at least one class you missed.');
+  if (reason.length < 20 || reason.length > 1500) fail_(400, 'Explain your reason in 20 to 1,500 characters.');
+  if (b.confirm_true !== true) fail_(400, 'Confirm that your reason is true before you send the request.');
+  attendanceRequestTable_(ctx);
+  var available = studentAttendanceRequests_(ctx, s.student_id).available;
+  var classes = ids.map(function (id) {
+    var open = available.find(function (a) { return a.attendance_id === id; });
+    if (!open || seen[id]) fail_(400, 'One of these classes can no longer be requested. Reload your attendance and select again.');
+    seen[id] = true;
+    var a = table_(ctx, 'attendance').data[id];
+    return { attendance_id: id, date: a.date, module_id: a.module_id || '', faculty_id: a.faculty_id || null, faculty_name: a.faculty_name || '' };
+  }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+  var student = table_(ctx, 'students').data[s.student_id], id = Utilities.getUuid();
+  put_(ctx, 'attendance_requests', id, { request_id: id, student_id: s.student_id, hcl_id: student.hcl_id, name: student.name, campus: student.campus,
+    dates: classes.map(function (c) { return c.date.split('-').reverse().join('-'); }).join(', '), reason: reason, state: 'PENDING', submitted_at: now_(), confirmed_true: true, penalty_classes: 0, classes: classes, history: [] });
+  return finishWrite_(ctx, s.student_id, 'request_attendance', id, studentAttendanceRequests_(ctx, s.student_id));
+}
+function attendanceRequestRow_(ctx, id, state) {
+  attendanceRequestTable_(ctx);
+  var data = table_(ctx, 'attendance_requests').data, key = String(id || ''), r = Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null;
+  if (!r) fail_(404, 'Attendance request not found.');
+  if (state && r.state !== state) fail_(409, 'This request has already been decided. Reload the list.');
+  return JSON.parse(JSON.stringify(r));
+}
+function withdrawAttendanceRequest_(ctx, s, b) {
+  var r = attendanceRequestRow_(ctx, b.request_id);
+  if (r.student_id !== s.student_id) fail_(404, 'Attendance request not found.');
+  if (r.state !== 'PENDING') fail_(409, 'Faculty has already decided this request.');
+  r.state = 'WITHDRAWN'; r.reviewed_at = now_();
+  put_(ctx, 'attendance_requests', r.request_id, r);
+  return finishWrite_(ctx, s.student_id, 'withdraw_attendance_request', r.request_id, studentAttendanceRequests_(ctx, s.student_id));
+}
+function reviewAttendanceRequest_(ctx, s, b) {
+  var r = attendanceRequestRow_(ctx, b.request_id, 'PENDING'), note = String(b.note || '').trim(), approve = b.decision === 'APPROVE', granted = b.attendance_ids || [], stamp = now_();
+  if (!attendanceRequestScope_(s, r)) fail_(403, 'Only the owner can decide this request.');
+  if (['APPROVE', 'REJECT', 'REJECT_WITH_PENALTY'].indexOf(b.decision) < 0) fail_(400, 'Choose a decision for this request.');
+  if (note.length > 1000) fail_(400, 'Keep the note under 1,000 characters.');
+  if (!approve && !note) fail_(400, 'Write a short note so the student knows why the request was rejected.');
+  if (approve && (!Array.isArray(granted) || !granted.length || granted.some(function (id) { return !r.classes.some(function (c) { return c.attendance_id === id; }); }))) fail_(400, 'Select the classes to mark present.');
+  var ledger = table_(ctx, 'attendance').data;
+  // Check every class before the first write.
+  if (approve) granted.forEach(function (id) {
+    var a = ledger[id];
+    if (!a || (a.status !== 'PRESENT' && !attendanceRequestable_(a))) fail_(400, 'The class on ' + r.classes.find(function (c) { return c.attendance_id === id; }).date + ' is no longer an absence. Untick it and try again.');
+  });
+  r.classes.forEach(function (c) {
+    c.granted = approve && granted.indexOf(c.attendance_id) >= 0;
+    var a = ledger[c.attendance_id];
+    if (!c.granted || a.status === 'PRESENT') return;
+    c.before = { status: a.status, source_status: a.source_status, origin: a.origin || null };
+    // PORTAL origin keeps a later workbook import from undoing the approval.
+    put_(ctx, 'attendance', c.attendance_id, Object.assign({}, a, { status: 'PRESENT', source_status: 'Present', origin: 'PORTAL', request_id: r.request_id, updated_at: stamp }));
+  });
+  r.state = approve ? 'APPROVED' : 'REJECTED';
+  r.penalty_classes = b.decision === 'REJECT_WITH_PENALTY' ? ATTENDANCE_PENALTY_ : 0;
+  r.note = note; r.reviewed_at = stamp; r.reviewer = s.name || 'Faculty';
+  r.history = (r.history || []).concat([{ decision: b.decision, note: note, at: stamp, actor: ctx.actor }]).slice(-20);
+  put_(ctx, 'attendance_requests', r.request_id, r);
+  return finishWrite_(ctx, 'faculty', 'review_attendance_request', r.request_id, { state: r.state });
+}
+// Correct a wrong decision: restore the marks this request changed and drop any penalty.
+function reopenAttendanceRequest_(ctx, s, b) {
+  var r = attendanceRequestRow_(ctx, b.request_id), stamp = now_();
+  if (!attendanceRequestScope_(s, r)) fail_(403, 'Only the owner can change this request.');
+  if (['APPROVED', 'REJECTED'].indexOf(r.state) < 0) fail_(409, 'This request is not decided. Reload the list.');
+  r.classes.forEach(function (c) {
+    var a = table_(ctx, 'attendance').data[c.attendance_id];
+    // Leave the mark alone if faculty edited the class after the approval.
+    if (c.before && a && a.request_id === r.request_id && a.status === 'PRESENT')
+      put_(ctx, 'attendance', c.attendance_id, Object.assign({}, a, c.before, { request_id: null, updated_at: stamp }));
+    delete c.before; delete c.granted;
+  });
+  r.state = 'PENDING'; r.penalty_classes = 0; r.reviewed_at = null; r.reviewer = ''; r.note = '';
+  r.history = (r.history || []).concat([{ decision: 'REOPEN', at: stamp, actor: ctx.actor }]).slice(-20);
+  put_(ctx, 'attendance_requests', r.request_id, r);
+  return finishWrite_(ctx, 'faculty', 'reopen_attendance_request', r.request_id, { state: r.state });
 }
 
 /* Capstone project sign-up and GitHub repository access.

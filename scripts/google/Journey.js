@@ -677,6 +677,7 @@ function reportsGenerate_(ctx) {
       'Assessed maximum',
       'Assigned maximum',
       'Generated at',
+      'Classes deducted as penalty',
     ],
   ];
   var gradeRows = [
@@ -701,6 +702,7 @@ function reportsGenerate_(ctx) {
         records_(ctx, 'attendance').filter(function (r) {
           return r.student_id === sid;
         }),
+        attendancePenalty_(ctx, sid),
       );
     summary.push([
       student.hcl_id,
@@ -716,6 +718,7 @@ function reportsGenerate_(ctx) {
       j.assessed_maximum || '',
       j.assigned_maximum,
       stamp,
+      a.penalty,
     ]);
     var studentFolder = folder.createFolder(student.hcl_id),
       items = j.items
@@ -855,7 +858,7 @@ function reportsGenerate_(ctx) {
       a.eligible +
       ' eligible sessions; ' +
       a.unmarked +
-      ' unmarked. Completed milestones: ' +
+      ' unmarked' + (a.penalty ? '; ' + a.penalty + ' deducted as a penalty' : '') + '. Completed milestones: ' +
       j.completed +
       '/' +
       j.assigned +

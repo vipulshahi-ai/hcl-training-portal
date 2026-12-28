@@ -46,7 +46,7 @@ export function AttendanceHistory({ campus, scope, refresh }: { campus: string; 
                 return (
                   <tr key={row.hcl_id}>
                     <th scope="row">{row.name}<small>{row.hcl_id}</small></th>
-                    <td><strong>{present} of {marked}</strong></td>
+                    <td><strong>{Math.max(0, present - (row.penalty || 0))} of {marked}</strong>{!!row.penalty && <small>{row.penalty} deducted</small>}</td>
                     {row.statuses.map((s, i) => <td key={i}><span className={tone[s] || 'history-other'}>{s || '–'}</span></td>)}
                   </tr>
                 );

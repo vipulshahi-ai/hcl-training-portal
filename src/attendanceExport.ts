@@ -2,13 +2,16 @@ export type AttendanceExport = {
   campus: string;
   dates: string[];
   column_labels?: string[];
-  rows: {name: string; hcl_id: string; statuses: string[]}[];
+  rows: {name: string; hcl_id: string; statuses: string[]; penalty?: number}[];
 };
 
 export async function attendanceWorkbook(data: AttendanceExport) {
   const {default: writeExcelFile} = await import('write-excel-file/universal-single-thread');
   const headers = ['Name', 'HCL ID', ...(data.column_labels||data.dates.map(date => date.split('-').reverse().join('-')))];
-  const rows=[headers,...data.rows.map(row=>[row.name,row.hcl_id,...row.statuses])].map((row,index)=>row.map((value,column)=>({
+  // Only shown when faculty has applied a penalty, so other downloads keep their layout.
+  const penalties=data.rows.some(row=>row.penalty);
+  if(penalties)headers.push('Classes deducted');
+  const rows=[headers,...data.rows.map(row=>[row.name,row.hcl_id,...row.statuses,...(penalties?[row.penalty?String(row.penalty):'']:[])])].map((row,index)=>row.map((value,column)=>({
     type: String, value, fontFamily:'Open Sans',fontSize:11,
     fontWeight:index===0?'bold' as const:undefined,
     color:index===0?'#FFFFFF':'#172F35',align:column>1?'center' as const:'left' as const,

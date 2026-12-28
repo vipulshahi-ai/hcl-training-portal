@@ -76,9 +76,9 @@ function attendanceClass_(ctx, b) {
     });
     if (!profile) fail_(409, 'Refresh the attendance roster before marking a newly added student.');
     var saved =
-        manual &&
         ledger.find(function (r) {
-          return r.student_id === profile.student_id && r.date === date && (scoped?r.session_id===classId:!r.faculty_id&&!r.module_id);
+          // An approved attendance request counts even when the class came from the workbook.
+          return (manual || r.request_id) && r.student_id === profile.student_id && r.date === date && (scoped?r.session_id===classId:!r.faculty_id&&!r.module_id);
         }),
       raw = saved ? saved.source_status : scoped||index < 0 ? '' : String(row[index] || '').trim();
     var states = {
@@ -213,6 +213,7 @@ function attendanceRoute_(ctx, path, method, b) {
         source_status: raw,
         duration_hours: hours,
         origin: 'PORTAL',
+        request_id: old && states[s.hcl_id] === 'PRESENT' ? old.request_id || null : null,
         updated_at: stamp,
       });
       if (states[s.hcl_id] === 'DROP') {
@@ -251,7 +252,7 @@ function attendanceExport_(ctx, campus,faculty) {
   records_(ctx, 'class_sessions').filter(function(c){return c.campus === campus&&attendanceMatches_(c,faculty);}).forEach(function(c){columns[key(c)]=c;});
   entries.forEach(function(a){columns[key(a)]=columns[key(a)]||a; values[a.student_id+':'+key(a)]=a;});
   var ordered=Object.keys(columns).sort(function(a,b){return columns[a].date.localeCompare(columns[b].date)||a.localeCompare(b);}), labels={PRESENT:'Present',ABSENT:'Absent',EXCLUDED:'No class',UNMARKED:'',DROP:'Drop'};
-  return {campus:campus,faculty_id:faculty,dates:ordered.map(function(k){return columns[k].date;}),column_labels:ordered.map(function(k){var c=columns[k];return c.date.split('-').reverse().join('-')+(c.faculty_id?' · Module '+String(c.module_id).slice(1)+' · '+c.faculty_name:faculty==='all'?' · Earlier attendance':'');}),rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,statuses:ordered.map(function(d){
+  return {campus:campus,faculty_id:faculty,dates:ordered.map(function(k){return columns[k].date;}),column_labels:ordered.map(function(k){var c=columns[k];return c.date.split('-').reverse().join('-')+(c.faculty_id?' · Module '+String(c.module_id).slice(1)+' · '+c.faculty_name:faculty==='all'?' · Earlier attendance':'');}),rows:students.map(function(s){return {name:s.name,hcl_id:s.hcl_id,penalty:attendancePenalty_(ctx,s.student_id),statuses:ordered.map(function(d){
     var a=values[s.student_id+':'+d]; if(!a)return '';
     if(String(a.source_status||'').toLowerCase()==='drop')return 'Drop';
     if(String(a.source_status||'').toLowerCase()==='holiday')return 'Holiday';
