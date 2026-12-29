@@ -4,7 +4,7 @@ Application versions, Git commits and Google Apps Script deployment versions ide
 
 | Application | Google deployment | Source | Status |
 |---|---|---|---|
-| 0.17.0 | Not deployed yet | Quiz 4 practical checks and a run-based reflection | Prepared |
+| 0.17.0 | Version 39, 29 December 2026 11:31 AM IST | 9779517aa8d77084b828a2d0eb8ad2eb2ad61815 | Deployed; Quiz 4 practical checks and a run-based reflection; both editor files matched the merged source |
 | 0.16.0 | Version 38, 28 December 2026 12:19 PM IST | bc9597ed6bc8487b7614d73beac7119ec6552382 | Deployed; attendance requests; both editor files matched the reviewed source |
 | 0.15.4 | Version 37, 24 December 2026 6:40 PM IST | 89c7f2b8cf41e0f6ffb3ea5b51f4bf176b123b6b | Deployed; saved marks for 18 and 21 December opened live |
 | 0.15.3 | Version 36, 24 December 2026 6:29 PM IST | e542ee695fa306723d5c728f25b62e2c63ccc408 | Deployed; attendance till date checked with live GU classes |
