@@ -257,7 +257,7 @@ function publicQuiz_(ctx,s,quiz) {
   if(!quiz.lab) return out;
   studentOnly_(s); labKeys_();
   var code=labCode_(s.student_id), own=function(t){return String(t||'').split('{{CODE}}').join(code);};
-  out.lab=true;out.student_code=code;out.setup=quiz.setup;out.solved=labSolved_(ctx,s.student_id,quiz);
+  out.lab=true;out.student_code=code;out.setup=quiz.setup;out.starter=quiz.starter||null;out.solved=labSolved_(ctx,s.student_id,quiz);
   out.questions.forEach(function(q,i){var full=quiz.questions[i];q.prompt=own(q.prompt);q.code=own(q.code);q.steps=(full.steps||[]).map(own);q.help=full.help||'';q.check=full.check||'';});
   return out;
 }
