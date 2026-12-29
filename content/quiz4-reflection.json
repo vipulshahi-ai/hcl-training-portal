@@ -1,0 +1,160 @@
+{
+  "quiz": {
+    "id": "docker-quiz-4-reflection",
+    "version": "1",
+    "title": "Quiz 4 reflection - Break it, see it, fix it",
+    "pass_percent": 85,
+    "lab": true,
+    "intro": "Try four small experiments on the q4-app project you built in Quiz 4, task 9. After each one, run the check while the app is in that state. Then choose what you saw. No paragraphs are needed.",
+    "setup": [
+      "Finish Quiz 4, task 9 first. Your page must open at http://127.0.0.1:8093.",
+      "Work in D:\\GU_docker\\Q4. Use docker compose -p q4-app for every Compose command.",
+      "Do the experiments in order."
+    ],
+    "questions": [
+      {
+        "id": "r4-stop",
+        "topic": "Experiment 1 · Stop the API",
+        "kind": "CHECK",
+        "check": "r1",
+        "prompt": "Stop only the api service",
+        "steps": [
+          "Stop the api service. Leave web running.",
+          "Refresh the page in Chrome and look at the task list.",
+          "Run the check while api is stopped. It can take a minute.",
+          "Then start api again. If the tasks do not return, restart web."
+        ],
+        "code": "",
+        "help": "Hands-on Part 5, Steps 16 and 17",
+        "options": [],
+        "explanation": "Nginx and the API are separate containers. One can fail while the other works."
+      },
+      {
+        "id": "r4-stop-why",
+        "topic": "Experiment 1 · What you saw",
+        "prompt": "What did Chrome show while api was stopped?",
+        "code": "",
+        "options": [
+          "Nothing opened. The browser could not connect.",
+          "The heading loaded, but the tasks did not.",
+          "The heading and all four tasks loaded as usual.",
+          "The default Nginx welcome page opened."
+        ],
+        "answer": 1,
+        "explanation": "Nginx still sent index.html. Its request to api:8080 failed, so the page showed an error in place of the tasks."
+      },
+      {
+        "id": "r4-port",
+        "topic": "Experiment 2 · Use a wrong port",
+        "kind": "CHECK",
+        "check": "r2",
+        "prompt": "Point port 8093 at the wrong container port",
+        "steps": [
+          "In Q4\\compose.yaml, change the web port from 8093:80 to 8093:81. Run up -d.",
+          "Open the page. Look at docker compose -p q4-app ps -a too.",
+          "Run the check while the port is wrong.",
+          "Change 81 back to 80. Run up -d again."
+        ],
+        "code": "",
+        "help": "Hands-on Part 5, Steps 21 to 27",
+        "options": [],
+        "explanation": "Compose recreates only the service whose settings changed. Here that is web."
+      },
+      {
+        "id": "r4-port-why",
+        "topic": "Experiment 2 · What you saw",
+        "prompt": "The page failed. What did docker compose ps -a show for web?",
+        "code": "",
+        "options": [
+          "Exited, because Nginx crashed on the wrong port.",
+          "Created, because Compose refused to start it.",
+          "web was missing from the list.",
+          "Up. The container ran, but nothing listened on port 81."
+        ],
+        "answer": 3,
+        "explanation": "Up means the main process runs. It does not prove that the port mapping is right. Always test the page too."
+      },
+      {
+        "id": "r4-build",
+        "topic": "Experiment 3 · Change the page",
+        "kind": "CHECK",
+        "check": "r3",
+        "prompt": "Change the heading and make it appear",
+        "steps": [
+          "In simple-web\\index.html, change the heading to: {{CODE}} new",
+          "Run up -d without any other option. Refresh with Ctrl+F5 and look at the heading.",
+          "Now find the option that makes your new heading appear. Run it.",
+          "Run the check when the page shows the new heading."
+        ],
+        "code": "",
+        "help": "Hands-on Part 5, Step 9",
+        "options": [],
+        "explanation": "up -d --build builds the web image again, then recreates web."
+      },
+      {
+        "id": "r4-build-why",
+        "topic": "Experiment 3 · What you saw",
+        "prompt": "What did the page show after the first up -d, before you used the extra option?",
+        "code": "",
+        "options": [
+          "The old heading. The running image still held the old file.",
+          "The new heading. Compose reads index.html from Windows each time.",
+          "An error, because the file and the image did not match.",
+          "An empty page until the API restarted."
+        ],
+        "answer": 0,
+        "explanation": "COPY stored the old page in the image. Compose does not rebuild an existing image unless you ask."
+      },
+      {
+        "id": "r4-down",
+        "topic": "Experiment 4 · Start again",
+        "kind": "CHECK",
+        "check": "r4",
+        "prompt": "Remove the whole app and bring it back",
+        "steps": [
+          "Write down both container IDs: docker compose -p q4-app ps -aq",
+          "Remove the project with down. Then start it with up -d.",
+          "List the container IDs again and compare them.",
+          "Run the check."
+        ],
+        "code": "",
+        "help": "Hands-on Part 5, Steps 19 and 20",
+        "options": [],
+        "explanation": "down removes the containers and the network. up creates them again from the images."
+      },
+      {
+        "id": "r4-down-why",
+        "topic": "Experiment 4 · What you saw",
+        "prompt": "What was different after down and up -d?",
+        "code": "",
+        "options": [
+          "Nothing. The container IDs stayed the same.",
+          "The images were gone, so Docker built them again.",
+          "Both container IDs were new. The images and your heading stayed the same.",
+          "The page went back to the old heading."
+        ],
+        "answer": 2,
+        "explanation": "Containers are temporary. Your images and source files keep the work."
+      }
+    ]
+  },
+  "milestone": {
+    "id": "m18-q4-run-reflection",
+    "module_id": "m18",
+    "sequence": 19,
+    "title": "Quiz 4 reflection - Break it, see it, fix it",
+    "kind": "QUIZ",
+    "maximum": 0,
+    "pass_score": 0,
+    "published": true,
+    "due_date": "",
+    "quiz_id": "docker-quiz-4-reflection",
+    "quiz_version": "1",
+    "practice_pass_percent": 85,
+    "instructions": "Finish Quiz 4, task 9 first. Try four small experiments on your own app: stop the API, use a wrong port, change the page, and start again. Run the check after each one. Then choose what you saw. Get 7 of the 8 answers right to finish this step.",
+    "rubric": "Four checks inspect the student's own running app and four questions ask what they saw. Completion requires 7 of 8. Course-mark contribution is zero.",
+    "resource_ids": [
+      "m18-hands-4"
+    ]
+  }
+}

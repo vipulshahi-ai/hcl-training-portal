@@ -1,0 +1,204 @@
+{
+  "quiz": {
+    "id": "docker-quiz-4",
+    "version": "1",
+    "title": "Quiz 4 - Build and run it yourself",
+    "pass_percent": 70,
+    "lab": true,
+    "intro": "Do 10 short tasks on your own laptop, from Hands-on Parts 1 to 5. After each task, run its check command. It looks at your real containers and prints an 8-character answer. Type that answer here. No screenshots or paragraphs are needed.",
+    "setup": [
+      "Finish Hands-on Parts 1 to 5 first. Open Docker Desktop and Windows PowerShell.",
+      "Make a new folder D:\\GU_docker\\Q4. Copy the api and simple-web folders from D:\\GU_docker\\Campus_Tracker into it. If your folders are somewhere else, use your own path.",
+      "Work only inside Q4. Names in this quiz start with q4-, so your earlier containers stay safe."
+    ],
+    "questions": [
+      {
+        "id": "q4-serve",
+        "topic": "Part 1 · Web server",
+        "kind": "CHECK",
+        "check": "1",
+        "prompt": "Serve your own page with Python",
+        "steps": [
+          "Create D:\\GU_docker\\Q4\\site\\index.html. Put {{CODE}} inside an h1 heading.",
+          "From the site folder, start the Python web server on port 8081.",
+          "Leave it running. Run the check in a second PowerShell window.",
+          "After the check passes, stop the server with Ctrl+C."
+        ],
+        "code": "",
+        "help": "Hands-on Part 1, page 26",
+        "options": [],
+        "explanation": "The browser and the checker both send an HTTP request to port 8081. The file reaches them only while your server runs."
+      },
+      {
+        "id": "q4-mount",
+        "topic": "Part 2 · Bind mount",
+        "kind": "CHECK",
+        "check": "2",
+        "prompt": "Show the same page from an Nginx container",
+        "steps": [
+          "Run a container named q4-mount from nginx:alpine, in the background.",
+          "Mount your site\\index.html read-only at /usr/share/nginx/html/index.html.",
+          "Publish it on 127.0.0.1:8091. Nginx listens on port 80."
+        ],
+        "code": "",
+        "help": "Hands-on Part 2, page 64",
+        "options": [],
+        "explanation": "The mount connects your Windows file to the container. -p connects Windows port 8091 to container port 80."
+      },
+      {
+        "id": "q4-lifecycle",
+        "topic": "Part 2 · Container lifecycle",
+        "kind": "CHECK",
+        "check": "3",
+        "prompt": "Edit the page, then stop and start the container",
+        "steps": [
+          "Open site\\index.html in Notepad. Change the heading text to: {{CODE}} edited",
+          "Stop q4-mount. Then start the same container again. Do not remove it.",
+          "Open http://127.0.0.1:8091 and see your edit."
+        ],
+        "code": "",
+        "help": "Hands-on Part 2, pages 65 and 67",
+        "options": [],
+        "explanation": "A bind mount reads the file from Windows, so an edit needs no build. Stop and start keep the same container."
+      },
+      {
+        "id": "q4-html-image",
+        "topic": "Part 3 · Your own image",
+        "kind": "CHECK",
+        "check": "4",
+        "prompt": "Build two versions of an HTML image",
+        "steps": [
+          "Make a new folder Q4\\html with an index.html and a Dockerfile. Start from nginx:alpine and COPY your page.",
+          "Put {{CODE}} v1 in the heading. Build the image q4-html:v1.",
+          "Change the heading to {{CODE}} v2. Build the image q4-html:v2.",
+          "Keep both images."
+        ],
+        "code": "",
+        "help": "Hands-on Part 3, pages 80 to 82",
+        "options": [],
+        "explanation": "COPY stores the page inside the image at build time. The old image keeps the old page."
+      },
+      {
+        "id": "q4-api-code",
+        "topic": "Part 3 · C# code",
+        "kind": "CHECK",
+        "check": "5",
+        "prompt": "Add a task and a new endpoint to the C# API",
+        "steps": [
+          "Edit Q4\\api\\Program.cs. Keep the three old tasks. Add task 4 with the exact title {{CODE}}. Choose true or false for it.",
+          "Add a GET endpoint /api/summary. It must return total, done and pending as numbers, counted from the tasks array.",
+          "Build the image q4-api:v1 from the api folder."
+        ],
+        "code": "{\"total\":4,\"done\":2,\"pending\":2}",
+        "help": "Hands-on Part 3, pages 85a, 85b and 89b",
+        "options": [],
+        "explanation": "The checker starts your image, reads /api/tasks and compares it with /api/summary."
+      },
+      {
+        "id": "q4-stages",
+        "topic": "Part 3 · Build stages",
+        "kind": "CHECK",
+        "check": "6",
+        "prompt": "Build the SDK stage and compare it with your API image",
+        "steps": [
+          "Use the same api folder and Dockerfile. Build only the build stage as q4-sdk:v1.",
+          "Keep q4-api:v1 from the last task.",
+          "List both images and compare their sizes."
+        ],
+        "code": "",
+        "help": "Hands-on Part 3, pages 92 and 92b",
+        "options": [],
+        "explanation": "--target build stops at the SDK stage. The final image has only the runtime and your published files, so it is smaller."
+      },
+      {
+        "id": "q4-network",
+        "topic": "Part 4 · Docker network",
+        "kind": "CHECK",
+        "check": "7",
+        "prompt": "Run your API on a private network",
+        "steps": [
+          "Create a network named q4-net.",
+          "Run a container named q4-task-api from q4-api:v1 on q4-net. Give it the network alias api.",
+          "Do not publish any Windows port for it."
+        ],
+        "code": "",
+        "help": "Hands-on Part 4, pages 29 and 30",
+        "options": [],
+        "explanation": "Containers on the same network reach the API at http://api:8080. They do not need a Windows port."
+      },
+      {
+        "id": "q4-proxy",
+        "topic": "Part 4 · Nginx and the API",
+        "kind": "CHECK",
+        "check": "8",
+        "prompt": "Connect your web page to your API",
+        "steps": [
+          "In Q4\\simple-web\\index.html, change the h1 heading to {{CODE}}. Keep the JavaScript.",
+          "Build the image q4-web:v1 from simple-web.",
+          "Run a container named q4-task-web from it on q4-net. Publish it on 127.0.0.1:8092.",
+          "Open the page. You should see your heading and four tasks."
+        ],
+        "code": "",
+        "help": "Hands-on Part 4, pages 28 and 33",
+        "options": [],
+        "explanation": "Nginx serves the page and forwards /api/ to api:8080. The browser uses only port 8092."
+      },
+      {
+        "id": "q4-compose",
+        "topic": "Part 5 · Docker Compose",
+        "kind": "CHECK",
+        "check": "9",
+        "prompt": "Start the same app with one Compose file",
+        "steps": [
+          "Write Q4\\compose.yaml with two services: api and web.",
+          "api uses the image q4-api:v1. web builds ./simple-web, uses the image name q4-web:v1 and starts after api.",
+          "Publish only web, on 127.0.0.1:8093.",
+          "Start it with the project name q4-app: docker compose -p q4-app up -d"
+        ],
+        "code": "",
+        "help": "Hands-on Part 5, the complete compose.yaml page and Steps 8 to 9",
+        "options": [],
+        "explanation": "Compose creates the network and both containers from one file. The service name api replaces the network alias."
+      },
+      {
+        "id": "q4-repair",
+        "topic": "Part 5 · Find the faults",
+        "kind": "CHECK",
+        "check": "10",
+        "prompt": "Repair a broken Compose file",
+        "steps": [
+          "Make a new folder Q4\\fix. Save the file below in it as compose.yaml.",
+          "Start it with the project name q4-fix. Read each error and the web logs.",
+          "It has three faults. Fix them all, then run up -d again. Do not change nginx.conf or any image.",
+          "The app must work on 127.0.0.1:8094."
+        ],
+        "code": "services:\n  backend:\n    image: q4-api:v2\n  web:\n    image: q4-web:v1\n    ports:\n      - \"127.0.0.1:8094:8080\"\n    depends_on:\n      - backend",
+        "help": "Hands-on Part 5, Steps 21 to 27",
+        "options": [],
+        "explanation": "The image tag v2 does not exist. Nginx looks for a service named api, not backend. Nginx listens on port 80, not 8080."
+      }
+    ]
+  },
+  "milestone": {
+    "id": "m18-q4-run-lab",
+    "module_id": "m18",
+    "sequence": 18,
+    "title": "Quiz 4 - Build and run it yourself",
+    "kind": "QUIZ",
+    "maximum": 0,
+    "pass_score": 0,
+    "published": true,
+    "due_date": "",
+    "quiz_id": "docker-quiz-4",
+    "quiz_version": "1",
+    "practice_pass_percent": 70,
+    "instructions": "Do 10 short tasks on your own laptop, from Hands-on Parts 1 to 5. Run the check command after each task. It looks at your real containers and prints your answer. Type the 8-character answer and save. You can stop after any task and continue later. Pass 7 of the 10 tasks to finish this step.",
+    "rubric": "The checker inspects the student's own containers, images and pages. Each answer belongs to one student. Completion requires 7 of 10 tasks. Course-mark contribution is zero.",
+    "resource_ids": [
+      "m18-hands-1",
+      "m18-hands-2",
+      "m18-hands-3",
+      "m18-hands-4"
+    ]
+  }
+}

@@ -67,7 +67,7 @@ export type StudentAttendanceRequests = {
 };
 export type Dashboard = {
   attendance_requests?: StudentAttendanceRequests;
-  practice_quizzes?: {id: string; title: string; question_count: number; pass_percent: number}[];
+  practice_quizzes?: {id: string; title: string; question_count: number; pass_percent: number; intro?: string}[];
   student: Student;
   attendance: Attendance;
   modules: {
@@ -111,7 +111,7 @@ export type Auth = {
   facultyId?: string;
   facultyRole?: 'OWNER' | 'FACULTY';
 };
-export type Question = { id: string; topic: string; prompt: string; code?: string; options: string[] };
+export type Question = { id: string; topic: string; prompt: string; code?: string; options: string[]; steps?: string[]; help?: string; check?: string };
 export type PracticeResult = {
   score: number;
   maximum: number;
@@ -120,5 +120,5 @@ export type PracticeResult = {
   passed?: boolean;
   pass_percent?: number;
   attempt_id?: string;
-  checks: { question_id: string; correct: boolean; answer: number; explanation: string }[];
+  checks: { question_id: string; correct: boolean; answered?: boolean; answer: number; explanation: string }[];
 };

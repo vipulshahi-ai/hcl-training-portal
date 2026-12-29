@@ -230,7 +230,7 @@ function quizDefinitions_() {
 function publishedQuizzes_(ctx) {
   var milestones=records_(ctx,'milestones').filter(function(m){return m.published===true&&m.kind==='QUIZ';});
   return quizDefinitions_().filter(function(q){return milestones.some(function(m){return m.quiz_id===q.id&&String(m.quiz_version)===String(q.version);});})
-    .map(function(q){return {id:q.id,title:q.title,question_count:q.questions.length,pass_percent:q.pass_percent||0};});
+    .map(function(q){return {id:q.id,title:q.title,question_count:q.questions.length,pass_percent:q.pass_percent||0,intro:q.intro||''};});
 }
 function quizDefinition_(id) {
   var quizzes = {}; quizDefinitions_().forEach(function(q){quizzes[q.id]=q;});
@@ -238,20 +238,68 @@ function quizDefinition_(id) {
   if (!quiz) fail_(400,'Select an available practice quiz.');
   return quiz;
 }
+// Practical (lab) quizzes. The checker in docs/labs/q4.sh prints an answer made
+// from the student's code, the check number and the hash of a file inside the
+// checker image. Those hashes stay in the LAB_KEYS script property, not in Git.
+function labCode_(studentId) {return 'Q4-'+hash_('quiz4:'+studentId).slice(0,6).toUpperCase();}
+function labKeys_() {
+  var keys=String(PropertiesService.getScriptProperties().getProperty('LAB_KEYS')||'').split(',').map(function(k){return k.trim();}).filter(function(k){return /^[0-9a-f]{64}$/.test(k);});
+  if(!keys.length) fail_(503,'This practical quiz is not ready yet. Ask your teacher.');
+  return keys;
+}
+function labSolved_(ctx,studentId,quiz) {
+  var solved={};
+  records_(ctx,'grades').forEach(function(g){if(g.student_id===studentId&&g.quiz_id===quiz.id&&String(g.quiz_version)===String(quiz.version))(g.solved||[]).forEach(function(id){solved[id]=true;});});
+  return quiz.questions.map(function(q){return q.id;}).filter(function(id){return solved[id];});
+}
+function publicQuiz_(ctx,s,quiz) {
+  var out={id:quiz.id,version:quiz.version,title:quiz.title,graded:false,questions:quiz.questions.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,code:q.code,options:q.options};})};
+  if(!quiz.lab) return out;
+  studentOnly_(s); labKeys_();
+  var code=labCode_(s.student_id), own=function(t){return String(t||'').split('{{CODE}}').join(code);};
+  out.lab=true;out.student_code=code;out.setup=quiz.setup;out.solved=labSolved_(ctx,s.student_id,quiz);
+  out.questions.forEach(function(q,i){var full=quiz.questions[i];q.prompt=own(q.prompt);q.code=own(q.code);q.steps=(full.steps||[]).map(own);q.help=full.help||'';q.check=full.check||'';});
+  return out;
+}
+// Students can save after any task. Blank tasks are allowed, and a task passed in
+// an earlier save of this quiz version stays passed.
+function gradeLab_(ctx,s,quiz,answers) {
+  if(!answers||typeof answers!=='object'||Array.isArray(answers)) fail_(400,'Enter at least one answer.');
+  var code=labCode_(s.student_id),keys=labKeys_(),earlier=labSolved_(ctx,s.student_id,quiz),given=0;
+  var checks=quiz.questions.map(function(q){
+    var value=answers[q.id],kept=earlier.indexOf(q.id)>=0,blank=value===undefined||value===null||value==='',correct=false;
+    if(!blank) {
+      given++;
+      if(q.kind==='CHECK') {
+        var text=String(value).trim().toLowerCase();
+        if(text.length>64) fail_(400,'Type only the 8-character answer from the check command.');
+        correct=keys.some(function(k){return hash_(code+':'+q.check+':'+k).slice(0,8)===text;});
+      } else {
+        if(!Number.isInteger(value)||value<0||value>=q.options.length) fail_(400,'Choose one of the listed answers.');
+        correct=value===q.answer;
+      }
+    }
+    var passed=correct||kept;
+    return {question_id:q.id,correct:passed,answered:!blank||kept,answer:passed&&q.kind!=='CHECK'?q.answer:-1,
+      explanation:passed?q.explanation:blank?'':q.kind==='CHECK'?'This answer does not match your check. Run the check command again and copy the 8 characters after PASSED.':'Not quite. Repeat the experiment and look again.'};
+  });
+  if(!given) fail_(400,'Enter at least one answer.');
+  return checks;
+}
 function practiceSubmit_(ctx,s,b) {
   studentOnly_(s);
   var quiz=quizDefinition_(b.quiz_id),q=quiz.questions,answers=b.answers;
   if(quiz.id!=='taskboard-foundations'&&!b.quiz_version) fail_(409,'Reload the current quiz before submitting.');
   if(b.quiz_version && String(b.quiz_version)!==quiz.version) fail_(409,'This quiz changed. Reload it before submitting.');
-  if(!answers||Object.keys(answers).length!==q.length||q.some(function(item){return !Number.isInteger(answers[item.id])||answers[item.id]<0||answers[item.id]>=item.options.length;})) fail_(400,'Answer every practice question.');
-  var checks=q.map(function(item){return {question_id:item.id,correct:answers[item.id]===item.answer,answer:item.answer,explanation:item.explanation};});
+  if(!quiz.lab&&(!answers||Object.keys(answers).length!==q.length||q.some(function(item){return !Number.isInteger(answers[item.id])||answers[item.id]<0||answers[item.id]>=item.options.length;}))) fail_(400,'Answer every practice question.');
+  var checks=quiz.lab?gradeLab_(ctx,s,quiz,answers):q.map(function(item){return {question_id:item.id,correct:answers[item.id]===item.answer,answer:item.answer,explanation:item.explanation};});
   var score=checks.filter(function(c){return c.correct;}).length, threshold=quiz.pass_percent||0;
   var result={score:score,maximum:q.length,official:false,checks:checks,submitted_at:now_(),saved:true,quiz_id:quiz.id,quiz_version:quiz.version,pass_percent:threshold,passed:score*100>=q.length*threshold};
   var id=Utilities.getUuid(), folder=folderChild_(folderChild_(DriveApp.getFolderById(PORTAL_FOLDERS_.assessments),s.student_id),quiz.id);
   result.attempt_id=id;
   var artifact=jsonFile_(folder,id+'.json',{attempt_id:id,student_id:s.student_id,answers:answers,result:result,quiz_snapshot:quiz,grading_method:'SERVER_ANSWER_KEY',identity_verified:false});
   put_(ctx,'grades',id,{grade_id:id,student_id:s.student_id,title:quiz.title,quiz_id:quiz.id,quiz_version:quiz.version,kind:'PRACTICE',score:result.score,maximum:result.maximum,
-    status:'PRACTICE_ONLY',pass_percent:threshold,passed:result.passed,grading_method:'SERVER_ANSWER_KEY',submitted_at:result.submitted_at,artifact:artifact,file_id:artifact.file_id,identity_verified:false});
+    status:'PRACTICE_ONLY',pass_percent:threshold,passed:result.passed,grading_method:'SERVER_ANSWER_KEY',submitted_at:result.submitted_at,solved:quiz.lab?checks.filter(function(c){return c.correct;}).map(function(c){return c.question_id;}):undefined,artifact:artifact,file_id:artifact.file_id,identity_verified:false});
   return finishWrite_(ctx,s.student_id,'practice_submission',id,result);
 }
 function route_(ctx,path,method,b,token) {
@@ -306,7 +354,7 @@ function route_(ctx,path,method,b,token) {
     if(!row||(s.role!=='faculty'&&row.student_id!==s.student_id)||!row.attachment)fail_(404,'Attachment not found.');
     return blob_(DriveApp.getFileById(row.attachment.file_id));
   }
-  if((path==='/practice'||/^\/practice\/[a-z0-9-]+$/.test(path))&&method==='GET') {var quiz=quizDefinition_(path==='/practice'?'taskboard-foundations':path.split('/')[2]);return {id:quiz.id,version:quiz.version,title:quiz.title,graded:false,questions:quiz.questions.map(function(q){return {id:q.id,topic:q.topic,prompt:q.prompt,code:q.code,options:q.options};})};}
+  if((path==='/practice'||/^\/practice\/[a-z0-9-]+$/.test(path))&&method==='GET') return publicQuiz_(ctx,s,quizDefinition_(path==='/practice'?'taskboard-foundations':path.split('/')[2]));
   if(path==='/practice/submit'&&method==='POST')return practiceSubmit_(ctx,s,b);
   var projectResult=projectRoute_(ctx,s,path,method,b);
   if(projectResult!==undefined)return projectResult;

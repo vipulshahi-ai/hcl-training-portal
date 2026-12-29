@@ -17,8 +17,9 @@ module18 = json.loads((root/'content/module18-final.json').read_text(encoding='u
 activities = json.loads((root/'content/module18-activities.json').read_text(encoding='utf-8'))
 quiz2 = json.loads((root/'content/quiz2-docker.json').read_text(encoding='utf-8'))
 quiz3 = json.loads((root/'content/quiz3-docker.json').read_text(encoding='utf-8'))
+quiz4 = [json.loads((root/'content'/n).read_text(encoding='utf-8')) for n in ('quiz4-docker.json','quiz4-reflection.json')]
 content = dict(modules=MODULES, practicals=PRACTICALS, practice=PRACTICE, resources=resources,
-               module18_milestones=module18['milestones']+[quiz2['milestone'],quiz3['milestone']], quizzes=[module18['quiz'],quiz2['quiz'],quiz3['quiz']],
+               module18_milestones=module18['milestones']+[quiz2['milestone'],quiz3['milestone']]+[q['milestone'] for q in quiz4], quizzes=[module18['quiz'],quiz2['quiz'],quiz3['quiz']]+[q['quiz'] for q in quiz4],
                short_activities=activities['activities'])
 (root/'scripts/google/Content.js').write_text('var PORTAL_CONTENT_ = '+json.dumps(content,ensure_ascii=True,indent=2)+';\n',encoding='utf-8')
 print(f'Prepared {len(resources)} published resources.')
