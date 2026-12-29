@@ -34,6 +34,7 @@ import { FacultyAccounts, FacultySignIn } from './FacultyAccounts';
 import { StudentProjects, FacultyProjects } from './Projects';
 import { RESOURCE_FOLDERS, resourceFolder } from './resourceLibrary';
 import { PdfCache } from './pdfCache';
+import { LabQuiz, type LabQuizData } from './LabQuiz';
 import type {
   Attendance,
   Auth,
@@ -619,7 +620,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
     [search, setSearch] = useState('');
   const [viewer, setViewer] = useState<{ resource: Resource; url: string; error: string } | null>(null);
   // Open the newest published quiz until the student picks another one.
-  const practiceId = chosenPracticeId || (data?.practice_quizzes?.some(q => q.id === 'docker-quiz-3') ? 'docker-quiz-3' : 'docker-quiz-2');
+  const practiceId = chosenPracticeId || (['docker-quiz-4', 'docker-quiz-3'].find(id => data?.practice_quizzes?.some(q => q.id === id)) || 'docker-quiz-2');
   const pdfCache = useRef(new PdfCache()), viewerRequest = useRef(0);
   const closeViewer = () => { viewerRequest.current++; setViewer(null); };
   const load = async () => {
@@ -1466,6 +1467,7 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
   const quizList = data.practice_quizzes || [];
   const selectedQuiz = quizList.find(q => q.id === quizId);
   const [questions, setQuestions] = useState<Question[] | null>(null),
+    [lab, setLab] = useState<LabQuizData | null>(null),
     [quizVersion, setQuizVersion] = useState('1'),
     [quizTitle, setQuizTitle] = useState(selectedQuiz?.title || (quizId === 'docker-quiz-3' ? 'Quiz 3 - Docker command results' : quizId === 'docker-quiz-2' ? 'Quiz 2 - Docker in practice' : quizId === 'docker-module18-final' ? 'Quiz 1 - Docker Parts 1-4' : 'Module 18 Docker practice')),
     [answers, setAnswers] = useState<Record<string, number>>({}),
@@ -1476,7 +1478,8 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
     setBusy(true);
     setError('');
     try {
-      const r = await api<{ questions: Question[]; version?: string; title: string }>(quizId === 'taskboard-foundations' ? '/practice' : `/practice/${quizId}`);
+      const r = await api<{ questions: Question[]; version?: string; title: string; lab?: boolean }>(quizId === 'taskboard-foundations' ? '/practice' : `/practice/${quizId}`);
+      if (r.lab) { setLab(r as LabQuizData); setQuizTitle(r.title); return; }
       setQuestions(r.questions);
       setQuizVersion(r.version || '1');
       setQuizTitle(r.title);
@@ -1506,7 +1509,7 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
       {error && <ErrorBox message={error} />}
       {quizList.length > 1 && <label className="panel">Choose a quiz
         <select value={quizId} onChange={e => onSelect(e.target.value)}>
-          {quizList.map(q => <option key={q.id} value={q.id}>{q.title} ({q.question_count} questions)</option>)}
+          {quizList.map(q => <option key={q.id} value={q.id}>{q.title} ({q.question_count} {q.intro ? 'tasks' : 'questions'})</option>)}
         </select>
       </label>}
       <section className="practice-intro panel">
@@ -1517,15 +1520,16 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
           <Pill tone="teal">Ungraded practice</Pill>
           <h2>{quizTitle}</h2>
           <p>
-            {quizId === 'docker-quiz-3' ? 'Answer 20 practical scenarios. Read each command and its result. Predict the output, find the fault or choose the next command. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-quiz-2' ? 'Answer 20 practical scenarios. Read the commands, output and code. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-module18-final' ? 'Answer 30 questions from Hands-on Parts 1-4. Read commands, Dockerfiles and error scenarios. Reach 21/30. Submit to see the answers and fixes.' : 'Practise from the course resources. Submit to see the answers and fixes.'}
+            {selectedQuiz?.intro ? selectedQuiz.intro : quizId === 'docker-quiz-3' ? 'Answer 20 practical scenarios. Read each command and its result. Predict the output, find the fault or choose the next command. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-quiz-2' ? 'Answer 20 practical scenarios. Read the commands, output and code. Reach 14/20. Submit to save your result and see the fixes. No files or written answers are needed.' : quizId === 'docker-module18-final' ? 'Answer 30 questions from Hands-on Parts 1-4. Read commands, Dockerfiles and error scenarios. Reach 21/30. Submit to see the answers and fixes.' : 'Practise from the course resources. Submit to see the answers and fixes.'}
           </p>
         </div>
-        {!questions && (
+        {!questions && !lab && (
           <button className="button primary" disabled={busy} onClick={start}>
-            Start practising
+            {selectedQuiz?.intro ? 'Open the tasks' : 'Start practising'}
           </button>
         )}
       </section>
+      {lab && <LabQuiz quiz={lab} passPercent={selectedQuiz?.pass_percent || 70} onSaved={reload} />}
       {questions && (
         <form className="practice-form" onSubmit={submit}>
           {result && (
@@ -1595,7 +1599,7 @@ function PracticePage({ data, reload, quizId, onSelect }: { data: Dashboard; rel
           )}
         </form>
       )}
-      {!questions && (
+      {!questions && !lab && (
         <section className="panel scheduled-tests">
           <div className="panel-heading">
             <h2>Scheduled tests</h2>

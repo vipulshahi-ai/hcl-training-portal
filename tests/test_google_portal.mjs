@@ -137,7 +137,7 @@ props.set('FACULTY_KEY_HASH',sandbox.hash_('test-faculty-only-key'));
 const faculty=call('/auth/admin','POST',{key:'test-faculty-only-key'}).data.access_token;
 const journeyToken=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991001'}).data.access_token;
 let journey=call('/me/journey','GET',{},journeyToken).data;
-assert.equal(journey.items.length,17);assert.equal(journey.assigned,9);
+assert.equal(journey.items.length,19);assert.equal(journey.assigned,11);
 assert.equal(journey.items.reduce((n,i)=>n+i.milestone.maximum,0),100);
 assert.equal(journey.items[0].milestone.maximum,1);
 for(const item of journey.items) sandbox.put_(sandbox.context_(),'milestones',item.milestone.id,{...item.milestone,published:false});
@@ -617,6 +617,47 @@ const afterQ3=call('/me/journey','GET',{},qaToken).data;
 assert.equal(afterQ3.items.find(i=>i.milestone.id===q3m.id).state,'COMPLETED');
 assert.equal(afterQ3.items.find(i=>i.milestone.id===q3m.id).practice.best_score,14);
 assert.equal(afterQ3.items.find(i=>i.milestone.id===q2m.id).practice.best_score,14,'Quiz 3 cannot rewrite Quiz 2');
+// Quiz 4: practical checks. Answers are personal, come from the checker image and may be saved task by task.
+const labPlans=['quiz4-docker.json','quiz4-reflection.json'].map(n=>JSON.parse(readFileSync(new URL('../content/'+n,import.meta.url),'utf8')));
+const checkerSource=readFileSync(new URL('../docs/labs/q4.sh',import.meta.url),'utf8');
+assert.equal(checkerSource.includes('\r'),false,'The checker keeps Linux line endings');
+for(const plan of labPlans) {
+  assert.equal(JSON.stringify(sandbox.PORTAL_CONTENT_.quizzes.find(q=>q.id===plan.quiz.id)),JSON.stringify(plan.quiz),'Backend bundle matches the Quiz 4 source');
+  assert.equal(plan.milestone.quiz_id,plan.quiz.id);assert.equal(plan.milestone.practice_pass_percent,plan.quiz.pass_percent);
+  assert.equal(new Set(plan.quiz.questions.map(q=>q.id)).size,plan.quiz.questions.length);
+  for(const q of plan.quiz.questions) {
+    if(q.kind==='CHECK') assert.ok(new RegExp('^[r0-9|]*\\b'+q.check+'\\b[r0-9|]*\\)','m').test(checkerSource)&&q.steps.length,'The checker knows check '+q.check);
+    else assert.ok(new Set(q.options).size===4&&q.answer>=0&&q.answer<4);
+  }
+}
+const q4=labPlans[0].quiz,q4r=labPlans[1].quiz,labKey='a'.repeat(64),armKey='b'.repeat(64);
+for(const plan of labPlans) sandbox.put_(sandbox.context_(),'milestones',plan.milestone.id,plan.milestone);
+assert.equal(call('/practice/'+q4.id,'GET',{},qaToken).status,503,'No answer check runs without the private key');
+props.set('LAB_KEYS',labKey+', '+armKey);
+const labView=call('/practice/'+q4.id,'GET',{},qaToken).data,labCode=labView.student_code;
+assert.match(labCode,/^Q4-[0-9A-F]{6}$/);assert.equal(JSON.stringify(labView).includes('{{CODE}}'),false);
+assert.ok(labView.questions.every(q=>q.check&&!('answer' in q)&&!('explanation' in q)));assert.equal(labView.solved.length,0);
+const otherStudent=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991002'}).data.access_token;
+assert.notEqual(call('/practice/'+q4.id,'GET',{},otherStudent).data.student_code,labCode,'Each student has a separate code');
+const proof=(code,check,key=labKey)=>createHash('sha256').update(code+':'+check+':'+key).digest('hex').slice(0,8);
+const labSave=(quiz,answers,token=qaToken)=>call('/practice/submit','POST',{quiz_id:quiz.id,quiz_version:quiz.version,answers},token);
+const q4Answers=n=>Object.fromEntries(q4.questions.slice(0,n).map((q,i)=>[q.id,proof(labCode,q.check,i%2?armKey:labKey)]));
+assert.equal(labSave(q4,{}).status,400);assert.equal(labSave(q4,[]).status,400);
+let labResult=labSave(q4,{'q4-serve':' '+proof(labCode,'1').toUpperCase()+' ','q4-mount':'deadbeef'}).data;
+assert.equal(labResult.score,1);assert.equal(labResult.passed,false);assert.equal(JSON.stringify(labResult).includes(proof(labCode,'2')),false,'A wrong answer never reveals the right one');
+assert.equal(labSave(q4,{'q4-mount':proof(labCode,'3')}).data.score,1,'An answer for another task does not count, and passed tasks stay passed');
+assert.equal(labSave(q4,q4Answers(3),otherStudent).data.score,0,'Another student cannot reuse the answers');
+assert.equal(labSave(q4,q4Answers(6)).data.passed,false);
+labResult=labSave(q4,{[q4.questions[6].id]:proof(labCode,q4.questions[6].check)}).data;
+assert.equal(labResult.score,7);assert.equal(labResult.passed,true);
+assert.equal(call('/practice/'+q4.id,'GET',{},qaToken).data.solved.length,7);
+const reflect=(checks,choices)=>Object.fromEntries(q4r.questions.filter(q=>q.kind==='CHECK').slice(0,checks).map(q=>[q.id,proof(labCode,q.check)]).concat(q4r.questions.filter(q=>q.kind!=='CHECK').slice(0,choices).map(q=>[q.id,q.answer])));
+assert.equal(labSave(q4r,{'r4-stop-why':9}).status,400);
+assert.equal(labSave(q4r,reflect(2,4)).data.passed,false,'Choices alone cannot finish the reflection');
+assert.equal(labSave(q4r,reflect(3,0)).data.passed,true);
+const afterQ4=call('/me/journey','GET',{},qaToken).data;
+for(const plan of labPlans) assert.equal(afterQ4.items.find(i=>i.milestone.id===plan.milestone.id).state,'COMPLETED');
+assert.equal(JSON.stringify([...sheets.values()].map(s=>s.cells)).includes(labKey),false,'The key never enters the registry');
 // Attendance exports preserve saved dates, source flags and unmarked values.
 const exportBefore=writes;
 sandbox.put_(sandbox.context_(),'attendance','export-holiday',{attendance_id:'export-holiday',student_id:'a',date:'2026-12-13',status:'EXCLUDED',source_status:'Holiday'});

@@ -557,6 +557,47 @@ var PORTAL_CONTENT_ = {
         "m18-hands-4",
         "m18-docker-guide"
       ]
+    },
+    {
+      "id": "m18-q4-run-lab",
+      "module_id": "m18",
+      "sequence": 18,
+      "title": "Quiz 4 - Build and run it yourself",
+      "kind": "QUIZ",
+      "maximum": 0,
+      "pass_score": 0,
+      "published": true,
+      "due_date": "",
+      "quiz_id": "docker-quiz-4",
+      "quiz_version": "1",
+      "practice_pass_percent": 70,
+      "instructions": "Do 10 short tasks on your own laptop, from Hands-on Parts 1 to 5. Run the check command after each task. It looks at your real containers and prints your answer. Type the 8-character answer and save. You can stop after any task and continue later. Pass 7 of the 10 tasks to finish this step.",
+      "rubric": "The checker inspects the student's own containers, images and pages. Each answer belongs to one student. Completion requires 7 of 10 tasks. Course-mark contribution is zero.",
+      "resource_ids": [
+        "m18-hands-1",
+        "m18-hands-2",
+        "m18-hands-3",
+        "m18-hands-4"
+      ]
+    },
+    {
+      "id": "m18-q4-run-reflection",
+      "module_id": "m18",
+      "sequence": 19,
+      "title": "Quiz 4 reflection - Break it, see it, fix it",
+      "kind": "QUIZ",
+      "maximum": 0,
+      "pass_score": 0,
+      "published": true,
+      "due_date": "",
+      "quiz_id": "docker-quiz-4-reflection",
+      "quiz_version": "1",
+      "practice_pass_percent": 85,
+      "instructions": "Finish Quiz 4, task 9 first. Try four small experiments on your own app: stop the API, use a wrong port, change the page, and start again. Run the check after each one. Then choose what you saw. Get 7 of the 8 answers right to finish this step.",
+      "rubric": "Four checks inspect the student's own running app and four questions ask what they saw. Completion requires 7 of 8. Course-mark contribution is zero.",
+      "resource_ids": [
+        "m18-hands-4"
+      ]
     }
   ],
   "quizzes": [
@@ -2007,6 +2048,325 @@ var PORTAL_CONTENT_ = {
               "pdf_pages": "47,73-74"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "docker-quiz-4",
+      "version": "1",
+      "title": "Quiz 4 - Build and run it yourself",
+      "pass_percent": 70,
+      "lab": true,
+      "intro": "Do 10 short tasks on your own laptop, from Hands-on Parts 1 to 5. After each task, run its check command. It looks at your real containers and prints an 8-character answer. Type that answer here. No screenshots or paragraphs are needed.",
+      "setup": [
+        "Finish Hands-on Parts 1 to 5 first. Open Docker Desktop and Windows PowerShell.",
+        "Make a new folder D:\\GU_docker\\Q4. Copy the api and simple-web folders from D:\\GU_docker\\Campus_Tracker into it. If your folders are somewhere else, use your own path.",
+        "Work only inside Q4. Names in this quiz start with q4-, so your earlier containers stay safe."
+      ],
+      "questions": [
+        {
+          "id": "q4-serve",
+          "topic": "Part 1 \u00b7 Web server",
+          "kind": "CHECK",
+          "check": "1",
+          "prompt": "Serve your own page with Python",
+          "steps": [
+            "Create D:\\GU_docker\\Q4\\site\\index.html. Put {{CODE}} inside an h1 heading.",
+            "From the site folder, start the Python web server on port 8081.",
+            "Leave it running. Run the check in a second PowerShell window.",
+            "After the check passes, stop the server with Ctrl+C."
+          ],
+          "code": "",
+          "help": "Hands-on Part 1, page 26",
+          "options": [],
+          "explanation": "The browser and the checker both send an HTTP request to port 8081. The file reaches them only while your server runs."
+        },
+        {
+          "id": "q4-mount",
+          "topic": "Part 2 \u00b7 Bind mount",
+          "kind": "CHECK",
+          "check": "2",
+          "prompt": "Show the same page from an Nginx container",
+          "steps": [
+            "Run a container named q4-mount from nginx:alpine, in the background.",
+            "Mount your site\\index.html read-only at /usr/share/nginx/html/index.html.",
+            "Publish it on 127.0.0.1:8091. Nginx listens on port 80."
+          ],
+          "code": "",
+          "help": "Hands-on Part 2, page 64",
+          "options": [],
+          "explanation": "The mount connects your Windows file to the container. -p connects Windows port 8091 to container port 80."
+        },
+        {
+          "id": "q4-lifecycle",
+          "topic": "Part 2 \u00b7 Container lifecycle",
+          "kind": "CHECK",
+          "check": "3",
+          "prompt": "Edit the page, then stop and start the container",
+          "steps": [
+            "Open site\\index.html in Notepad. Change the heading text to: {{CODE}} edited",
+            "Stop q4-mount. Then start the same container again. Do not remove it.",
+            "Open http://127.0.0.1:8091 and see your edit."
+          ],
+          "code": "",
+          "help": "Hands-on Part 2, pages 65 and 67",
+          "options": [],
+          "explanation": "A bind mount reads the file from Windows, so an edit needs no build. Stop and start keep the same container."
+        },
+        {
+          "id": "q4-html-image",
+          "topic": "Part 3 \u00b7 Your own image",
+          "kind": "CHECK",
+          "check": "4",
+          "prompt": "Build two versions of an HTML image",
+          "steps": [
+            "Make a new folder Q4\\html with an index.html and a Dockerfile. Start from nginx:alpine and COPY your page.",
+            "Put {{CODE}} v1 in the heading. Build the image q4-html:v1.",
+            "Change the heading to {{CODE}} v2. Build the image q4-html:v2.",
+            "Keep both images."
+          ],
+          "code": "",
+          "help": "Hands-on Part 3, pages 80 to 82",
+          "options": [],
+          "explanation": "COPY stores the page inside the image at build time. The old image keeps the old page."
+        },
+        {
+          "id": "q4-api-code",
+          "topic": "Part 3 \u00b7 C# code",
+          "kind": "CHECK",
+          "check": "5",
+          "prompt": "Add a task and a new endpoint to the C# API",
+          "steps": [
+            "Edit Q4\\api\\Program.cs. Keep the three old tasks. Add task 4 with the exact title {{CODE}}. Choose true or false for it.",
+            "Add a GET endpoint /api/summary. It must return total, done and pending as numbers, counted from the tasks array.",
+            "Build the image q4-api:v1 from the api folder."
+          ],
+          "code": "{\"total\":4,\"done\":2,\"pending\":2}",
+          "help": "Hands-on Part 3, pages 85a, 85b and 89b",
+          "options": [],
+          "explanation": "The checker starts your image, reads /api/tasks and compares it with /api/summary."
+        },
+        {
+          "id": "q4-stages",
+          "topic": "Part 3 \u00b7 Build stages",
+          "kind": "CHECK",
+          "check": "6",
+          "prompt": "Build the SDK stage and compare it with your API image",
+          "steps": [
+            "Use the same api folder and Dockerfile. Build only the build stage as q4-sdk:v1.",
+            "Keep q4-api:v1 from the last task.",
+            "List both images and compare their sizes."
+          ],
+          "code": "",
+          "help": "Hands-on Part 3, pages 92 and 92b",
+          "options": [],
+          "explanation": "--target build stops at the SDK stage. The final image has only the runtime and your published files, so it is smaller."
+        },
+        {
+          "id": "q4-network",
+          "topic": "Part 4 \u00b7 Docker network",
+          "kind": "CHECK",
+          "check": "7",
+          "prompt": "Run your API on a private network",
+          "steps": [
+            "Create a network named q4-net.",
+            "Run a container named q4-task-api from q4-api:v1 on q4-net. Give it the network alias api.",
+            "Do not publish any Windows port for it."
+          ],
+          "code": "",
+          "help": "Hands-on Part 4, pages 29 and 30",
+          "options": [],
+          "explanation": "Containers on the same network reach the API at http://api:8080. They do not need a Windows port."
+        },
+        {
+          "id": "q4-proxy",
+          "topic": "Part 4 \u00b7 Nginx and the API",
+          "kind": "CHECK",
+          "check": "8",
+          "prompt": "Connect your web page to your API",
+          "steps": [
+            "In Q4\\simple-web\\index.html, change the h1 heading to {{CODE}}. Keep the JavaScript.",
+            "Build the image q4-web:v1 from simple-web.",
+            "Run a container named q4-task-web from it on q4-net. Publish it on 127.0.0.1:8092.",
+            "Open the page. You should see your heading and four tasks."
+          ],
+          "code": "",
+          "help": "Hands-on Part 4, pages 28 and 33",
+          "options": [],
+          "explanation": "Nginx serves the page and forwards /api/ to api:8080. The browser uses only port 8092."
+        },
+        {
+          "id": "q4-compose",
+          "topic": "Part 5 \u00b7 Docker Compose",
+          "kind": "CHECK",
+          "check": "9",
+          "prompt": "Start the same app with one Compose file",
+          "steps": [
+            "Write Q4\\compose.yaml with two services: api and web.",
+            "api uses the image q4-api:v1. web builds ./simple-web, uses the image name q4-web:v1 and starts after api.",
+            "Publish only web, on 127.0.0.1:8093.",
+            "Start it with the project name q4-app: docker compose -p q4-app up -d"
+          ],
+          "code": "",
+          "help": "Hands-on Part 5, the complete compose.yaml page and Steps 8 to 9",
+          "options": [],
+          "explanation": "Compose creates the network and both containers from one file. The service name api replaces the network alias."
+        },
+        {
+          "id": "q4-repair",
+          "topic": "Part 5 \u00b7 Find the faults",
+          "kind": "CHECK",
+          "check": "10",
+          "prompt": "Repair a broken Compose file",
+          "steps": [
+            "Make a new folder Q4\\fix. Save the file below in it as compose.yaml.",
+            "Start it with the project name q4-fix. Read each error and the web logs.",
+            "It has three faults. Fix them all, then run up -d again. Do not change nginx.conf or any image.",
+            "The app must work on 127.0.0.1:8094."
+          ],
+          "code": "services:\n  backend:\n    image: q4-api:v2\n  web:\n    image: q4-web:v1\n    ports:\n      - \"127.0.0.1:8094:8080\"\n    depends_on:\n      - backend",
+          "help": "Hands-on Part 5, Steps 21 to 27",
+          "options": [],
+          "explanation": "The image tag v2 does not exist. Nginx looks for a service named api, not backend. Nginx listens on port 80, not 8080."
+        }
+      ]
+    },
+    {
+      "id": "docker-quiz-4-reflection",
+      "version": "1",
+      "title": "Quiz 4 reflection - Break it, see it, fix it",
+      "pass_percent": 85,
+      "lab": true,
+      "intro": "Try four small experiments on the q4-app project you built in Quiz 4, task 9. After each one, run the check while the app is in that state. Then choose what you saw. No paragraphs are needed.",
+      "setup": [
+        "Finish Quiz 4, task 9 first. Your page must open at http://127.0.0.1:8093.",
+        "Work in D:\\GU_docker\\Q4. Use docker compose -p q4-app for every Compose command.",
+        "Do the experiments in order."
+      ],
+      "questions": [
+        {
+          "id": "r4-stop",
+          "topic": "Experiment 1 \u00b7 Stop the API",
+          "kind": "CHECK",
+          "check": "r1",
+          "prompt": "Stop only the api service",
+          "steps": [
+            "Stop the api service. Leave web running.",
+            "Refresh the page in Chrome and look at the task list.",
+            "Run the check while api is stopped. It can take a minute.",
+            "Then start api again. If the tasks do not return, restart web."
+          ],
+          "code": "",
+          "help": "Hands-on Part 5, Steps 16 and 17",
+          "options": [],
+          "explanation": "Nginx and the API are separate containers. One can fail while the other works."
+        },
+        {
+          "id": "r4-stop-why",
+          "topic": "Experiment 1 \u00b7 What you saw",
+          "prompt": "What did Chrome show while api was stopped?",
+          "code": "",
+          "options": [
+            "Nothing opened. The browser could not connect.",
+            "The heading loaded, but the tasks did not.",
+            "The heading and all four tasks loaded as usual.",
+            "The default Nginx welcome page opened."
+          ],
+          "answer": 1,
+          "explanation": "Nginx still sent index.html. Its request to api:8080 failed, so the page showed an error in place of the tasks."
+        },
+        {
+          "id": "r4-port",
+          "topic": "Experiment 2 \u00b7 Use a wrong port",
+          "kind": "CHECK",
+          "check": "r2",
+          "prompt": "Point port 8093 at the wrong container port",
+          "steps": [
+            "In Q4\\compose.yaml, change the web port from 8093:80 to 8093:81. Run up -d.",
+            "Open the page. Look at docker compose -p q4-app ps -a too.",
+            "Run the check while the port is wrong.",
+            "Change 81 back to 80. Run up -d again."
+          ],
+          "code": "",
+          "help": "Hands-on Part 5, Steps 21 to 27",
+          "options": [],
+          "explanation": "Compose recreates only the service whose settings changed. Here that is web."
+        },
+        {
+          "id": "r4-port-why",
+          "topic": "Experiment 2 \u00b7 What you saw",
+          "prompt": "The page failed. What did docker compose ps -a show for web?",
+          "code": "",
+          "options": [
+            "Exited, because Nginx crashed on the wrong port.",
+            "Created, because Compose refused to start it.",
+            "web was missing from the list.",
+            "Up. The container ran, but nothing listened on port 81."
+          ],
+          "answer": 3,
+          "explanation": "Up means the main process runs. It does not prove that the port mapping is right. Always test the page too."
+        },
+        {
+          "id": "r4-build",
+          "topic": "Experiment 3 \u00b7 Change the page",
+          "kind": "CHECK",
+          "check": "r3",
+          "prompt": "Change the heading and make it appear",
+          "steps": [
+            "In simple-web\\index.html, change the heading to: {{CODE}} new",
+            "Run up -d without any other option. Refresh with Ctrl+F5 and look at the heading.",
+            "Now find the option that makes your new heading appear. Run it.",
+            "Run the check when the page shows the new heading."
+          ],
+          "code": "",
+          "help": "Hands-on Part 5, Step 9",
+          "options": [],
+          "explanation": "up -d --build builds the web image again, then recreates web."
+        },
+        {
+          "id": "r4-build-why",
+          "topic": "Experiment 3 \u00b7 What you saw",
+          "prompt": "What did the page show after the first up -d, before you used the extra option?",
+          "code": "",
+          "options": [
+            "The old heading. The running image still held the old file.",
+            "The new heading. Compose reads index.html from Windows each time.",
+            "An error, because the file and the image did not match.",
+            "An empty page until the API restarted."
+          ],
+          "answer": 0,
+          "explanation": "COPY stored the old page in the image. Compose does not rebuild an existing image unless you ask."
+        },
+        {
+          "id": "r4-down",
+          "topic": "Experiment 4 \u00b7 Start again",
+          "kind": "CHECK",
+          "check": "r4",
+          "prompt": "Remove the whole app and bring it back",
+          "steps": [
+            "Write down both container IDs: docker compose -p q4-app ps -aq",
+            "Remove the project with down. Then start it with up -d.",
+            "List the container IDs again and compare them.",
+            "Run the check."
+          ],
+          "code": "",
+          "help": "Hands-on Part 5, Steps 19 and 20",
+          "options": [],
+          "explanation": "down removes the containers and the network. up creates them again from the images."
+        },
+        {
+          "id": "r4-down-why",
+          "topic": "Experiment 4 \u00b7 What you saw",
+          "prompt": "What was different after down and up -d?",
+          "code": "",
+          "options": [
+            "Nothing. The container IDs stayed the same.",
+            "The images were gone, so Docker built them again.",
+            "Both container IDs were new. The images and your heading stayed the same.",
+            "The page went back to the old heading."
+          ],
+          "answer": 2,
+          "explanation": "Containers are temporary. Your images and source files keep the work."
         }
       ]
     }

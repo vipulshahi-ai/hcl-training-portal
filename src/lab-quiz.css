@@ -1,0 +1,21 @@
+.lab-quiz .panel { padding: 27px; }
+.lab-quiz ol { margin: 14px 0 0; padding-left: 22px; }
+.lab-quiz li, .lab-quiz p { font-size: 0.9rem; line-height: 1.75; color: #33463a; overflow-wrap: anywhere; }
+.lab-quiz li { margin-bottom: 6px; }
+.lab-quiz p { margin: 12px 0 0; }
+.lab-quiz h3 { color: #26392c; font-size: 1.08rem; }
+.lab-quiz h4 { margin: 20px 0 0; font-size: 0.92rem; color: #26392c; }
+.lab-quiz .question-meta > span { color: #5d6f62; font-size: 0.72rem; }
+.lab-quiz .question-meta > .lab-topic { letter-spacing: 0; }
+.lab-code { font-family: Consolas, 'Courier New', monospace; font-size: 1.05rem; color: #b0322c; }
+.lab-command .practice-code { margin-top: 10px; }
+.lab-command .button { margin-top: 10px; }
+.lab-answer { display: block; margin-top: 18px; font-size: 0.88rem; font-weight: 600; color: #26392c; }
+.lab-answer input { display: block; width: 100%; max-width: 260px; margin-top: 6px; font-family: Consolas, 'Courier New', monospace; font-size: 1rem; }
+.lab-quiz .answer-option { color: #33463a; font-size: 0.88rem; }
+.lab-quiz .lab-help { color: #5d6f62; }
+.lab-quiz .lab-done { border-left: 4px solid #4d8b57; }
+.lab-quiz .lab-passed { padding: 12px 15px; border-radius: 8px; background: #eef8e9; color: #2f5c38; }
+.lab-quiz .lab-retry { padding: 12px 15px; border-radius: 8px; background: #fff3e4; color: #7a4a12; }
+.lab-save .button { margin-top: 14px; }
+@media (max-width: 640px) { .lab-quiz .panel { padding: 18px; } }
