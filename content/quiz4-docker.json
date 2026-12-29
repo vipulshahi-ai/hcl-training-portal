@@ -8,9 +8,14 @@
     "intro": "Do 10 short tasks on your own laptop, from Hands-on Parts 1 to 5. After each task, run its check command. It looks at your real containers and prints an 8-character answer. Type that answer here. No screenshots or paragraphs are needed.",
     "setup": [
       "Finish Hands-on Parts 1 to 5 first. Open Docker Desktop and Windows PowerShell.",
-      "Make a new folder D:\\GU_docker\\Q4. Copy the api and simple-web folders from D:\\GU_docker\\Campus_Tracker into it. If your folders are somewhere else, use your own path.",
+      "Get the app files for tasks 5 to 10. Run the commands below. They make the folder D:\\GU_docker\\Q4 and put api and simple-web inside it. If you have no D: drive, use C: in the first two commands.",
       "Work only inside Q4. Names in this quiz start with q4-, so your earlier containers stay safe."
     ],
+    "starter": {
+      "url": "https://vipulshahi-ai.github.io/hcl-training-portal/labs/q4-files.zip",
+      "command": "New-Item -ItemType Directory -Force D:\\GU_docker\\Q4\ncd D:\\GU_docker\\Q4\nInvoke-WebRequest -UseBasicParsing https://vipulshahi-ai.github.io/hcl-training-portal/labs/q4-files.zip -OutFile q4-files.zip\nExpand-Archive q4-files.zip -DestinationPath .",
+      "note": "You need api\\Program.cs from this ZIP for task 5. Tasks 6 to 10 use the image you build in task 5. If Q4 already has your own api and simple-web folders, skip this."
+    },
     "questions": [
       {
         "id": "q4-serve",

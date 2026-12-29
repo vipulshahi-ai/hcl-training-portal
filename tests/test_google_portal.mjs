@@ -635,6 +635,8 @@ for(const plan of labPlans) sandbox.put_(sandbox.context_(),'milestones',plan.mi
 assert.equal(call('/practice/'+q4.id,'GET',{},qaToken).status,503,'No answer check runs without the private key');
 props.set('LAB_KEYS',labKey+', '+armKey);
 const labView=call('/practice/'+q4.id,'GET',{},qaToken).data,labCode=labView.student_code;
+assert.match(labView.starter.command,/labs\/q4-files\.zip/,"Quiz 4 offers the app files that tasks 5 to 10 need");
+assert.match(labView.starter.note,/task 5/);
 assert.match(labCode,/^Q4-[0-9A-F]{6}$/);assert.equal(JSON.stringify(labView).includes('{{CODE}}'),false);
 assert.ok(labView.questions.every(q=>q.check&&!('answer' in q)&&!('explanation' in q)));assert.equal(labView.solved.length,0);
 const otherStudent=call('/auth/hcl/id-login','POST',{hcl_id:'HCLTFP9991002'}).data.access_token;

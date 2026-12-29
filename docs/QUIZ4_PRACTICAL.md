@@ -26,6 +26,10 @@ docker run --rm docker:28.5.2-cli sha256sum /usr/local/bin/docker
 
 Without the property, the quizzes show "not ready yet". If the image tag changes, change it in `docs/labs/q4.sh` and `src/LabQuiz.tsx`, and update the property.
 
+## App files
+
+[`labs/q4-files.zip`](labs/q4-files.zip) holds the unedited `api` and `simple-web` folders from Hands-on Parts 3 and 4. Tasks 5 to 10 start from them. The `starter` field in `content/quiz4-docker.json` sets the command, link and note.
+
 ## Source
 
 Tasks: `content/quiz4-docker.json` and `content/quiz4-reflection.json`. Server checks: `scripts/google/Portal.js`. Page: `src/LabQuiz.tsx`. After an edit, run the content generator and `npm run build:google`.

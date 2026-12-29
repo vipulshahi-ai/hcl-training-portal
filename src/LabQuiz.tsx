@@ -4,7 +4,7 @@ import type { PracticeResult, Question } from './types';
 import './lab-quiz.css';
 
 export type LabQuizData = {
-  id: string; version: string; title: string; lab: true; student_code: string; setup: string[]; solved: string[]; questions: Question[];
+  id: string; version: string; title: string; lab: true; student_code: string; setup: string[]; starter?: { url: string; command: string; note: string } | null; solved: string[]; questions: Question[];
 };
 const CHECKER = 'https://vipulshahi-ai.github.io/hcl-training-portal/labs/q4.sh';
 export const checkCommand = (code: string, check: string) =>
@@ -53,6 +53,12 @@ export function LabQuiz({ quiz, passPercent, onSaved }: { quiz: LabQuizData; pas
     <section className="panel lab-start">
       <h3>Before you start</h3>
       <ol>{quiz.setup.map(line => <li key={line}>{line}</li>)}</ol>
+      {quiz.starter && <div className="lab-starter">
+        <h4>Get the app files</h4>
+        <CopyCommand text={quiz.starter.command} />
+        <p>Or <a href={quiz.starter.url} target="_blank" rel="noreferrer">download the ZIP</a> and extract it into Q4.</p>
+        <p>{quiz.starter.note}</p>
+      </div>}
       <p>Your personal code is <strong className="lab-code">{quiz.student_code}</strong>. Use it wherever a task shows it. Another student's code or answers will not work for you.</p>
       <p>Run each check command in PowerShell. The first run downloads a small Docker image. The check reads your Docker containers and images, and never changes the ones you made.</p>
       <p>You can stop at any time. Save after each task, and the portal keeps the tasks you passed.</p>
