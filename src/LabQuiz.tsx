@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { post } from './api';
+import { draftKey, readDraft, writeDraft, type DraftAnswers } from './quizDraft';
 import type { PracticeResult, Question } from './types';
 import './lab-quiz.css';
 
@@ -29,15 +30,20 @@ function CopyCommand({ text }: { text: string }) {
 
 export function LabQuiz({ quiz, passPercent, onSaved }: { quiz: LabQuizData; passPercent: number; onSaved: () => Promise<void> }) {
   const [solved, setSolved] = useState(quiz.solved),
-    [answers, setAnswers] = useState<Record<string, string | number>>({}),
+    draft = draftKey(quiz.id, quiz.version, quiz.student_code),
+    [answers, setAnswers] = useState<DraftAnswers>(() => readDraft(draft)),
+    [savedFrom, setSavedFrom] = useState(''),
     [result, setResult] = useState<PracticeResult | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const total = quiz.questions.length, target = Math.ceil(total * passPercent / 100);
   const given = Object.fromEntries(Object.entries(answers).filter(([id, value]) => !solved.includes(id) && String(value).trim() !== ''));
+  useEffect(() => { writeDraft(draft, given); }, [draft, JSON.stringify(given)]);
   const set = (id: string, value: string | number) => setAnswers(current => ({ ...current, [id]: value }));
   async function save(event: FormEvent) {
     event.preventDefault();
+    const button = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    setSavedFrom(button?.value || '');
     if (!Object.keys(given).length) { setError('Type or choose at least one new answer, then save.'); return; }
     setBusy(true); setError('');
     try {
@@ -61,7 +67,8 @@ export function LabQuiz({ quiz, passPercent, onSaved }: { quiz: LabQuizData; pas
       </div>}
       <p>Your personal code is <strong className="lab-code">{quiz.student_code}</strong>. Use it wherever a task shows it. Another student's code or answers will not work for you.</p>
       <p>Run each check command in PowerShell. The first run downloads a small Docker image. The check reads your Docker containers and images, and never changes the ones you made.</p>
-      <p>You can stop at any time. Save after each task, and the portal keeps the tasks you passed.</p>
+      <p>Save after each task, and the portal keeps the tasks you passed.</p>
+      <p>A sign-in lasts 30 minutes. If you are asked to sign in again, sign in and open this quiz. The answers you typed on this computer will still be here. Then save.</p>
       {progress}
     </section>
     {quiz.questions.map((q, i) => {
@@ -83,13 +90,17 @@ export function LabQuiz({ quiz, passPercent, onSaved }: { quiz: LabQuizData; pas
           <label key={option} className={`answer-option ${answers[q.id] === index ? 'chosen' : ''}`}>
             <input type="radio" name={q.id} checked={answers[q.id] === index} onChange={() => set(q.id, index)} /><span>{option}</span>
           </label>)}</div>}
+        {!done && <div className="lab-task-save">
+          <button className="button small primary" name="save-from" value={q.id} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          {error && savedFrom === q.id && <p role="alert" className="lab-retry">{error}</p>}
+        </div>}
         {done && <p className="lab-passed"><strong>Passed.</strong> {check?.explanation}</p>}
-        {!done && check?.answered && <p className="lab-retry"><strong>Not passed yet.</strong> {check.explanation}</p>}
+        {!done && check?.answered && <p className="lab-retry"><strong>Not passed yet.</strong> {check.explanation}{q.check && <> The command must contain your own code, <strong className="lab-code">{quiz.student_code}</strong>. An answer from another student's command does not count.</>}</p>}
       </section>;
     })}
     <div className="panel lab-save">
       {progress}
-      {error && <p role="alert" className="lab-retry">{error}</p>}
+      {error && !savedFrom && <p role="alert" className="lab-retry">{error}</p>}
       <button className="button primary" disabled={busy}>{busy ? 'Checking…' : 'Save my answers'}</button>
     </div>
   </form>;

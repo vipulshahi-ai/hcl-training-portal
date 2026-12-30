@@ -17,5 +17,6 @@
 .lab-quiz .lab-done { border-left: 4px solid #4d8b57; }
 .lab-quiz .lab-passed { padding: 12px 15px; border-radius: 8px; background: #eef8e9; color: #2f5c38; }
 .lab-quiz .lab-retry { padding: 12px 15px; border-radius: 8px; background: #fff3e4; color: #7a4a12; }
-.lab-save .button { margin-top: 14px; }
+.lab-save .button, .lab-task-save .button { margin-top: 14px; }
+.lab-quiz .lab-retry .lab-code { font-size: 0.95rem; }
 @media (max-width: 640px) { .lab-quiz .panel { padding: 18px; } }

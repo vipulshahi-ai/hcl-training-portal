@@ -511,7 +511,7 @@ function App() {
       <>
         {expired && (
           <div className="session-notice" role="status">
-            Your session has expired. Sign in again to continue.
+            Your sign-in ended after 30 minutes. Sign in again to continue. Quiz answers you typed but did not save are kept on this computer.
           </div>
         )}
         <Login
@@ -610,9 +610,12 @@ function SetPassword({ auth, onDone, onLogout }: { auth: Auth; onDone: () => voi
   );
 }
 
+// Where a student was when the sign-in ended, so that signing in again returns there.
+let lastPlace: { hclId?: string; page: Page; practiceId: string } | null = null;
 function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void }) {
-  const [page, setPage] = useState<Page>('overview'),
-    [chosenPracticeId, setPracticeId] = useState(''),
+  const place = lastPlace?.hclId === auth.hclId && lastPlace?.page === 'practice' ? lastPlace : null;
+  const [page, setPage] = useState<Page>(place?.page || 'overview'),
+    [chosenPracticeId, setPracticeId] = useState(place?.practiceId || ''),
     [data, setData] = useState<Dashboard | null>(null),
     [error, setError] = useState('');
   const [mobile, setMobile] = useState(false),
@@ -621,6 +624,7 @@ function StudentWorkspace({ auth, onLogout }: { auth: Auth; onLogout: () => void
   const [viewer, setViewer] = useState<{ resource: Resource; url: string; error: string } | null>(null);
   // Open the newest published quiz until the student picks another one.
   const practiceId = chosenPracticeId || (['docker-quiz-4', 'docker-quiz-3'].find(id => data?.practice_quizzes?.some(q => q.id === id)) || 'docker-quiz-2');
+  useEffect(() => { lastPlace = { hclId: auth.hclId, page, practiceId: chosenPracticeId }; }, [auth.hclId, page, chosenPracticeId]);
   const pdfCache = useRef(new PdfCache()), viewerRequest = useRef(0);
   const closeViewer = () => { viewerRequest.current++; setViewer(null); };
   const load = async () => {
