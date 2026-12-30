@@ -30,6 +30,10 @@ Without the property, the quizzes show "not ready yet". If the image tag changes
 
 [`labs/q4-files.zip`](labs/q4-files.zip) holds the unedited `api` and `simple-web` folders from Hands-on Parts 3 and 4. Tasks 5 to 10 start from them. The `starter` field in `content/quiz4-docker.json` sets the command, link and note.
 
+## Typed answers
+
+A sign-in ends after 30 minutes and the practicals take longer. `src/quizDraft.ts` keeps typed answers in memory and in browser storage, per quiz version and student code, until they pass. After signing in again the student returns to the same quiz. Every task has its own Save button; it saves all typed answers.
+
 ## Source
 
 Tasks: `content/quiz4-docker.json` and `content/quiz4-reflection.json`. Server checks: `scripts/google/Portal.js`. Page: `src/LabQuiz.tsx`. After an edit, run the content generator and `npm run build:google`.
